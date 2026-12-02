@@ -2,6 +2,7 @@
 import bpy, bmesh, json, os
 from mathutils import Vector
 PELE_PADRAO = (.90, .50, .32)
+ROUPAS = ['camisa', 'calca', 'calcado', 'luva']
 ORDEM = ['nariz', 'olho', 'boca', 'orelha', 'mao', 'pe']
 def pecas(base=None): return [o for o in bpy.data.objects if 'slot' in o and (base is None or o['slot'].split('_')[0] == base)]
 def variantes(base):
@@ -9,16 +10,35 @@ def variantes(base):
     for o in pecas(base):
         if o['variante'] not in v: v.append(o['variante'])
     return sorted(v, key=lambda n: (n not in ('padrao', 'liso', 'lisa'), n))
+def roupas(base=None): return [o for o in bpy.data.objects if 'roupa' in o and (base is None or o['roupa'] == base)]
+def variantes_roupa(base): return sorted({o['variante'] for o in roupas(base)})
+def vestida(base): return next((o['variante'] for o in roupas(base) if o.get('ativa')), 'nenhuma')
+def vestir(base, variante, remontar=True):
+    for o in roupas(base): o['ativa'] = o['variante'] == variante
+    if remontar: montar()
+def despir():
+    for o in roupas(): o['ativa'] = False
+    montar()
+def coberto(): return {c for o in roupas() if o.get('ativa') for c in o['cobre'].split(',') if c}      # pele que fica escondida sob a roupa
+def cor_roupa(base, cor=None):
+    m = bpy.data.materials['tecido_' + base]
+    if cor is not None:
+        m.diffuse_color = (*cor, 1)
+        for n in (m.node_tree.nodes if m.node_tree else []):
+            if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = (*cor, 1)
+    return tuple(m.diffuse_color[:3])
 def montar():
     """Cola o corpo e as pecas ativas numa malha so ("Personagem"), soldando as bordas.
     Sem isso o Blender recalcula a luz de cada peca sozinha e a emenda aparece ao dobrar."""
-    corpo = bpy.data.objects['Corpo']; partes = [corpo] + [o for o in pecas() if o.get('ativa')]
+    corpo = bpy.data.objects['Corpo']; some = coberto(); partes = [corpo] + [o for o in pecas() if o.get('ativa') and o['slot'].split('_')[0] not in some]
     indice, nor, mats, chaves = {}, [], [], {}
     bm = bmesh.new(); dl = bm.verts.layers.deform.verify(); uvl = bm.loops.layers.uv.new('UVMap'); vs = []
     for o in partes:
         me = o.data; n = [Vector() for _ in me.vertices]; mapa = []
+        fica = [p for p in me.polygons if me.materials[p.material_index].name.replace('parte_', '') not in some]; usa = {i for p in fica for i in p.vertices}
         for l, c in zip(me.loops, me.corner_normals): n[l.vertex_index] += c.vector
         for v in me.vertices:
+            if v.index not in usa: mapa.append(None); continue
             k = tuple(v.co)                      # a borda da peca tem exatamente a mesma posicao da borda do corpo
             if k not in indice:
                 indice[k] = len(vs); bv = bm.verts.new(v.co); vs.append(bv); nor.append(n[v.index].normalized())
@@ -27,9 +47,9 @@ def montar():
         if me.shape_keys:
             for kb in me.shape_keys.key_blocks[1:]:
                 base = me.shape_keys.key_blocks[0].data
-                chaves.setdefault(kb.name, {}).update({mapa[i]: d.co.copy() for i, d in enumerate(kb.data) if (d.co - base[i].co).length > 1e-7})
+                chaves.setdefault(kb.name, {}).update({mapa[i]: d.co.copy() for i, d in enumerate(kb.data) if mapa[i] is not None and (d.co - base[i].co).length > 1e-7})
         uv = me.uv_layers.active.data
-        for p in me.polygons:
+        for p in fica:
             m = me.materials[p.material_index]
             if m not in mats: mats.append(m)
             f = bm.faces.new([vs[mapa[i]] for i in p.vertices]); f.smooth = True; f.material_index = mats.index(m)
@@ -106,6 +126,7 @@ CONTROLES = ['piscar_E', 'piscar_D', 'boca_A', 'boca_E', 'boca_I', 'boca_O', 'bo
 def mostrar():
     sep = bool(bpy.context.scene.get('separado'))
     for o in pecas(): o.hide_viewport = o.hide_render = not (sep and o.get('ativa'))
+    for o in roupas(): o.hide_viewport = o.hide_render = sep or not o.get('ativa')
     for n, ver in (('Corpo', sep), ('Personagem', not sep)):
         o = bpy.data.objects[n]; o.hide_viewport = o.hide_render = not ver
 def trocar(base, variante):
@@ -135,13 +156,19 @@ def fichas():
     except OSError: return []
 def srgb(x): return 12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055
 def linear(x): return x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4
+def hexa(cor): return '#' + ''.join('%02X' % round(min(max(srgb(c), 0), 1) * 255) for c in cor)
+def de_hexa(h):
+    h = str(h).lstrip('#')
+    if len(h) != 6: raise ValueError(h)
+    return tuple(linear(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4))
 def faixa(k):
     d = bpy.data.objects['Medidas'].id_properties_ui(k).as_dict(); return d['min'], d['max']
 def escreve_ficha():
     m, controles = bpy.data.objects['Medidas'], [k for _, ks in GRUPOS_CORPO for k in ks]
     cor = bpy.context.scene.get('pele', PELE_PADRAO)
-    j = dict(versao=1, corpo=corpo_atual(), pele='#' + ''.join('%02X' % round(min(max(srgb(c), 0), 1) * 255) for c in cor),
+    j = dict(versao=1, corpo=corpo_atual(), pele=hexa(cor),
              pecas={b: next(o['variante'] for o in pecas(b) if o.get('ativa')) for b in ORDEM},
+             roupas={b: dict(peca=vestida(b), cor=hexa(cor_roupa(b))) for b in ROUPAS if roupas(b)},
              medidas={k: round(m[k], 3) for k in controles if abs(m[k] - 1) > .0005})
     return json.dumps(j, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
 def le_ficha(txt):
@@ -165,9 +192,19 @@ def le_ficha(txt):
         valor[k] = min(max(x, a), z)
     cor = PELE_PADRAO
     if 'pele' in j:
-        try:
-            h = str(j['pele']).lstrip('#'); assert len(h) == 6; cor = tuple(linear(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4))
-        except (ValueError, AssertionError): avisos.append('cor da pele com erro')
+        try: cor = de_hexa(j['pele'])
+        except ValueError: avisos.append('cor da pele com erro')
+    rp = j.get('roupas', {}); avisos += [f"roupa '{k}' nao existe" for k in rp if k not in ROUPAS]
+    for b in ROUPAS:
+        if not roupas(b): continue
+        padrao, f = roupas(b)[0]['padrao'], rp.get(b, {}); v = f.get('peca', padrao)
+        if v != 'nenhuma' and v not in variantes_roupa(b): avisos.append(f"{b} '{v}' nao existe"); v = padrao
+        vestir(b, v, False); cr = tuple(bpy.data.materials['tecido_' + b]['cor_padrao'])
+        if 'cor' in f:
+            try: cr = de_hexa(f['cor'])
+            except ValueError: avisos.append(f'cor de {b} com erro')
+        cor_roupa(b, cr)
+        if hasattr(bpy.context.scene, 'frand_cor_' + b): setattr(bpy.context.scene, 'frand_cor_' + b, cr)
     sc = bpy.context.scene; pp_ = sc.get('por_parte', False)
     if hasattr(sc, 'frand_pele'): sc.frand_pele = cor       # o quadradinho de cor do painel acompanha
     sc['pele'] = cor; montar(); medir(**valor); colorir(pp_); return avisos
@@ -200,6 +237,10 @@ class FRAND_OT_trocar(bpy.types.Operator):
     bl_idname = 'frand.trocar'; bl_label = 'Trocar peca'; bl_options = {'REGISTER', 'UNDO'}
     base: bpy.props.StringProperty(); variante: bpy.props.StringProperty()
     def execute(self, c): trocar(self.base, self.variante); return {'FINISHED'}
+class FRAND_OT_vestir(bpy.types.Operator):
+    bl_idname = 'frand.vestir'; bl_label = 'Vestir'; bl_options = {'REGISTER', 'UNDO'}
+    base: bpy.props.StringProperty(); variante: bpy.props.StringProperty()
+    def execute(self, c): vestir(self.base, self.variante); return {'FINISHED'}
 class FRAND_OT_cor(bpy.types.Operator):
     bl_idname = 'frand.cor'; bl_label = 'Cores'; bl_options = {'REGISTER', 'UNDO'}
     partes: bpy.props.BoolProperty()
@@ -257,14 +298,27 @@ class FRAND_PT_pecas(bpy.types.Panel):
                 col = bx.column(align=True); col.label(text=nome)
                 for k in ks: col.prop(m, f'["{k}"]', text=NOMES_CORPO.get(k, k), slider=True)
             bx.operator('frand.medir', icon='LOOP_BACK')
+        for b in ROUPAS:
+            if not roupas(b): continue
+            bx = l.box(); rw = bx.row(); rw.label(text='Roupa: ' + b, icon='MATCLOTH'); rw.prop(c.scene, 'frand_cor_' + b, text='')
+            g = bx.grid_flow(columns=2, align=True, even_columns=True); at = vestida(b)
+            for v in ['nenhuma'] + variantes_roupa(b):
+                op = g.operator('frand.vestir', text=v.replace('_', ' '), depress=at == v); op.base = b; op.variante = v
         for b in ORDEM:
             bx = l.box(); bx.label(text=b.capitalize())
             g = bx.grid_flow(columns=2, align=True, even_columns=True)
             for v in variantes(b):
                 at = any(o['variante'] == v and o.get('ativa') for o in pecas(b))
                 op = g.operator('frand.trocar', text=v.replace('_', ' '), depress=at); op.base = b; op.variante = v
-CLASSES = (FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
+CLASSES = (FRAND_OT_vestir, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
+def ao_mudar_cor(b):      # o Blender so aceita funcao de 2 argumentos e que nao devolve nada
+    def muda(sc, c): cor_roupa(b, tuple(getattr(sc, 'frand_cor_' + b)))
+    return muda
 def register():
+    for b in ROUPAS:
+        m = bpy.data.materials.get('tecido_' + b)
+        setattr(bpy.types.Scene, 'frand_cor_' + b, bpy.props.FloatVectorProperty(name='Cor', subtype='COLOR', min=0, max=1, default=tuple(m['cor_padrao']) if m else (.5, .5, .5),
+            update=ao_mudar_cor(b)))
     bpy.types.Scene.frand_nome = bpy.props.StringProperty(name='Nome', description='Nome da ficha')
     bpy.types.Scene.frand_pele = bpy.props.FloatVectorProperty(name='Cor da pele', subtype='COLOR', min=0, max=1, default=PELE_PADRAO, update=mudou_pele)
     for k in CLASSES:

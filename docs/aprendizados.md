@@ -11,7 +11,7 @@ O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
 | 3 | Shape keys (olho e boca) | ✅ piscar e falar, no Blender (teste 2) e no Bevy (teste 3) |
 | 4 | Controles de corpo (sliders) | ✅ 13 controles, no Blender e no Bevy (teste 5) |
 | 5 | Ossos/animação reutilizáveis | 🟡 todas as peças seguem o mesmo esqueleto; os dois corpos têm ossos com os mesmos nomes; falta tocar a animação de um no outro |
-| 6 | Trocar roupas | ⬜ |
+| 6 | Trocar roupas | ✅ 9 roupas nos dois corpos, no Blender e no Bevy (teste 8) |
 | 7 | Spring bones (roupa e cabelo) | ⬜ facilitadores pesquisados (abaixo) |
 | 8 | Cor de pele | 🟡 uma cor para todas as peças de pele, no Blender e no Bevy |
 | 9 | Animação com textura | ⬜ |
@@ -27,6 +27,46 @@ O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
 - **Configuração por arquivo, em três partes:** *personagem* (o que foi escolhido, ✅ feito), *corpo* (malha base, divisões e encaixes, ✅ feito) e *peças* (nome, encaixe, em qual corpo serve).
 - **Bordas dos encaixes: marcar na malha com nome** (grupo de vértices, ex.: `borda_olho_E`). Não guardar números de vértice: mudam quando a malha é editada.
 - Versões usadas: Blender 5.3.0, Bevy 0.20.1, bevy_egui 0.43.1.
+
+## Teste 8: roupas (02/12/2026)
+
+**Resposta: funciona.** Um arquivo só (`blender/roupas.json`) gera as 9 roupas nos dois corpos.
+
+| Tipo | Opções (a de fábrica em negrito) |
+|---|---|
+| camisa | **camiseta**, manga longa, regata |
+| calca | **calca**, bermuda, saia |
+| calcado | **sapato**, bota |
+| luva | luva (de fábrica: **nenhuma**) |
+
+**Como cada roupa nasce** (`blender/scripts/roupas.py`)
+1. Copia um pedaço da pele do corpo.
+2. Corta reto. O lugar do corte é medido pelos ossos (ex.: 72% do caminho entre ombro e cotovelo), por isso serve em qualquer corpo.
+3. Afasta da pele, alisa e faz a barra.
+4. Usa os mesmos pesos da pele: acompanha a animação e os controles de corpo sozinha.
+
+**Pele escondida:** cada roupa diz em `cobre` o que some por baixo dela (a calça esconde a coxa, o sapato esconde o pé). Só entra ali o que fica 100% tampado.
+
+**Na ficha:** campo `roupas`, com a peça e a cor de cada tipo. Ficha antiga, sem o campo, carrega com a roupa de fábrica.
+
+**Conferido**
+- Pele furando a roupa: 0% nas 9 roupas, nos 2 corpos, em 4 tipos de corpo × 5 quadros da animação.
+- Fichas: o Bevy reescreve as 7 igualzinho ao arquivo do Blender. Nome ou cor errada só gera aviso.
+- 245 fotos no Bevy sem erro. Nas 190 que já existiam (sem roupa), a pior tem 2 pixels diferentes.
+
+**O que aprendemos**
+- Roupa contra pele não basta: é preciso olhar **roupa contra roupa**. A barra da calça furava a bota e a manga furava a luva. A ordem, de dentro para fora, é: calça e luva, camisa e sapato, bota.
+- A saia precisa começar com os pesos da pele e seguir a perna logo no alto (`segue`, `curva`). Sem isso a coxa fura quando a perna sobe.
+- Para o medidor valer, a roupa tem que estar visível: roupa escondida não acompanha a pose, e o resultado sai errado.
+- No painel do Blender, a função de mudar cor só aceita 2 argumentos e não pode devolver nada.
+
+**Limites conhecidos**
+- A luva esconde a mão escolhida: com gancho, aparece mão comum com luva.
+- A roupa segue o corpo bem justa. A saia ainda não balança (objetivo 7).
+- A regata cobre um pouco do ombro, tem uma frestinha na axila, atrás, e a barra da camisa feminina ondula de leve.
+- O medidor não testa todas as combinações de roupas: 4 conjuntos foram olhados em foto.
+
+Fotos: `blender/fotos/14_roupas.png`, `bevy_teste/fotos/10_roupas.png`.
 
 ## Teste 7: o corpo num arquivo e o corpo feminino (02/12/2026)
 

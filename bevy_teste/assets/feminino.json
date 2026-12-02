@@ -438,5 +438,66 @@
   "fixo": 0.0233917236328125,
   "perna": 0.3313826844096184,
   "pe": 0.056530095636844635
+ },
+ "roupas": {
+  "camisa": {
+   "padrao": "camiseta",
+   "cor": "#3F78B5",
+   "variantes": {
+    "camiseta": {
+     "cobre": []
+    },
+    "manga_longa": {
+     "cobre": []
+    },
+    "regata": {
+     "cobre": []
+    }
+   }
+  },
+  "calca": {
+   "padrao": "calca",
+   "cor": "#3A3F55",
+   "variantes": {
+    "bermuda": {
+     "cobre": []
+    },
+    "calca": {
+     "cobre": [
+      "coxa"
+     ]
+    },
+    "saia": {
+     "cobre": []
+    }
+   }
+  },
+  "calcado": {
+   "padrao": "sapato",
+   "cor": "#4A2E22",
+   "variantes": {
+    "bota": {
+     "cobre": [
+      "pe"
+     ]
+    },
+    "sapato": {
+     "cobre": [
+      "pe"
+     ]
+    }
+   }
+  },
+  "luva": {
+   "padrao": "nenhuma",
+   "cor": "#7A3B2E",
+   "variantes": {
+    "luva": {
+     "cobre": [
+      "mao"
+     ]
+    }
+   }
+  }
  }
 }

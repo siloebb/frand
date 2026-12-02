@@ -14,5 +14,23 @@
     "pe": "padrao"
   },
   "pele": "#CEBCE7",
+  "roupas": {
+    "calca": {
+      "cor": "#8E5FB8",
+      "peca": "saia"
+    },
+    "calcado": {
+      "cor": "#6A4590",
+      "peca": "sapato"
+    },
+    "camisa": {
+      "cor": "#C9A3E0",
+      "peca": "regata"
+    },
+    "luva": {
+      "cor": "#7A3B2E",
+      "peca": "nenhuma"
+    }
+  },
   "versao": 1
 }

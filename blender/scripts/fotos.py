@@ -23,6 +23,7 @@ def salvar(nome, linhas):
     A = np.concatenate(ln[::-1], axis=0); im = bpy.data.images.new(nome, A.shape[1], A.shape[0]); im.pixels = A.ravel().tolist()
     im.filepath_raw = os.path.join(FOTOS, nome + '.png'); im.file_format = 'PNG'; im.save()
 def padrao():
+    for o in pp.roupas(): o['ativa'] = False
     for b in pp.ORDEM: pp.trocar(b, pp.variantes(b)[0])
 sc.frame_set(1); padrao(); pp.colorir(True)
 ESC = 1.1
@@ -65,6 +66,14 @@ TIPOS = dict(normal={}, crianca=dict(altura=.75, cabeca=1.3, perna_comp=.8, brac
     forte=dict(ombro=1.3, braco_gross=1.4, perna_gross=1.3, barriga=1.15, mao=1.3, pe=1.2), gordo=dict(barriga=1.4, quadril=1.25, perna_gross=1.3, braco_gross=1.25, perna_comp=.85),
     magro=dict(barriga=.75, quadril=.85, perna_gross=.75, braco_gross=.7, ombro=.85))
 salvar('13_corpo_tipos', [[corpo(n, q, d, **v) for n, v in TIPOS.items()] for q, d in ((1, (.35, -1, .05)), (16, (.35, -1, .05)), (46, (1, -.35, .05)))])
+# 14: roupas
+LOOKS = [dict(camisa='camiseta', calca='calca', calcado='sapato'), dict(camisa='manga_longa', calca='saia', calcado='bota'), dict(camisa='regata', calca='bermuda', calcado='bota', luva='luva'), dict(camisa='manga_longa', calca='calca', calcado='bota', luva='luva')]
+linhas = []
+for l in LOOKS:
+    for b in pp.ROUPAS: pp.vestir(b, l.get(b, 'nenhuma'), False)
+    pp.montar()
+    linhas.append([corpo('frente', 1, (.3, -1, .05)), corpo('costas', 1, (-.3, 1, .1)), corpo('andando', 16, (.45, -1, .05)), corpo('forte', 16, (.45, -1, .05), **TIPOS['forte']), corpo('gordo', 46, (.45, -1, .05), **TIPOS['gordo'])])
+salvar('14_roupas', linhas); pp.despir()
 pp.medir(); pp.animar('tudo')
 # prova de que o teste de emenda nao e vazio
 pp.separar(True); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); sc.frame_set(1); dg.update(); corpo = bpy.data.objects['Corpo']

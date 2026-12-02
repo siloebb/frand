@@ -14,5 +14,23 @@
     "pe": "bloco"
   },
   "pele": "#AAB3BF",
+  "roupas": {
+    "calca": {
+      "cor": "#3A3F55",
+      "peca": "nenhuma"
+    },
+    "calcado": {
+      "cor": "#55606E",
+      "peca": "bota"
+    },
+    "camisa": {
+      "cor": "#3F78B5",
+      "peca": "nenhuma"
+    },
+    "luva": {
+      "cor": "#55606E",
+      "peca": "luva"
+    }
+  },
   "versao": 1
 }

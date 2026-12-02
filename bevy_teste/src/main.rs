@@ -34,6 +34,7 @@ struct Estado {
     escolha: BTreeMap<String, String>,
     anda: bool, piscar: bool, falar: bool, por_parte: bool,
     corpo: String, // qual corpo aparece
+    roupa: BTreeMap<String, (String, [f32; 3])>, // o que veste e a cor
     pele: [f32; 3],
     cel: Cel,
     rosto: BTreeMap<&'static str, f32>,
@@ -46,7 +47,7 @@ impl Default for Estado {
         Self {
             variantes: BTreeMap::new(),
             escolha: ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), b.to_string())).collect(),
-            anda: false, piscar: true, falar: false, por_parte: false, corpo: CORPOS[0].0.into(), pele: PELE, cel: Cel::default(),
+            anda: false, piscar: true, falar: false, por_parte: false, corpo: CORPOS[0].0.into(), roupa: BTreeMap::new(), pele: PELE, cel: Cel::default(),
             rosto: CONTROLES.iter().map(|k| (*k, 0.0)).collect(),
             vista: Vista::default(), nome: String::new(), recado: String::new(), tempo_fixo: None,
         }
@@ -60,6 +61,7 @@ impl Default for Estado {
 /// Os dois jeitos de pintar o mesmo pedaco.
 #[derive(Component)] struct Dois(Handle<StandardMaterial>, Handle<Toon>);
 #[derive(Component)] struct Linha;
+#[derive(Component)] struct Parte(String); // pedaco de pele do corpo, que a roupa pode esconder
 #[derive(Resource)] struct Tinta(Handle<Contorno>);
 
 fn main() {
@@ -82,7 +84,7 @@ fn main() {
     app.insert_resource(ClearColor(Color::srgb(0.82, 0.84, 0.88)))
         .insert_resource(GlobalAmbientLight { brightness: 180.0, ..default() })
         .init_resource::<Estado>().init_resource::<Cores>()
-        .add_systems(Startup, luz)
+        .add_systems(Startup, (luz, veste_padrao))
         .add_systems(Update, (aplica_pecas, mostra_corpo, (anima_corpo, medidas::aplica).chain(), rosto, cores, liga_cel, acorda_chaves, camera))
         .run();
 }
@@ -94,6 +96,7 @@ fn luz(mut c: Commands, mut tintas: ResMut<Assets<Contorno>>) {
         c.spawn((DirectionalLight { illuminance: lux, shadow_maps_enabled: false, ..default() }, Transform::from_translation(de).looking_at(Vec3::ZERO, Vec3::Y)));
     }
 }
+fn veste_padrao(mut est: ResMut<Estado>, med: Res<Medidas>) { est.roupa = med.roupa_padrao() }
 fn por_boneco(c: &mut Commands, srv: &AssetServer, graphs: &mut Assets<AnimationGraph>, arq: &'static str) {
     let (g, i) = AnimationGraph::from_clip(srv.load(GltfAssetLabel::Animation(0).from_asset(format!("{arq}.glb"))));
     let g = graphs.add(g);
@@ -119,7 +122,10 @@ fn pronto(
         if let Ok((n, m)) = mats.get(e) {
             nm += 1;
             let cor = std.get(&m.0).map(|x| x.base_color).unwrap_or(Color::WHITE);
-            let parte = n.0.starts_with("parte_");
+            let parte = n.0.starts_with("parte_") || n.0.starts_with("tecido_");
+            let do_corpo = malhas.get(e).ok().and_then(|x| nomes.get(x.1.0).ok()).is_some_and(|x| x.as_str() == "Corpo");
+            let pedaco = n.0.strip_prefix("parte_").filter(|_| do_corpo).map(str::to_string);
+            if let Some(p) = &pedaco { c.entity(e).insert(Parte(p.clone())); }
             let toon = cores.0.entry(format!("{}|{}", b.0, n.0)).or_insert_with(|| {
                 let t = Toon { cor: cor.into(), sombra: LinearRgba::WHITE, luz: if parte { Vec4::new(-1.5, 2.5, 3.0, 0.0) } else { Vec4::W }, ajuste: Vec4::ZERO };
                 (m.0.clone(), toons.add(t), cor)
@@ -128,6 +134,7 @@ fn pronto(
             // contorno: gemeo da pele, no mesmo no, com os mesmos ossos e shape keys
             if parte && let Ok((malha, pai, pele, chaves)) = malhas.get(e) {
                 let mut g = c.spawn((Linha, malha.clone(), MeshMaterial3d(tinta.0.clone()), NoFrustumCulling, ChildOf(pai.0), Visibility::Hidden));
+                if let Some(p) = &pedaco { g.insert(Parte(p.clone())); }
                 if let Some(x) = pele { g.insert(x.clone()); }
                 if let Some(x) = chaves { g.insert(x.clone()); }
             }
@@ -152,9 +159,15 @@ fn mostra_corpo(est: Res<Estado>, mut q: Query<(&Boneco, &mut Visibility)>) {
         if *v != novo { *v = novo }
     }
 }
-fn aplica_pecas(est: Res<Estado>, mut q: Query<(&Peca, &mut Visibility)>) {
+fn aplica_pecas(est: Res<Estado>, med: Res<Medidas>, mut q: Query<(&Peca, &mut Visibility)>, mut pele: Query<(&Parte, &mut Visibility), (Without<Peca>, Without<Linha>)>) {
+    let some = med.coberto(&est.roupa);
     for (p, mut v) in &mut q {
-        let novo = if est.escolha.get(&p.base) == Some(&p.variante) { Visibility::Inherited } else { Visibility::Hidden };
+        let quer = est.roupa.get(&p.base).map(|x| &x.0).or(est.escolha.get(&p.base));
+        let novo = if quer == Some(&p.variante) && !some.contains(&p.base) { Visibility::Inherited } else { Visibility::Hidden };
+        if *v != novo { *v = novo }
+    }
+    for (p, mut v) in &mut pele {
+        let novo = if some.contains(&p.0) { Visibility::Hidden } else { Visibility::Inherited };
         if *v != novo { *v = novo }
     }
 }
@@ -190,14 +203,16 @@ fn rosto(time: Res<Time>, mut est: ResMut<Estado>, meshes: Res<Assets<Mesh>>, mu
         if m.weights() != novos.as_slice() { m.weights_mut().copy_from_slice(&novos); }
     }
 }
-fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMaterial>>, mut toons: ResMut<Assets<Toon>>, mut tintas: ResMut<Assets<Contorno>>, tinta: Res<Tinta>, mut antes: Local<Option<(bool, [f32; 3], usize, Cel)>>) {
-    let agora = (est.por_parte, est.pele, cs.0.len(), est.cel.clone());
+fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMaterial>>, mut toons: ResMut<Assets<Toon>>, mut tintas: ResMut<Assets<Contorno>>, tinta: Res<Tinta>, mut antes: Local<Option<(bool, [f32; 3], usize, Cel, BTreeMap<String, (String, [f32; 3])>)>>) {
+    let agora = (est.por_parte, est.pele, cs.0.len(), est.cel.clone(), est.roupa.clone());
     if antes.as_ref() == Some(&agora) { return }
     *antes = Some(agora);
     let k = &est.cel;
     for (n, (h, t, orig)) in &cs.0 {
-        if !n.split('|').nth(1).unwrap().starts_with("parte_") { continue }
-        let cor = if est.por_parte { *orig } else { Color::linear_rgb(est.pele[0], est.pele[1], est.pele[2]) };
+        let n = n.split('|').nth(1).unwrap();
+        let cor = if let Some(x) = n.strip_prefix("tecido_").and_then(|b| est.roupa.get(b)) { Color::linear_rgb(x.1[0], x.1[1], x.1[2]) }
+            else if !n.starts_with("parte_") { continue }
+            else if est.por_parte { *orig } else { Color::linear_rgb(est.pele[0], est.pele[1], est.pele[2]) };
         if let Some(mut m) = mats.get_mut(h) { m.base_color = cor; }
         if let Some(mut m) = toons.get_mut(t) {
             m.cor = cor.into(); m.sombra = LinearRgba::rgb(k.sombra[0], k.sombra[1], k.sombra[2]);
@@ -207,13 +222,16 @@ fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMater
     if let Some(mut m) = tintas.get_mut(&tinta.0) { m.medida.x = k.contorno; }
 }
 /// Troca o material de cada pedaco e mostra/esconde o contorno.
-fn liga_cel(est: Res<Estado>, mut c: Commands, q: Query<(Entity, &Dois, Has<MeshMaterial3d<Toon>>)>, mut linhas: Query<&mut Visibility, With<Linha>>) {
+fn liga_cel(est: Res<Estado>, mut c: Commands, q: Query<(Entity, &Dois, Has<MeshMaterial3d<Toon>>)>, mut linhas: Query<(&mut Visibility, Option<&Parte>), With<Linha>>, med: Res<Medidas>) {
     for (e, d, ja) in &q {
         if est.cel.liga && !ja { c.entity(e).remove::<MeshMaterial3d<StandardMaterial>>().insert(MeshMaterial3d(d.1.clone())); }
         if !est.cel.liga && ja { c.entity(e).remove::<MeshMaterial3d<Toon>>().insert(MeshMaterial3d(d.0.clone())); }
     }
-    let novo = if est.cel.liga && est.cel.contorno > 0.05 { Visibility::Inherited } else { Visibility::Hidden };
-    for mut v in &mut linhas { if *v != novo { *v = novo } }
+    let (some, liga) = (med.coberto(&est.roupa), est.cel.liga && est.cel.contorno > 0.05);
+    for (mut v, p) in &mut linhas {
+        let novo = if liga && !p.is_some_and(|p| some.contains(&p.0)) { Visibility::Inherited } else { Visibility::Hidden };
+        if *v != novo { *v = novo }
+    }
 }
 /// Malha com shape key criada por codigo (o contorno) fica parada no Bevy 0.20 se nada nela mudar depois do
 /// primeiro quadro visivel. O toque resolve. As pecas do arquivo nao precisam (medido), mas sao poucas.
@@ -275,6 +293,15 @@ fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medida
                 if ui.add(egui::Slider::new(&mut v, a..=z).text(k.replace('_', " "))).changed() { med.valor.insert(k, v); }
             }
             if ui.button("Corpo normal").clicked() { med.medir(&[]) }
+            for b in med.roupas.keys().cloned().collect::<Vec<_>>() {
+                let Some((at, cor)) = est.roupa.get(&b).cloned() else { continue }; let (mut novo, mut c) = (at.clone(), cor);
+                ui.separator();
+                ui.horizontal(|ui| { ui.label(format!("Roupa: {b}")); ui.color_edit_button_rgb(&mut c); });
+                ui.horizontal_wrapped(|ui| for v in std::iter::once("nenhuma".to_string()).chain(med.roupas[&b].cobre.keys().cloned()) {
+                    if ui.selectable_label(at == v, v.replace('_', " ")).clicked() { novo = v }
+                });
+                if novo != at || c != cor { est.roupa.insert(b, (novo, c)); }
+            }
             for b in ORDEM {
                 ui.separator(); ui.label(b);
                 let vs = est.variantes.get(b).cloned().unwrap_or_default();
@@ -301,6 +328,7 @@ const TIPOS: [(&str, &[(&str, f32)]); 6] = [("normal", &[]), ("crianca", &[("alt
     ("forte", &[("ombro", 1.3), ("braco_gross", 1.4), ("perna_gross", 1.3), ("barriga", 1.15), ("mao", 1.3), ("pe", 1.2)]),
     ("gordo", &[("barriga", 1.4), ("quadril", 1.25), ("perna_gross", 1.3), ("braco_gross", 1.25), ("perna_comp", 0.85)]),
     ("magro", &[("barriga", 0.75), ("quadril", 0.85), ("perna_gross", 0.75), ("braco_gross", 0.7), ("ombro", 0.85)])];
+const LOOKS: [&[&str]; 4] = [&["camisa/camiseta", "calca/calca", "calcado/sapato"], &["camisa/manga_longa", "calca/saia", "calcado/bota"], &["camisa/regata", "calca/bermuda", "calcado/bota", "luva/luva"], &["camisa/manga_longa", "calca/calca", "calcado/bota", "luva/luva"]];
 #[derive(Resource)]
 struct Roteiro { dir: PathBuf, fotos: Vec<Foto>, i: usize, espera: u32, pedida: bool, alvo: Option<Handle<Image>> }
 impl Roteiro {
@@ -352,6 +380,12 @@ impl Roteiro {
         for (n, v) in TIPOS { for (t, cam) in [(0.0f32, (0.35, 1.75, 0.55)), (0.625, (0.35, 1.75, 0.55)), (1.875, (1.3, 1.75, 0.55))] { for arq in [eu, "colado"] {
             f.push(Foto { nome: format!("corpo_{n}_{}_{}", (t * 1000.0) as u32, if arq == eu { "pecas" } else { "colado" }), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
         } } }
+        // 9. roupas
+        for (b, arq) in [("m", "masculino"), ("f", "feminino")] { for l in 0..LOOKS.len() {
+            for (n, t, cam, v) in [("frente", 0.0f32, (0.35, 1.5, 0.48), &[][..]), ("costas", 0.0, (2.8, 1.5, 0.48), &[]), ("anda1", 0.625, (0.35, 1.5, 0.48), &[]), ("anda2", 1.875, (1.0, 1.5, 0.48), &[]), ("forte", 0.625, (0.35, 1.6, 0.5), TIPOS[3].1), ("gordo", 1.875, (0.35, 1.6, 0.5), TIPOS[4].1)] {
+                f.push(Foto { nome: format!("roupa_{l}_{b}_{n}"), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
+            }
+        } }
         // 8. corpo feminino
         for (n, v) in TIPOS { if n == "crianca" { continue } for (t, cam) in [(0.0f32, (0.35, 1.75, 0.55)), (0.625, (0.35, 1.75, 0.55)), (1.875, (1.3, 1.75, 0.55))] {
             f.push(Foto { nome: format!("fem_corpo_{n}_{}", (t * 1000.0) as u32), arq: "feminino", escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
@@ -382,7 +416,7 @@ fn abre_teste(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<
 fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, ossos: Query<(Entity, &Name, &GlobalTransform)>, pais: Query<&ChildOf>, bonecos: Query<&Boneco>, pecas: Query<&Peca>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>) {
     *t0 += 1;
     if *t0 > 6000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
-    if pecas.iter().count() < 84 { return }
+    if pecas.iter().count() < 102 { return }
     if r.i >= r.fotos.len() {
         if shots.iter().count() == 0 { println!("TESTE FIM {} fotos", r.fotos.len()); sair.write(AppExit::Success); }
         return;
@@ -391,7 +425,9 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     let f = &r.fotos[i];
     let novo: BTreeMap<String, String> = ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), f.escolha.iter().find(|x| x.0 == *a).map(|x| x.1).unwrap_or(b).to_string())).collect();
     est.escolha = novo; est.tempo_fixo = Some(f.tempo); est.por_parte = f.por_parte; est.cel = Cel { liga: f.cel > 0, contorno: if f.cel == 2 { 0.0 } else { 2.5 }, tres: f.cel == 3, ..default() }; let (giro, zoom, altura) = f.cam; est.vista = Vista { giro, zoom: zoom * 1.0064f32.sqrt(), alvo: Vec3::new(0.0, altura, 0.0), ..default() };
-    med.medir(f.corpo); est.pele = PELE;
+    med.medir(f.corpo); est.pele = PELE; est.roupa = med.roupa_padrao();
+    let look: &[&str] = f.nome.strip_prefix("roupa_").map(|x| LOOKS[x[..1].parse::<usize>().unwrap()]).unwrap_or(&[]);
+    for (b, x) in est.roupa.iter_mut() { x.0 = look.iter().find(|y| y.split_once('/').unwrap().0 == b).map(|y| y.split_once('/').unwrap().1).unwrap_or("nenhuma").into() }
     let da_ficha = f.nome.strip_prefix("ficha_").map(str::to_string);
     est.rosto = CONTROLES.iter().map(|k| (*k, f.rosto.iter().find(|x| x.0 == *k).map(|x| x.1).unwrap_or(0.0))).collect();
     est.corpo = f.arq.into();

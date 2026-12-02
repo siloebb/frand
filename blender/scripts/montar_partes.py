@@ -216,6 +216,7 @@ POS = {v.index: v.co.copy() for v in verts}
 kd = KDTree(len(verts)); [kd.insert(v.co, v.index) for v in verts]; kd.balance()
 uvl = bm.loops.layers.uv.active
 FACES = defaultdict(list)
+CLASSE_FINAL = [cl[f] for f in bm.faces]
 for f in bm.faces: FACES[cl[f]].append(([v.index for v in f.verts], [l[uvl].uv.copy() for l in f.loops]))
 print('CLASSES', {k: len(v) for k, v in sorted(FACES.items())})
 
@@ -643,6 +644,21 @@ for L, sx, s in (('E', 1, 'Left'), ('D', -1, 'Right')):
         k = min(max((zmin - p.z) / .03, 0), 1); k = k * k * (3 - 2 * k)
         return Vector((c.x + (p.x - c.x) * (1 + .35 * k), c.y + (p.y - c.y) * (1 + .6 * k), p.z))
     deformada(slot, 'grande', pezao)
+
+# ---------- 3b. roupas (receita em blender/roupas.json) ----------
+sys.path.insert(0, AQUI); import roupas
+with open(os.path.join(AQUI, '..', 'roupas.json'), encoding='utf-8') as f_: RECEITA = json.load(f_)
+CLS = sorted(set(cl.values())); camada_cl = bm.faces.layers.int.new('classe')
+for i_, f in enumerate(bm.faces): f[camada_cl] = CLS.index(CLASSE_FINAL[i_])
+C_ROUPA = colecao('Roupas'); hexa = lambda h: tuple((lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
+CTX = dict(bm=bm, nomes=CLS, cabeca=cabeca, normal=normal_original, afasta=lambda c_: RECEITA['camadas'][str(c_)], G=G)
+for slot_, R_ in RECEITA['roupas'].items():
+    MATS['tecido_' + slot_] = novo_mat('tecido_' + slot_, hexa(R_['cor'])); MATS['tecido_' + slot_]['tecido'] = slot_; MATS['tecido_' + slot_]['cor_padrao'] = hexa(R_['cor'])
+    for var_, rec in R_['variantes'].items():
+        pts_, faces_, pesos_, uvs_ = roupas.fazer(CTX, slot_, var_, rec)
+        ob = objeto(f'{slot_}__{var_}', pts_, faces_, None, pesos_, {}, C_ROUPA, uvs_)
+        ob['roupa'] = slot_; ob['variante'] = var_; ob['ativa'] = var_ == R_['padrao']; ob['padrao'] = R_['padrao']; ob['partes'] = ','.join(rec['partes']); ob['cobre'] = ','.join(rec.get('cobre', [])); ob.hide_viewport = ob.hide_render = not ob['ativa']
+        print('ROUPA', ob.name, 'v', len(pts_), 'f', len(faces_))
 
 # ---------- 4. animacao de teste ----------
 bpy.context.scene.render.fps = 24; sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, 60

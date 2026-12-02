@@ -3,10 +3,14 @@ use bevy::prelude::*;
 use std::collections::BTreeMap;
 
 type Eixos = [Vec<String>; 3];
+/// Uma roupa: qual e a de fabrica, a cor, e a pele que cada variante esconde.
+#[derive(Clone, PartialEq)]
+pub struct Roupa { pub padrao: String, pub cor: [f32; 3], pub cobre: BTreeMap<String, Vec<String>> }
 #[derive(Resource, Clone, PartialEq)]
 pub struct Medidas {
     pub faixa: Vec<(String, f32, f32)>,
     pub valor: BTreeMap<String, f32>,
+    pub roupas: BTreeMap<String, Roupa>,
     escala: BTreeMap<String, Eixos>,
     desloca: BTreeMap<String, Eixos>,
     raiz: String, quadril: String,
@@ -20,7 +24,7 @@ impl Medidas {
     pub fn ler(corpos: &[(&str, &str)]) -> Self {
         let mut m = Self::um(corpos[0].1);
         for (nome, txt) in corpos {
-            let o = Self::um(txt); assert!(o.escala == m.escala && o.desloca == m.desloca && o.faixa == m.faixa, "controles diferentes no corpo {nome}");
+            let o = Self::um(txt); assert!(o.roupas == m.roupas && o.escala == m.escala && o.desloca == m.desloca && o.faixa == m.faixa, "controles diferentes no corpo {nome}");
             m.altura.insert(nome.to_string(), o.altura[""]);
         }
         m
@@ -32,15 +36,26 @@ impl Medidas {
             (n.clone(), [eixo(0), eixo(1), eixo(2)])
         }).collect();
         let faixa: Vec<_> = j["controles"].as_object().unwrap().iter().map(|(k, v)| (k.clone(), v["min"].as_f64().unwrap() as f32, v["max"].as_f64().unwrap() as f32)).collect();
+        let txt = |v: &serde_json::Value| v.as_str().unwrap().to_string();
+        let roupas = j["roupas"].as_object().unwrap().iter().map(|(b, r)| {
+            let c = LinearRgba::from(Srgba::hex(txt(&r["cor"])).unwrap());
+            let cobre = r["variantes"].as_object().unwrap().iter().map(|(v, x)| (v.clone(), x["cobre"].as_array().unwrap().iter().map(txt).collect())).collect();
+            (b.clone(), Roupa { padrao: txt(&r["padrao"]), cor: [c.red, c.green, c.blue], cobre })
+        }).collect();
         let r = &j["raiz"]; let n = |k: &str| r[k].as_f64().unwrap() as f32; let t = |k: &str| r[k].as_str().unwrap().to_string();
         Self {
-            valor: faixa.iter().map(|x| (x.0.clone(), 1.0)).collect(), faixa, escala: mapa("escala"), desloca: mapa("desloca"),
+            valor: faixa.iter().map(|x| (x.0.clone(), 1.0)).collect(), faixa, roupas, escala: mapa("escala"), desloca: mapa("desloca"),
             raiz: t("osso"), quadril: t("quadril"), altura: [(String::new(), [n("total"), n("fixo"), n("perna"), n("pe")])].into(),
         }
     }
     pub fn osso(&self, corpo: &str, nome: &str, t: &Transform) -> Option<Osso> {
         let usa = nome == self.raiz || nome == self.quadril || self.escala.contains_key(nome) || self.desloca.contains_key(nome);
         usa.then(|| Osso { nome: nome.into(), escala: t.scale, lugar: t.translation, altura: self.altura[corpo] })
+    }
+    pub fn roupa_padrao(&self) -> BTreeMap<String, (String, [f32; 3])> { self.roupas.iter().map(|(b, r)| (b.clone(), (r.padrao.clone(), r.cor))).collect() }
+    /// Pele que some sob o que esta vestido.
+    pub fn coberto(&self, veste: &BTreeMap<String, (String, [f32; 3])>) -> Vec<String> {
+        veste.iter().filter_map(|(b, (v, _))| self.roupas.get(b)?.cobre.get(v)).flatten().cloned().collect()
     }
     pub fn medir(&mut self, v: &[(&str, f32)]) {
         for x in self.valor.values_mut() { *x = 1.0 }
