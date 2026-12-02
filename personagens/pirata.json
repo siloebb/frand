@@ -1,0 +1,20 @@
+{
+  "corpo": "masculino",
+  "medidas": {
+    "barriga": 1.4,
+    "braco_gross": 1.25,
+    "perna_comp": 0.85,
+    "perna_gross": 1.25,
+    "quadril": 1.2
+  },
+  "pecas": {
+    "boca": "sorriso",
+    "mao": "gancho",
+    "nariz": "bola",
+    "olho": "bravo",
+    "orelha": "padrao",
+    "pe": "padrao"
+  },
+  "pele": "#95654B",
+  "versao": 1
+}

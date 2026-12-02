@@ -1,7 +1,7 @@
 """Painel lateral (tecla N, aba "Pecas") para trocar partes, cores e separar as pecas."""
-import bpy, bmesh
+import bpy, bmesh, json, os
 from mathutils import Vector
-PELE = (.90, .50, .32)
+PELE_PADRAO = (.90, .50, .32)
 ORDEM = ['nariz', 'olho', 'boca', 'orelha', 'mao', 'pe']
 def pecas(base=None): return [o for o in bpy.data.objects if 'slot' in o and (base is None or o['slot'].split('_')[0] == base)]
 def variantes(base):
@@ -112,6 +112,8 @@ def trocar(base, variante):
     for o in pecas(base): o['ativa'] = o['variante'] == variante
     montar()
 def colorir(por_parte):
+    bpy.context.scene['por_parte'] = bool(por_parte)
+    PELE = bpy.context.scene.get('pele', PELE_PADRAO)
     for m in bpy.data.materials:
         if 'cor_parte' in m:
             c = (*(m['cor_parte'] if por_parte else PELE), 1); m.diffuse_color = c
@@ -123,6 +125,76 @@ def separar(sim):
     for o in pecas():
         b, _, lado = o['slot'].partition('_'); d = Vector(DIR[b]); d.x *= -1 if lado == 'D' else 1
         o.location = d if sim else (0, 0, 0)
+# ---------- ficha: o personagem num arquivo (o Bevy le e escreve o mesmo formato, ver ficha.rs) ----------
+CORPO = 'masculino'
+PECAS_PADRAO = dict(nariz='anime', olho='anime', boca='neutra', orelha='padrao', mao='padrao', pe='padrao')
+def pasta(): return os.environ.get('PERSONAGENS') or os.path.normpath(os.path.join(os.path.dirname(bpy.data.filepath), '..', 'personagens'))
+def nome_limpo(n): return ''.join(c for c in n.strip() if c.isalnum() or c in ' -_')[:40].strip()
+def fichas():
+    try: return sorted(f[:-5] for f in os.listdir(pasta()) if f.endswith('.json') and not f.startswith('.'))
+    except OSError: return []
+def srgb(x): return 12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055
+def linear(x): return x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4
+def faixa(k):
+    d = bpy.data.objects['Medidas'].id_properties_ui(k).as_dict(); return d['min'], d['max']
+def escreve_ficha():
+    m, controles = bpy.data.objects['Medidas'], [k for _, ks in GRUPOS_CORPO for k in ks]
+    cor = bpy.context.scene.get('pele', PELE_PADRAO)
+    j = dict(versao=1, corpo=CORPO, pele='#' + ''.join('%02X' % round(min(max(srgb(c), 0), 1) * 255) for c in cor),
+             pecas={b: next(o['variante'] for o in pecas(b) if o.get('ativa')) for b in ORDEM},
+             medidas={k: round(m[k], 3) for k in controles if abs(m[k] - 1) > .0005})
+    return json.dumps(j, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
+def le_ficha(txt):
+    """Aplica a ficha. O que faltar fica no padrao; o que nao existir e ignorado e volta na lista de avisos."""
+    try: j = json.loads(txt)
+    except ValueError as e: raise ValueError(f'arquivo com erro: {e}')
+    if not isinstance(j, dict) or j.get('versao') != 1: raise ValueError('versao desconhecida')
+    if j.get('corpo', CORPO) != CORPO: raise ValueError(f"corpo '{j['corpo']}' ainda nao existe aqui")
+    avisos, quer, med = [], j.get('pecas', {}), j.get('medidas', {})
+    avisos += [f"encaixe '{k}' nao existe" for k in quer if k not in ORDEM]
+    for b in ORDEM:
+        v = quer.get(b, PECAS_PADRAO[b])
+        if v not in variantes(b): avisos.append(f"{b} '{v}' nao existe"); v = PECAS_PADRAO[b]
+        for o in pecas(b): o['ativa'] = o['variante'] == v
+    valor, controles = {}, [k for _, ks in GRUPOS_CORPO for k in ks]
+    for k, x in med.items():
+        if k not in controles or isinstance(x, bool) or not isinstance(x, (int, float)): avisos.append(f"medida '{k}' nao vale"); continue
+        a, z = faixa(k)
+        if not a - 1e-6 <= x <= z + 1e-6: avisos.append(f'{k} fora da faixa')
+        valor[k] = min(max(x, a), z)
+    cor = PELE_PADRAO
+    if 'pele' in j:
+        try:
+            h = str(j['pele']).lstrip('#'); assert len(h) == 6; cor = tuple(linear(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4))
+        except (ValueError, AssertionError): avisos.append('cor da pele com erro')
+    sc = bpy.context.scene; pp_ = sc.get('por_parte', False)
+    if hasattr(sc, 'frand_pele'): sc.frand_pele = cor       # o quadradinho de cor do painel acompanha
+    sc['pele'] = cor; montar(); medir(**valor); colorir(pp_); return avisos
+def salvar_ficha(nome):
+    n = nome_limpo(nome)
+    if not n: raise ValueError('escreva um nome')
+    os.makedirs(pasta(), exist_ok=True); tmp = os.path.join(pasta(), f'.{n}.tmp')
+    with open(tmp, 'w', encoding='utf-8') as f: f.write(escreve_ficha())
+    os.replace(tmp, os.path.join(pasta(), n + '.json')); return n
+def carregar_ficha(nome):
+    with open(os.path.join(pasta(), nome + '.json'), encoding='utf-8') as f: return le_ficha(f.read())
+def mudou_pele(sc, c):
+    sc['pele'] = tuple(sc.frand_pele); colorir(False)
+class FRAND_OT_salvar(bpy.types.Operator):
+    bl_idname = 'frand.salvar'; bl_label = 'Salvar ficha'
+    def execute(self, c):
+        try: self.report({'INFO'}, 'Salvo: ' + salvar_ficha(c.scene.frand_nome))
+        except (ValueError, OSError) as e: self.report({'ERROR'}, f'Nao salvou: {e}'); return {'CANCELLED'}
+        return {'FINISHED'}
+class FRAND_OT_carregar(bpy.types.Operator):
+    bl_idname = 'frand.carregar'; bl_label = 'Carregar ficha'; bl_options = {'REGISTER', 'UNDO'}
+    nome: bpy.props.StringProperty()
+    def execute(self, c):
+        try: av = carregar_ficha(self.nome)
+        except (ValueError, OSError) as e: self.report({'ERROR'}, f'Nao carregou: {e}'); return {'CANCELLED'}
+        c.scene.frand_nome = self.nome
+        if av: self.report({'WARNING'}, '; '.join(av))
+        return {'FINISHED'}
 class FRAND_OT_trocar(bpy.types.Operator):
     bl_idname = 'frand.trocar'; bl_label = 'Trocar peca'; bl_options = {'REGISTER', 'UNDO'}
     base: bpy.props.StringProperty(); variante: bpy.props.StringProperty()
@@ -154,6 +226,11 @@ class FRAND_PT_pecas(bpy.types.Panel):
     bl_label = 'Pecas'; bl_space_type = 'VIEW_3D'; bl_region_type = 'UI'; bl_category = 'Pecas'
     def draw(self, c):
         l = self.layout
+        bx = l.box(); bx.label(text='Ficha do personagem'); r = bx.row(align=True); n = nome_limpo(c.scene.frand_nome); fs = fichas()
+        r.prop(c.scene, 'frand_nome', text=''); r.operator('frand.salvar', text='Salvar por cima' if n in fs else 'Salvar', icon='FILE_TICK')
+        g = bx.grid_flow(columns=2, align=True, even_columns=True)
+        for f in fs: g.operator('frand.carregar', text=f, icon='USER').nome = f
+        l.prop(c.scene, 'frand_pele', text='Cor da pele')
         r = l.row(align=True)
         o = r.operator('frand.cor', text='Cor por parte'); o.partes = True
         o = r.operator('frand.cor', text='Pele'); o.partes = False
@@ -185,8 +262,10 @@ class FRAND_PT_pecas(bpy.types.Panel):
             for v in variantes(b):
                 at = any(o['variante'] == v and o.get('ativa') for o in pecas(b))
                 op = g.operator('frand.trocar', text=v.replace('_', ' '), depress=at); op.base = b; op.variante = v
-CLASSES = (FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
+CLASSES = (FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
 def register():
+    bpy.types.Scene.frand_nome = bpy.props.StringProperty(name='Nome', description='Nome da ficha')
+    bpy.types.Scene.frand_pele = bpy.props.FloatVectorProperty(name='Cor da pele', subtype='COLOR', min=0, max=1, default=PELE_PADRAO, update=mudou_pele)
     for k in CLASSES:
         try: bpy.utils.unregister_class(getattr(bpy.types, k.__name__))
         except Exception: pass

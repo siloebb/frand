@@ -24,7 +24,34 @@ O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
 - Visual: **cel shading com contorno** aprovado, feito no Bevy; o modo normal continua disponível no painel.
 - **Não fazer cel shading no Blender** (o usuário achou gambiarra). Para registro: o comum lá é `Shader to RGB` + `Color Ramp` no Eevee para a sombra (não vai no `.glb`) e `Solidify` com normais viradas para o contorno (vai, porque vira malha). A cabeça de estudo só tem cor chapada sem luz + cópia preta virada do avesso.
 - **Depender pouco do Bevy:** o que der nasce no Blender e vai no `.glb` (ou num arquivo de dados ao lado). O Bevy é o visualizador.
+- **Configuração por arquivo, em três partes:** *personagem* (o que foi escolhido, ✅ feito), *corpo* (malha base, encaixes, ossos, faixas dos controles) e *peças* (nome, encaixe, em qual corpo serve).
+- **Bordas dos encaixes: marcar na malha com nome** (grupo de vértices, ex.: `borda_olho_E`). Não guardar números de vértice: mudam quando a malha é editada.
 - Versões usadas: Blender 5.3.0, Bevy 0.20.1, bevy_egui 0.43.1.
+
+## Teste 6: ficha do personagem e câmera (02/12/2026)
+
+**Ficha:** um arquivo `.json` por personagem, em `personagens/`. O Blender e o Bevy leem e escrevem o mesmo formato.
+
+| Campo | O que é |
+|---|---|
+| `versao` | 1. Outra versão é recusada |
+| `corpo` | nome do corpo base. Só existe `masculino` |
+| `pele` | cor, como `#F4BC99` |
+| `pecas` | a peça de cada encaixe |
+| `medidas` | só os controles diferentes de 1 |
+
+- O que faltar fica no padrão. Peça ou medida que não existe é ignorada e aparece num aviso.
+- A gravação escreve num arquivo ao lado e depois troca: se falhar no meio, a ficha antiga continua inteira.
+- O nome só aceita letras, números, espaço, `-` e `_`, porque vira nome de arquivo.
+
+**Câmera do Bevy** (`camera.rs`), parecida com a do Blender: dois dedos ou arrastar gira; com shift, move; com cmd/ctrl ou pinça, aproxima. A rodinha também aproxima.
+
+**Conferido:** 5 fichas feitas no Blender; o Bevy carrega e escreve arquivos idênticos, byte a byte. Arquivos com erro são barrados nos dois. 7 testes automáticos (`cargo test --offline`). Gestos simulados na janela. 161 fotos antigas: 15 pixels de diferença no total.
+
+**Limites conhecidos**
+- A cor da sombra é uma só, avermelhada: na pele verde a sombra fica marrom. Melhor calcular a partir da cor da pele.
+- A ficha ainda não guarda cor de olho, cabelo nem roupa, porque isso não existe ainda.
+- O gesto foi simulado por código; a sensação no trackpad só dá para sentir usando.
 
 ## Teste 5: controles de corpo (02/12/2026)
 

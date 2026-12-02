@@ -16,6 +16,7 @@ Situação: **fase de testes**. O que já funciona, o que falta e o que aprendem
 | `blender/scripts/` | Scripts que montam as peças, o painel de troca, as fotos e a exportação |
 | `blender/partes_teste.blend` | A cena pronta. É gerada por script: mudança feita à mão se perde |
 | `bevy_teste/` | O teste no Bevy, com painel e cel shading |
+| `personagens/` | Fichas salvas: um arquivo por personagem, lido pelo Blender e pelo Bevy |
 | `docs/` | Aprendizados |
 
 ## Como rodar

@@ -1,0 +1,20 @@
+{
+  "corpo": "masculino",
+  "medidas": {
+    "altura": 1.05,
+    "braco_gross": 1.15,
+    "cabeca": 0.95,
+    "ombro": 1.2,
+    "perna_comp": 1.15
+  },
+  "pecas": {
+    "boca": "sorriso",
+    "mao": "padrao",
+    "nariz": "anime",
+    "olho": "bravo",
+    "orelha": "padrao",
+    "pe": "padrao"
+  },
+  "pele": "#F3BC99",
+  "versao": 1
+}

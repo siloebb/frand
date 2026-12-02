@@ -1,7 +1,9 @@
 //! Teste do personagem modular do frand2 no Bevy.
 //!   cargo run --offline                  janela com painel
 //!   cargo run --offline -- --teste DIR   sem janela: tira as fotos de conferencia em DIR e sai
+mod camera;
 mod cel;
+mod ficha;
 mod medidas;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,
@@ -10,12 +12,14 @@ use bevy::{
     window::ExitCondition, winit::WinitPlugin, world_serialization::WorldInstanceReady,
 };
 use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
+use camera::{Olhar, Vista};
 use cel::{Contorno, Toon};
 use medidas::Medidas;
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 
 const CONTROLES: [&str; 8] = ["piscar_E", "piscar_D", "boca_A", "boca_E", "boca_I", "boca_O", "boca_U", "boca_fechada"];
 const ORDEM: [&str; 6] = ["nariz", "olho", "boca", "orelha", "mao", "pe"];
+const PELE: [f32; 3] = [0.90, 0.50, 0.32];
 const INICIO: [&str; 6] = ["anime", "anime", "neutra", "padrao", "padrao", "padrao"];
 
 #[derive(Clone, PartialEq)]
@@ -30,7 +34,8 @@ struct Estado {
     pele: [f32; 3],
     cel: Cel,
     rosto: BTreeMap<&'static str, f32>,
-    giro: f32, zoom: f32, altura: f32,
+    vista: Vista,
+    nome: String, recado: String, // ficha do personagem
     tempo_fixo: Option<f32>, // so no teste: instante parado da animacao
 }
 impl Default for Estado {
@@ -38,9 +43,9 @@ impl Default for Estado {
         Self {
             variantes: BTreeMap::new(),
             escolha: ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), b.to_string())).collect(),
-            corpo: false, piscar: true, falar: false, por_parte: false, pele: [0.90, 0.50, 0.32], cel: Cel::default(),
+            corpo: false, piscar: true, falar: false, por_parte: false, pele: PELE, cel: Cel::default(),
             rosto: CONTROLES.iter().map(|k| (*k, 0.0)).collect(),
-            giro: 0.35, zoom: 1.25, altura: 0.5, tempo_fixo: None,
+            vista: Vista::default(), nome: String::new(), recado: String::new(), tempo_fixo: None,
         }
     }
 }
@@ -48,7 +53,6 @@ impl Default for Estado {
 #[derive(Component)] struct Peca { base: String, variante: String }
 #[derive(Component)] struct PosParada(Transform);
 #[derive(Component)] struct Toca(AnimationNodeIndex);
-#[derive(Component)] struct Olhar;
 #[derive(Resource, Default)] struct Cores(BTreeMap<String, (Handle<StandardMaterial>, Handle<Toon>, Color)>);
 /// Os dois jeitos de pintar o mesmo pedaco.
 #[derive(Component)] struct Dois(Handle<StandardMaterial>, Handle<Toon>);
@@ -68,7 +72,7 @@ fn main() {
     } else {
         app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: Some(Window { title: "frand2: teste no Bevy".into(), ..default() }), ..default() }))
             .add_plugins(EguiPlugin::default())
-            .add_systems(Startup, abre_janela).add_systems(EguiPrimaryContextPass, painel);
+            .add_systems(Startup, abre_janela).add_systems(EguiPrimaryContextPass, painel).add_systems(Update, camera::mexe.before(camera));
     }
     app.add_plugins((MaterialPlugin::<Toon>::default(), MaterialPlugin::<Contorno>::default()));
     app.insert_resource(Medidas::ler(include_str!("../assets/medidas.json")));
@@ -207,17 +211,32 @@ fn liga_cel(est: Res<Estado>, mut c: Commands, q: Query<(Entity, &Dois, Has<Mesh
 fn acorda_chaves(mut q: Query<(&mut Mesh3d, &ViewVisibility), With<MeshMorphWeights>>) {
     for (mut m, v) in &mut q { if v.get() { m.set_changed(); } }
 }
-fn camera(est: Res<Estado>, mut q: Query<&mut Transform, With<Olhar>>) {
-    let alvo = Vec3::new(0.0, est.altura, 0.0);
-    for mut t in &mut q {
-        *t = Transform::from_translation(alvo + Vec3::new(est.giro.sin(), 0.08, est.giro.cos()) * est.zoom).looking_at(alvo, Vec3::Y);
-    }
-}
+fn camera(est: Res<Estado>, mut q: Query<&mut Transform, With<Olhar>>) { for mut t in &mut q { *t = est.vista.lugar() } }
 
-fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medidas>) -> Result {
+fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, mut fichas: Local<Vec<String>>, mut aberto: Local<bool>) -> Result {
+    if !*aberto { *aberto = true; *fichas = ficha::lista() }
     egui::Window::new("Personagem").default_width(260.0).show(ctx.ctx_mut()?, |ui| {
         egui::ScrollArea::vertical().max_height(620.0).show(ui, |ui| {
-            ui.label("Tocar");
+            ui.label("Ficha do personagem");
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut est.nome).hint_text("nome").desired_width(130.0));
+                let n = ficha::nome_limpo(&est.nome); let ja = fichas.contains(&n);
+                if ui.add_enabled(!n.is_empty(), egui::Button::new(if ja { "Salvar por cima" } else { "Salvar" })).clicked() {
+                    est.recado = match ficha::salva(&n, &est, &med) { Ok(t) => t, Err(e) => format!("nao salvou: {e}") };
+                    *fichas = ficha::lista();
+                }
+            });
+            ui.horizontal_wrapped(|ui| {
+                for n in fichas.clone() {
+                    if ui.button(&n).clicked() {
+                        est.recado = match ficha::carrega(&n, &mut est, &mut med) { Ok(t) => t, Err(e) => format!("nao carregou {n}: {e}") };
+                        est.nome = n;
+                    }
+                }
+                if ui.small_button("atualizar lista").clicked() { *fichas = ficha::lista() }
+            });
+            if !est.recado.is_empty() { ui.small(est.recado.clone()); }
+            ui.separator(); ui.label("Tocar");
             ui.horizontal(|ui| { ui.checkbox(&mut est.corpo, "Corpo"); ui.checkbox(&mut est.piscar, "Piscar"); ui.checkbox(&mut est.falar, "Falar"); });
             ui.separator(); ui.label("Cor");
             ui.horizontal(|ui| { ui.checkbox(&mut est.por_parte, "Cor por parte"); let mut p = est.pele; if ui.color_edit_button_rgb(&mut p).changed() { est.pele = p } ui.label("pele"); });
@@ -233,9 +252,13 @@ fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medida
             });
             if k != est.cel { est.cel = k }
             ui.separator(); ui.label("Camera");
-            ui.add(egui::Slider::new(&mut est.giro, -3.14..=3.14).text("girar"));
-            ui.add(egui::Slider::new(&mut est.zoom, 0.35..=2.5).text("distancia"));
-            ui.add(egui::Slider::new(&mut est.altura, 0.0..=1.0).text("altura"));
+            ui.small("dois dedos ou arrastar: gira");
+            ui.small("shift: move    cmd, ctrl ou pinca: aproxima");
+            ui.horizontal(|ui| {
+                let d = Vista::default();
+                for (t, g, i) in [("Frente", 0.0, 0.0), ("Lado", 1.571, 0.0), ("Costas", 3.1415, 0.0), ("Cima", 0.0, camera::LIMITE)] { if ui.button(t).clicked() { est.vista.giro = g; est.vista.inclina = i } }
+                if ui.button("Centralizar").clicked() { est.vista = d }
+            });
             ui.separator(); ui.label("Corpo");
             for (k, a, z) in med.faixa.clone() {
                 let mut v = med.valor[&k];
@@ -319,6 +342,8 @@ impl Roteiro {
         for (n, v) in TIPOS { for (t, cam) in [(0.0f32, (0.35, 1.75, 0.55)), (0.625, (0.35, 1.75, 0.55)), (1.875, (1.3, 1.75, 0.55))] { for arq in [eu, "colado.glb"] {
             f.push(Foto { nome: format!("corpo_{n}_{}_{}", (t * 1000.0) as u32, if arq == eu { "pecas" } else { "colado" }), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
         } } }
+        // 7. fichas de personagem
+        for n in ficha::lista() { f.push(Foto { nome: format!("ficha_{n}"), arq: eu, escolha: vec![], tempo: 0.0, rosto: vec![], cam: (0.35, 1.75, 0.55), por_parte: false, cel: 1, corpo: &[] }); }
         // 5. shape key depois de trocar de peca
         for k in [0u8, 1] { for (o, b) in [("bravo", "sorriso"), ("redondo", "aberta_O"), ("anime", "neutra")] { for v in [0.0f32, 1.0] {
             f.push(Foto { nome: format!("troca_rosto_{k}_{o}_{}", v as u8), arq: eu, escolha: vec![("olho", o), ("boca", b)], tempo: 0.0, rosto: vec![("piscar_E", v), ("piscar_D", v), ("boca_I", v)], cam: (0.25, 0.55, 0.78), por_parte: false, cel: k, corpo: &[] });
@@ -345,10 +370,16 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     let (i, nome) = (r.i, r.dir.join(format!("{}.png", r.fotos[r.i].nome)));
     let f = &r.fotos[i];
     let novo: BTreeMap<String, String> = ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), f.escolha.iter().find(|x| x.0 == *a).map(|x| x.1).unwrap_or(b).to_string())).collect();
-    est.escolha = novo; est.tempo_fixo = Some(f.tempo); est.por_parte = f.por_parte; est.cel = Cel { liga: f.cel > 0, contorno: if f.cel == 2 { 0.0 } else { 2.5 }, tres: f.cel == 3, ..default() }; (est.giro, est.zoom, est.altura) = f.cam;
-    med.medir(f.corpo);
+    est.escolha = novo; est.tempo_fixo = Some(f.tempo); est.por_parte = f.por_parte; est.cel = Cel { liga: f.cel > 0, contorno: if f.cel == 2 { 0.0 } else { 2.5 }, tres: f.cel == 3, ..default() }; let (giro, zoom, altura) = f.cam; est.vista = Vista { giro, zoom: zoom * 1.0064f32.sqrt(), alvo: Vec3::new(0.0, altura, 0.0), ..default() };
+    med.medir(f.corpo); est.pele = PELE;
+    let da_ficha = f.nome.strip_prefix("ficha_").map(str::to_string);
     est.rosto = CONTROLES.iter().map(|k| (*k, f.rosto.iter().find(|x| x.0 == *k).map(|x| x.1).unwrap_or(0.0))).collect();
     for (b, mut v) in &mut bon { *v = if b.0 == f.arq { Visibility::Inherited } else { Visibility::Hidden } }
+    if let Some(n) = da_ficha {
+        let recado = ficha::carrega(&n, &mut est, &mut med);
+        let igual = ficha::escreve(&est, &med) == std::fs::read_to_string(ficha::pasta().join(format!("{n}.json"))).unwrap_or_default();
+        if r.espera == 0 { println!("FICHA {n} {recado:?} bevy escreve igual ao arquivo: {igual}"); }
+    }
     r.espera += 1;
     let min = if i == 0 { 150 } else { 8 };
     if !r.pedida && r.espera > min && r.fotos[i].nome.starts_with("corpo_") && r.fotos[i].arq == "personagem.glb" {

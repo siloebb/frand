@@ -1,0 +1,18 @@
+{
+  "corpo": "masculino",
+  "medidas": {
+    "cabeca": 1.1,
+    "ombro": 1.25,
+    "quadril": 0.85
+  },
+  "pecas": {
+    "boca": "aberta_O",
+    "mao": "bola",
+    "nariz": "longo_retangular",
+    "olho": "redondo",
+    "orelha": "robo",
+    "pe": "bloco"
+  },
+  "pele": "#AAB3BF",
+  "versao": 1
+}

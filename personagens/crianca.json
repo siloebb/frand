@@ -1,0 +1,19 @@
+{
+  "corpo": "masculino",
+  "medidas": {
+    "altura": 0.75,
+    "braco_comp": 0.85,
+    "cabeca": 1.3,
+    "perna_comp": 0.8
+  },
+  "pecas": {
+    "boca": "sorriso",
+    "mao": "padrao",
+    "nariz": "anime",
+    "olho": "redondo",
+    "orelha": "padrao",
+    "pe": "padrao"
+  },
+  "pele": "#DDA27C",
+  "versao": 1
+}
