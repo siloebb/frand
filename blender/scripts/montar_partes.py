@@ -239,6 +239,7 @@ def objeto(nome, pts, faces, mats, pesos, normais_fixas, col, uvs=None):
             for uv in fuv: lay.data[k].uv = uv; k += 1
     ob = bpy.data.objects.new(nome, me); col.objects.link(ob)
     for g in GRUPOS: ob.vertex_groups.new(name=g)
+    for g in sorted({g for w in pesos for g in w if isinstance(g, str)}): ob.vertex_groups.new(name=g)      # ossos de mola
     for i, w in enumerate(pesos):
         for g, x in w.items(): ob.vertex_groups[g].add([i], x, 'REPLACE')
     ns = [v.normal.copy() for v in me.vertices]
@@ -650,12 +651,13 @@ sys.path.insert(0, AQUI); import roupas
 with open(os.path.join(AQUI, '..', 'roupas.json'), encoding='utf-8') as f_: RECEITA = json.load(f_)
 CLS = sorted(set(cl.values())); camada_cl = bm.faces.layers.int.new('classe')
 for i_, f in enumerate(bm.faces): f[camada_cl] = CLS.index(CLASSE_FINAL[i_])
-C_ROUPA = colecao('Roupas'); hexa = lambda h: tuple((lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
+MOLAS = {}; C_ROUPA = colecao('Roupas'); hexa = lambda h: tuple((lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
 CTX = dict(bm=bm, nomes=CLS, cabeca=cabeca, normal=normal_original, afasta=lambda c_: RECEITA['camadas'][str(c_)], G=G)
 for slot_, R_ in RECEITA['roupas'].items():
     MATS['tecido_' + slot_] = novo_mat('tecido_' + slot_, hexa(R_['cor'])); MATS['tecido_' + slot_]['tecido'] = slot_; MATS['tecido_' + slot_]['cor_padrao'] = hexa(R_['cor'])
     for var_, rec in R_['variantes'].items():
-        pts_, faces_, pesos_, uvs_ = roupas.fazer(CTX, slot_, var_, rec)
+        pts_, faces_, pesos_, uvs_, mola_ = roupas.fazer(CTX, slot_, var_, rec)
+        if mola_: MOLAS[f'{slot_}__{var_}'] = mola_
         ob = objeto(f'{slot_}__{var_}', pts_, faces_, None, pesos_, {}, C_ROUPA, uvs_)
         ob['roupa'] = slot_; ob['variante'] = var_; ob['ativa'] = var_ == R_['padrao']; ob['padrao'] = R_['padrao']; ob['partes'] = ','.join(rec['partes']); ob['cobre'] = ','.join(rec.get('cobre', [])); ob.hide_viewport = ob.hide_render = not ob['ativa']
         print('ROUPA', ob.name, 'v', len(pts_), 'f', len(faces_))
@@ -733,6 +735,15 @@ bpy.context.scene['corpo'] = K['nome']
 bpy.data.objects.remove(orig)
 sys.path.insert(0, AQUI); import painel_pecas, medidas
 medidas.preparar(arm, [o for o in bpy.data.objects if o.type == 'MESH'])   # controles de corpo
+# ossos de mola e as coxas, que empurram o pano (raio: 9 de cada 10 pontos da pele ficam dentro)
+import molas
+COL = []
+for s, (nl, _) in {'E': ('Left', 1), 'D': ('Right', -1)}.items():
+    a_, b_ = cabeca(nl + 'UpLeg'), cabeca(nl + 'Leg'); ds = []
+    for v in {v for k in FACES if k == 'coxa_' + s for vs, _ in FACES[k] for v in vs}:
+        t_ = min(max((POS[v] - a_).dot(b_ - a_) / (b_ - a_).length_squared, 0), 1); ds.append((POS[v] - a_.lerp(b_, t_)).length)
+    COL.append(dict(de=f'mixamorig:{nl}UpLeg', ate=f'mixamorig:{nl}Leg', escala=f'mixamorig:{nl}UpLeg_forma', raio=round(sorted(ds)[len(ds) * 9 // 10], 4)))
+print('COLISORES', COL); molas.preparar(arm, MOLAS, COL)
 for b_, v_ in (('nariz', 'anime'), ('olho', 'anime'), ('boca', 'neutra')):
     for o in painel_pecas.pecas(b_): o['ativa'] = o['variante'] == v_
 painel_pecas.montar()

@@ -28,7 +28,8 @@
         "saia": { "camada": 1, "alisa": 3, "partes": ["quadril"], "cortes": [
           { "em": ["quadril"], "de": "Hips", "para": "Spine", "t": 1.15, "normal": "z", "fica": "antes" },
           { "em": ["quadril"], "de": "Hips", "para": "LeftUpLeg", "t": 0.2, "normal": "z", "fica": "antes" } ],
-          "saia": { "de": "UpLeg", "para": "Leg", "t": 0.85, "abre": 0.06, "aneis": 7, "perna": 0.8, "segue": 2, "curva": 0.6 } }
+          "saia": { "de": "UpLeg", "para": "Leg", "t": 0.85, "abre": 0.06, "aneis": 7, "perna": 0.8, "segue": 2, "curva": 0.6,
+            "mola": { "correntes": 12, "juntas": [0.3, 0.65, 1.0], "freq": 1.7, "amortece": 0.4, "cone": 28 } } }
       } },
     "calcado": {
       "padrao": "sapato", "cor": "#4A2E22",

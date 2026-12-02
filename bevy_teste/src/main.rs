@@ -4,7 +4,7 @@
 mod camera;
 mod cel;
 mod ficha;
-mod medidas;
+mod medidas; mod mola;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,
     gltf::GltfMaterialName, mesh::{morph::{MeshMorphWeights, MorphWeights}, skinning::SkinnedMesh}, prelude::*,
@@ -41,6 +41,8 @@ struct Estado {
     vista: Vista,
     nome: String, recado: String, // ficha do personagem
     tempo_fixo: Option<f32>, // so no teste: instante parado da animacao
+    passo: Option<f32>, // so no teste: balanca a roupa, um passo fixo por quadro
+    mola: bool, gira: bool, // roupa balanca; boneco vira de um lado para o outro
 }
 impl Default for Estado {
     fn default() -> Self {
@@ -49,7 +51,7 @@ impl Default for Estado {
             escolha: ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), b.to_string())).collect(),
             anda: false, piscar: true, falar: false, por_parte: false, corpo: CORPOS[0].0.into(), roupa: BTreeMap::new(), pele: PELE, cel: Cel::default(),
             rosto: CONTROLES.iter().map(|k| (*k, 0.0)).collect(),
-            vista: Vista::default(), nome: String::new(), recado: String::new(), tempo_fixo: None,
+            vista: Vista::default(), nome: String::new(), recado: String::new(), tempo_fixo: None, passo: None, mola: true, gira: false,
         }
     }
 }
@@ -85,7 +87,8 @@ fn main() {
         .insert_resource(GlobalAmbientLight { brightness: 180.0, ..default() })
         .init_resource::<Estado>().init_resource::<Cores>()
         .add_systems(Startup, (luz, veste_padrao))
-        .add_systems(Update, (aplica_pecas, mostra_corpo, (anima_corpo, medidas::aplica).chain(), rosto, cores, liga_cel, acorda_chaves, camera))
+        .add_systems(Update, (aplica_pecas, mostra_corpo, (anima_corpo, medidas::aplica).chain(), rosto, cores, liga_cel, acorda_chaves, camera, gira_boneco))
+        .add_systems(PostUpdate, mola::balanca.after(TransformSystems::Propagate))
         .run();
 }
 
@@ -113,7 +116,7 @@ fn pronto(
     raiz: Query<(&AnimationGraphHandle, &Toca, &Boneco)>, tocadores: Query<Entity, With<AnimationPlayer>>,
     mats: Query<(&GltfMaterialName, &MeshMaterial3d<StandardMaterial>)>, std: Res<Assets<StandardMaterial>>,
     malhas: Query<(&Mesh3d, &ChildOf, Option<&SkinnedMesh>, Option<&MeshMorphWeights>)>, mut toons: ResMut<Assets<Toon>>, tinta: Res<Tinta>,
-    mut est: ResMut<Estado>, mut cores: ResMut<Cores>, med: Res<Medidas>,
+    mut est: ResMut<Estado>, mut cores: ResMut<Cores>, med: Res<Medidas>, pais: Query<&ChildOf>,
 ) {
     let Ok((g, t, b)) = raiz.get(ev.entity) else { return };
     let (mut np, mut no, mut nm) = (0, 0, 0);
@@ -151,6 +154,12 @@ fn pronto(
             c.entity(e).insert(Peca { base, variante: var.to_string() });
         }
     }
+    // roupas que balancam
+    if let Some((_, txt)) = CORPOS.iter().find(|x| x.0 == b.0) {
+        let por_nome = filhos.iter_descendants(ev.entity).filter_map(|e| Some((nomes.get(e).ok()?.to_string(), e))).collect();
+        let parado = |e: Entity| std::iter::once(e).chain(pais.iter_ancestors(e).take_while(|a| *a != ev.entity)).filter_map(|x| tr.get(x).ok()).fold(Mat4::IDENTITY, |m, t| t.to_matrix() * m);
+        c.entity(ev.entity).insert(mola::liga(txt, &por_nome, parado));
+    }
     println!("PRONTO {} pecas={np} ossos={no} pedacos={nm}", b.0);
 }
 fn mostra_corpo(est: Res<Estado>, mut q: Query<(&Boneco, &mut Visibility)>) {
@@ -170,6 +179,10 @@ fn aplica_pecas(est: Res<Estado>, med: Res<Medidas>, mut q: Query<(&Peca, &mut V
         let novo = if some.contains(&p.0) { Visibility::Hidden } else { Visibility::Inherited };
         if *v != novo { *v = novo }
     }
+}
+fn gira_boneco(time: Res<Time>, est: Res<Estado>, mut q: Query<&mut Transform, With<Boneco>>) {
+    let a = if est.gira { (est.tempo_fixo.unwrap_or(time.elapsed_secs()) * 3.0).sin() * 1.3 } else { 0.0 };
+    for mut t in &mut q { let r = Quat::from_rotation_y(a); if t.rotation != r { t.rotation = r } }
 }
 fn anima_corpo(est: Res<Estado>, mut q: Query<(&mut AnimationPlayer, &Toca)>, mut ossos: Query<(&PosParada, &mut Transform)>) {
     for (mut p, t) in &mut q {
@@ -244,7 +257,9 @@ fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medida
     if !*aberto { *aberto = true; *fichas = ficha::lista() }
     egui::Window::new("Personagem").default_width(260.0).show(ctx.ctx_mut()?, |ui| {
         egui::ScrollArea::vertical().max_height(620.0).show(ui, |ui| {
-            ui.label("Ficha do personagem");
+            ui.label("Corpo base");
+            ui.horizontal(|ui| for (n, _) in CORPOS { if ui.selectable_label(est.corpo == n, n).clicked() { est.corpo = n.into() } });
+            ui.separator(); ui.label("Ficha do personagem");
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut est.nome).hint_text("nome").desired_width(130.0));
                 let n = ficha::nome_limpo(&est.nome); let ja = fichas.contains(&n);
@@ -265,6 +280,7 @@ fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medida
             if !est.recado.is_empty() { ui.small(est.recado.clone()); }
             ui.separator(); ui.label("Tocar");
             ui.horizontal(|ui| { ui.checkbox(&mut est.anda, "Corpo"); ui.checkbox(&mut est.piscar, "Piscar"); ui.checkbox(&mut est.falar, "Falar"); });
+            ui.horizontal(|ui| { ui.checkbox(&mut est.gira, "Virar o boneco"); ui.checkbox(&mut est.mola, "Roupa balanca"); });
             ui.separator(); ui.label("Cor");
             ui.horizontal(|ui| { ui.checkbox(&mut est.por_parte, "Cor por parte"); let mut p = est.pele; if ui.color_edit_button_rgb(&mut p).changed() { est.pele = p } ui.label("pele"); });
             ui.separator();
@@ -286,8 +302,7 @@ fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medida
                 for (t, g, i) in [("Frente", 0.0, 0.0), ("Lado", 1.571, 0.0), ("Costas", 3.1415, 0.0), ("Cima", 0.0, camera::LIMITE)] { if ui.button(t).clicked() { est.vista.giro = g; est.vista.inclina = i } }
                 if ui.button("Centralizar").clicked() { est.vista = d }
             });
-            ui.separator(); ui.label("Corpo");
-            ui.horizontal(|ui| for (n, _) in CORPOS { if ui.selectable_label(est.corpo == n, n).clicked() { est.corpo = n.into() } });
+            ui.separator(); ui.label("Medidas do corpo");
             for (k, a, z) in med.faixa.clone() {
                 let mut v = med.valor[&k];
                 if ui.add(egui::Slider::new(&mut v, a..=z).text(k.replace('_', " "))).changed() { med.valor.insert(k, v); }
@@ -386,6 +401,12 @@ impl Roteiro {
                 f.push(Foto { nome: format!("roupa_{l}_{b}_{n}"), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
             }
         } }
+        // 10. saia balancando
+        for (b, arq) in [("m", "masculino"), ("f", "feminino")] { for (tp, v) in [("normal", &[][..]), ("forte", TIPOS[3].1), ("gordo", TIPOS[4].1)] {
+            for (n, t) in [("anda", 0.4f32), ("anda", 0.8), ("anda", 1.1), ("anda", 1.5), ("anda", 1.9), ("anda", 2.3), ("gira", 1.2), ("gira", 1.7), ("gira", 2.2)] {
+                f.push(Foto { nome: format!("mola_1_{b}_{tp}_{n}_{}", (t * 1000.0) as u32), arq, escolha: vec![], tempo: t, rosto: vec![], cam: (0.5, 1.4, 0.45), por_parte: false, cel: 1, corpo: v });
+            }
+        } }
         // 8. corpo feminino
         for (n, v) in TIPOS { if n == "crianca" { continue } for (t, cam) in [(0.0f32, (0.35, 1.75, 0.55)), (0.625, (0.35, 1.75, 0.55)), (1.875, (1.3, 1.75, 0.55))] {
             f.push(Foto { nome: format!("fem_corpo_{n}_{}", (t * 1000.0) as u32), arq: "feminino", escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
@@ -415,7 +436,7 @@ fn abre_teste(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<
 }
 fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, ossos: Query<(Entity, &Name, &GlobalTransform)>, pais: Query<&ChildOf>, bonecos: Query<&Boneco>, pecas: Query<&Peca>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>) {
     *t0 += 1;
-    if *t0 > 6000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
+    if *t0 > 14000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
     if pecas.iter().count() < 102 { return }
     if r.i >= r.fotos.len() {
         if shots.iter().count() == 0 { println!("TESTE FIM {} fotos", r.fotos.len()); sair.write(AppExit::Success); }
@@ -425,8 +446,11 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     let f = &r.fotos[i];
     let novo: BTreeMap<String, String> = ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), f.escolha.iter().find(|x| x.0 == *a).map(|x| x.1).unwrap_or(b).to_string())).collect();
     est.escolha = novo; est.tempo_fixo = Some(f.tempo); est.por_parte = f.por_parte; est.cel = Cel { liga: f.cel > 0, contorno: if f.cel == 2 { 0.0 } else { 2.5 }, tres: f.cel == 3, ..default() }; let (giro, zoom, altura) = f.cam; est.vista = Vista { giro, zoom: zoom * 1.0064f32.sqrt(), alvo: Vec3::new(0.0, altura, 0.0), ..default() };
+    // fotos mola_: a animacao anda de verdade ate o instante pedido
+    let mola = f.nome.starts_with("mola_"); est.passo = mola.then_some(1.0 / 60.0); est.gira = f.nome.contains("_gira");
+    if mola { est.tempo_fixo = Some((f.tempo - (70.0 - r.espera as f32).max(0.0) / 60.0).max(0.0)) }
     med.medir(f.corpo); est.pele = PELE; est.roupa = med.roupa_padrao();
-    let look: &[&str] = f.nome.strip_prefix("roupa_").map(|x| LOOKS[x[..1].parse::<usize>().unwrap()]).unwrap_or(&[]);
+    let look: &[&str] = f.nome.strip_prefix("roupa_").or(f.nome.strip_prefix("mola_")).map(|x| LOOKS[x[..1].parse::<usize>().unwrap()]).unwrap_or(&[]);
     for (b, x) in est.roupa.iter_mut() { x.0 = look.iter().find(|y| y.split_once('/').unwrap().0 == b).map(|y| y.split_once('/').unwrap().1).unwrap_or("nenhuma").into() }
     let da_ficha = f.nome.strip_prefix("ficha_").map(str::to_string);
     est.rosto = CONTROLES.iter().map(|k| (*k, f.rosto.iter().find(|x| x.0 == *k).map(|x| x.1).unwrap_or(0.0))).collect();
@@ -437,11 +461,11 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
         if r.espera == 0 { println!("FICHA {n} {recado:?} bevy escreve igual ao arquivo: {igual}"); }
     }
     r.espera += 1;
-    let min = if i == 0 { 150 } else { 8 };
-    if !r.pedida && r.espera > min && (r.fotos[i].nome.starts_with("corpo_") && r.fotos[i].arq == "masculino" || r.fotos[i].nome.starts_with("fem_corpo_")) {
+    let min = if i == 0 { 150 } else if r.fotos[i].nome.starts_with("mola_") { 72 } else { 8 };
+    if !r.pedida && r.espera > min && (r.fotos[i].nome.starts_with("corpo_") && r.fotos[i].arq == "masculino" || ["fem_corpo_", "mola_", "roupa_1"].iter().any(|x| r.fotos[i].nome.starts_with(x))) {
         // matriz de cada osso, para comparar com o Blender
         for (e, n, g) in &ossos {
-            if !n.starts_with("mixamorig") || !pais.iter_ancestors(e).any(|a| bonecos.get(a).is_ok_and(|b| b.0 == r.fotos[i].arq)) { continue }
+            if !(n.starts_with("mixamorig") || n.starts_with("mola_")) || !pais.iter_ancestors(e).any(|a| bonecos.get(a).is_ok_and(|b| b.0 == r.fotos[i].arq)) { continue }
             let m: Vec<String> = g.to_matrix().to_cols_array().iter().map(|x| format!("{x:.6}")).collect();
             println!("OSSO {} {n} {}", r.fotos[i].nome, m.join(" "));
         }

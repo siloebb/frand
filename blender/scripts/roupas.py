@@ -82,10 +82,10 @@ def fazer(ctx, slot, variante, r):
     mat = 'tecido_' + slot; faces, uvs = [], []
     for f in bm.faces: faces.append(([v.index for v in f.verts], mat)); uvs.append([l[uvl].uv.copy() for l in f.loops])
     borda = [(l.vert.index, l.link_loop_next.vert.index) for e in bm.edges if e.is_boundary for l in e.link_loops]
-    sk = r.get('saia')
+    sk, molas = r.get('saia'), None
     if sk:      # continua a barra de baixo em aneis, para fora
         zm = sum(P[a].z for a, _ in borda) / len(borda); baixo = [(a, b) for a, b in borda if P[a].z < zm]
-        ids = {a for a, _ in baixo}; alvo = (osso(sk['de'], 'E').lerp(osso(sk['para'], 'E'), sk['t'])).z; cen = sum((P[i] for i in ids), Vector()) / len(ids)
+        ids = {a for a, _ in baixo}; aneis = [dict((i, i) for i in ids)]; alvo = (osso(sk['de'], 'E').lerp(osso(sk['para'], 'E'), sk['t'])).z; cen = sum((P[i] for i in ids), Vector()) / len(ids)
         gE, gD, gH = ctx['G']['LeftUpLeg'], ctx['G']['RightUpLeg'], ctx['G']['Hips']; ant = {i: i for i in ids}
         zt = sum(P[i].z for i in ids) / len(ids); rx = max(abs(P[i].x - cen.x) for i in ids); ry = max(abs(P[i].y - cen.y) for i in ids)
         for k in range(1, sk['aneis'] + 1):
@@ -101,7 +101,8 @@ def fazer(ctx, slot, variante, r):
                 w4 = sorted(w.items(), key=lambda y: -y[1])[:4]; tt = sum(y for _, y in w4); pesos.append({g: y / tt for g, y in w4})
             for a, b in baixo:
                 faces.append(([ant[b], ant[a], novo[a], novo[b]], mat)); uvs.append([(0, 1 - t), (1, 1 - t), (1, 1), (0, 1)])
-            ant = novo
+            ant = novo; aneis.append(novo)
+        if sk.get('mola'): molas = correntes(sk['mola'], f'{slot}_{variante}', aneis, pts, pesos, cen, ctx['G'])
         borda = [(a, b) for a, b in borda if not (a in ids and b in ids)] + [(ant[a], ant[b]) for a, b in baixo]
     # barra: vira para dentro, ate quase a pele
     dentro = {}
@@ -113,4 +114,38 @@ def fazer(ctx, slot, variante, r):
             else: u = Vector((pts[i].x - cen_s.x, pts[i].y - cen_s.y, 0)).normalized(); q = pts[i] - u * .004 + Vector((0, 0, .002))
             dentro[i] = len(pts); pts.append(q); pesos.append(dict(pesos[i]))
         faces.append(([b, a, dentro[a], dentro[b]], mat)); uvs.append([(0, 0), (1, 0), (1, 1), (0, 1)])
-    bm.free(); return pts, faces, pesos, uvs
+    bm.free(); return pts, faces, pesos, uvs, molas
+
+
+def correntes(m, nome, aneis, pts, pesos, cen, G):
+    """Poe ossos de mola nos aneis do pano e passa os pesos para eles. m: correntes, juntas (altura de 0 a 1), freq, amortece, cone."""
+    nomes = {i: n for n, i in G.items()}; N, T, K = m['correntes'], m['juntas'], len(aneis) - 1; volta = 2 * math.pi
+    ang = lambda i: math.atan2(pts[i].y - cen.y, pts[i].x - cen.x) % volta
+    ordem = sorted(aneis[0], key=lambda i: ang(aneis[K][i]))
+    def ponto(a, t):      # lugar e pesos num ponto qualquer do pano
+        ang_ = [ang(aneis[K][i]) for i in ordem]; k = next((x for x, y in enumerate(ang_) if y > a), 0); i0, i1 = ordem[k - 1], ordem[k]
+        vao = (ang_[k] - ang_[k - 1]) % volta or 1; f = ((a - ang_[k - 1]) % volta) / vao; c = min(int(t * K), K - 1); g = t * K - c
+        p, w = Vector(), defaultdict(float)
+        for x, i in ((1 - f, i0), (f, i1)):
+            for y, l in ((1 - g, c), (g, c + 1)):
+                v = aneis[l][i]; p += pts[v] * (x * y)
+                for b, z in pesos[v].items(): w[b] += z * x * y
+        w4 = sorted(w.items(), key=lambda y: -y[1])[:4]; tt = sum(y for _, y in w4)
+        return p, {nomes[b]: y / tt for b, y in w4}
+    cs = []
+    for k in range(N):
+        c = []
+        for j, t in enumerate(T):
+            p, w = ponto(volta * k / N, t); c.append(dict(osso=f'mola_{nome}_{k:02d}_{j}', pos=p, segue={'mixamorig:' + n: y for n, y in w.items()}))
+        cs.append(c)
+    for l in range(1, K + 1):
+        t = l / K; m_ = suave(t / T[0])      # em cima segue o corpo; dali para baixo, so as molas
+        j = max([x for x in range(len(T)) if T[x] <= t + 1e-6], default=0); prox = min(j + 1, len(T) - 1)
+        f = 0 if t <= T[0] or prox == j else (t - T[j]) / (T[prox] - T[j])
+        for i, v in aneis[l].items():
+            a = ang(v) / volta * N; k0 = int(a) % N; fa = a - int(a); w = defaultdict(float)
+            for b, z in pesos[v].items(): w[b] += z * (1 - m_)
+            for x, k in ((1 - fa, k0), (fa, (k0 + 1) % N)):
+                for y, q in ((1 - f, j), (f, prox)): w[cs[k][q]['osso']] += x * y * m_
+            w4 = sorted(((b, y) for b, y in w.items() if y > 1e-4), key=lambda y: -y[1])[:4]; tt = sum(y for _, y in w4); pesos[v] = {b: y / tt for b, y in w4}
+    return dict(freq=m['freq'], amortece=m['amortece'], cone=m['cone'], correntes=cs)
