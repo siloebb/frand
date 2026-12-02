@@ -41,4 +41,4 @@ if '--colado' in sys.argv: exporta('colado.glb', [colado])
 exporta(nome + '.glb', [corpo] + pp.pecas() + pp.roupas())
 
 rp = {b: dict(padrao=pp.roupas(b)[0]['padrao'], cor=pp.hexa(bpy.data.materials['tecido_' + b]['cor_padrao']), variantes={o['variante']: dict(cobre=[c for c in o['cobre'].split(',') if c]) for o in pp.roupas(b)}) for b in pp.ROUPAS if pp.roupas(b)}
-json.dump(dict(medidas.tabela(esq), roupas=rp, **molas.tabela(esq)), open(os.path.join(SAIDA, nome + '.json'), 'w'), indent=1)
+json.dump(dict(medidas.tabela(esq), roupas=rp, mascara=[n for n in sc['mascara'].split(',') if n], **molas.tabela(esq)), open(os.path.join(SAIDA, nome + '.json'), 'w'), indent=1)

@@ -4,7 +4,7 @@
 mod camera;
 mod cel;
 mod ficha;
-mod medidas; mod mola;
+mod medidas; mod mola; mod recorte;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,
     gltf::GltfMaterialName, mesh::{morph::{MeshMorphWeights, MorphWeights}, skinning::SkinnedMesh}, prelude::*,
@@ -15,6 +15,7 @@ use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 use camera::{Olhar, Vista};
 use cel::{Contorno, Toon};
 use medidas::Medidas;
+use recorte::Parte;
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 
 const CONTROLES: [&str; 8] = ["piscar_E", "piscar_D", "boca_A", "boca_E", "boca_I", "boca_O", "boca_U", "boca_fechada"];
@@ -42,6 +43,7 @@ struct Estado {
     nome: String, recado: String, // ficha do personagem
     tempo_fixo: Option<f32>, // so no teste: instante parado da animacao
     passo: Option<f32>, // so no teste: balanca a roupa, um passo fixo por quadro
+    corta: bool, // esconde a pele sob a roupa; so o teste desliga, para comparar
     mola: bool, gira: bool, // roupa balanca; boneco vira de um lado para o outro
 }
 impl Default for Estado {
@@ -51,7 +53,7 @@ impl Default for Estado {
             escolha: ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), b.to_string())).collect(),
             anda: false, piscar: true, falar: false, por_parte: false, corpo: CORPOS[0].0.into(), roupa: BTreeMap::new(), pele: PELE, cel: Cel::default(),
             rosto: CONTROLES.iter().map(|k| (*k, 0.0)).collect(),
-            vista: Vista::default(), nome: String::new(), recado: String::new(), tempo_fixo: None, passo: None, mola: true, gira: false,
+            vista: Vista::default(), nome: String::new(), recado: String::new(), tempo_fixo: None, passo: None, corta: true, mola: true, gira: false,
         }
     }
 }
@@ -59,11 +61,10 @@ impl Default for Estado {
 #[derive(Component)] struct Peca { base: String, variante: String }
 #[derive(Component)] struct PosParada(Transform);
 #[derive(Component)] struct Toca(AnimationNodeIndex);
-#[derive(Resource, Default)] struct Cores(BTreeMap<String, (Handle<StandardMaterial>, Handle<Toon>, Color)>);
+#[derive(Resource, Default)] struct Cores(BTreeMap<String, (Handle<StandardMaterial>, Handle<Toon>, Color)>, u32); // o numero sobe a cada arquivo carregado
 /// Os dois jeitos de pintar o mesmo pedaco.
 #[derive(Component)] struct Dois(Handle<StandardMaterial>, Handle<Toon>);
 #[derive(Component)] struct Linha;
-#[derive(Component)] struct Parte(String); // pedaco de pele do corpo, que a roupa pode esconder
 #[derive(Resource)] struct Tinta(Handle<Contorno>);
 
 fn main() {
@@ -71,7 +72,19 @@ fn main() {
     let teste = args.iter().position(|a| a == "--teste").map(|i| PathBuf::from(&args[i + 1]));
     let mut app = App::new();
     let assets = AssetPlugin { file_path: concat!(env!("CARGO_MANIFEST_DIR"), "/assets").into(), ..default() };
-    if let Some(dir) = teste {
+    let troca = args.iter().any(|a| a == "--trocas");
+    let mede = args.iter().position(|a| a == "--mede").map(|i| args.get(i + 1).and_then(|x| x.parse().ok()).unwrap_or(40usize));
+    if let Some(n) = mede {
+        app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() }).disable::<WinitPlugin>())
+            .add_plugins(ScheduleRunnerPlugin::run_loop(Duration::ZERO))
+            .insert_resource(Mede { n, quadros: 0, tempos: vec![], antes: std::time::Instant::now() })
+            .add_systems(Startup, abre_mede).add_systems(Update, roda_mede);
+        if troca { panic!("use --mede ou --trocas") }
+    } else if troca {
+        app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() }).disable::<WinitPlugin>())
+            .add_plugins(ScheduleRunnerPlugin::run_loop(Duration::from_millis(4)))
+            .add_systems(Startup, abre_janela_sem_tela).add_systems(Update, roda_trocas);
+    } else if let Some(dir) = teste {
         app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() }).disable::<WinitPlugin>())
             .add_plugins(ScheduleRunnerPlugin::run_loop(Duration::from_millis(8)))
             .insert_resource(Roteiro::novo(dir))
@@ -85,9 +98,9 @@ fn main() {
     app.insert_resource(Medidas::ler(&CORPOS));
     app.insert_resource(ClearColor(Color::srgb(0.82, 0.84, 0.88)))
         .insert_resource(GlobalAmbientLight { brightness: 180.0, ..default() })
-        .init_resource::<Estado>().init_resource::<Cores>()
+        .init_resource::<Estado>().init_resource::<Cores>().init_resource::<recorte::Copias>()
         .add_systems(Startup, (luz, veste_padrao))
-        .add_systems(Update, (aplica_pecas, mostra_corpo, (anima_corpo, medidas::aplica).chain(), rosto, cores, liga_cel, acorda_chaves, camera, gira_boneco))
+        .add_systems(Update, (recorte::recorta.before(aplica_pecas).before(liga_cel), aplica_pecas, troca_corpo, mostra_corpo.after(troca_corpo), (anima_corpo, medidas::aplica).chain(), rosto, cores, liga_cel, acorda_chaves, camera, gira_boneco))
         .add_systems(PostUpdate, mola::balanca.after(TransformSystems::Propagate))
         .run();
 }
@@ -105,8 +118,7 @@ fn por_boneco(c: &mut Commands, srv: &AssetServer, graphs: &mut Assets<Animation
     let g = graphs.add(g);
     c.spawn((Boneco(arq), WorldAssetRoot(srv.load(GltfAssetLabel::Scene(0).from_asset(format!("{arq}.glb")))), AnimationGraphHandle(g), Toca(i))).observe(pronto);
 }
-fn abre_janela(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>) {
-    for (n, _) in CORPOS { por_boneco(&mut c, &srv, &mut graphs, n); }
+fn abre_janela(mut c: Commands) {
     c.spawn((Camera3d::default(), Tonemapping::None, Olhar, Transform::default()));
 }
 
@@ -128,16 +140,18 @@ fn pronto(
             let parte = n.0.starts_with("parte_") || n.0.starts_with("tecido_");
             let do_corpo = malhas.get(e).ok().and_then(|x| nomes.get(x.1.0).ok()).is_some_and(|x| x.as_str() == "Corpo");
             let pedaco = n.0.strip_prefix("parte_").filter(|_| do_corpo).map(str::to_string);
-            if let Some(p) = &pedaco { c.entity(e).insert(Parte(p.clone())); }
+            if let Some(p) = &pedaco && let Ok(x) = malhas.get(e) { c.entity(e).insert(Parte::nova(p, &x.0.0)); }
             let toon = cores.0.entry(format!("{}|{}", b.0, n.0)).or_insert_with(|| {
                 let t = Toon { cor: cor.into(), sombra: LinearRgba::WHITE, luz: if parte { Vec4::new(-1.5, 2.5, 3.0, 0.0) } else { Vec4::W }, ajuste: Vec4::ZERO };
                 (m.0.clone(), toons.add(t), cor)
-            }).1.clone();
+            });
+            if toon.0 != m.0 { toon.0 = m.0.clone() } // corpo carregado de novo: o material do arquivo e outro
+            let toon = toon.1.clone();
             c.entity(e).insert(Dois(m.0.clone(), toon));
             // contorno: gemeo da pele, no mesmo no, com os mesmos ossos e shape keys
             if parte && let Ok((malha, pai, pele, chaves)) = malhas.get(e) {
                 let mut g = c.spawn((Linha, malha.clone(), MeshMaterial3d(tinta.0.clone()), NoFrustumCulling, ChildOf(pai.0), Visibility::Hidden));
-                if let Some(p) = &pedaco { g.insert(Parte(p.clone())); }
+                if let Some(p) = &pedaco { g.insert(Parte::nova(p, &malha.0)); }
                 if let Some(x) = pele { g.insert(x.clone()); }
                 if let Some(x) = chaves { g.insert(x.clone()); }
             }
@@ -160,11 +174,23 @@ fn pronto(
         let parado = |e: Entity| std::iter::once(e).chain(pais.iter_ancestors(e).take_while(|a| *a != ev.entity)).filter_map(|x| tr.get(x).ok()).fold(Mat4::IDENTITY, |m, t| t.to_matrix() * m);
         c.entity(ev.entity).insert(mola::liga(txt, &por_nome, parado));
     }
+    cores.1 += 1;
     println!("PRONTO {} pecas={np} ossos={no} pedacos={nm}", b.0);
 }
-fn mostra_corpo(est: Res<Estado>, mut q: Query<(&Boneco, &mut Visibility)>) {
-    for (b, mut v) in &mut q {
-        let novo = if b.0 == est.corpo { Visibility::Inherited } else { Visibility::Hidden };
+/// Deixa carregado so o corpo escolhido. O antigo sai quando o novo fica pronto, para a tela nao piscar.
+fn troca_corpo(mut c: Commands, est: Res<Estado>, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>, teste: Option<Res<Roteiro>>, q: Query<(Entity, &Boneco, Has<mola::Panos>)>, mut cores: ResMut<Cores>, mut copias: ResMut<recorte::Copias>) {
+    if teste.is_some() { return } // o teste de fotos usa todos ao mesmo tempo
+    let Some((nome, _)) = CORPOS.iter().find(|x| x.0 == est.corpo) else { return };
+    if !q.iter().any(|x| x.1.0 == *nome) { por_boneco(&mut c, &srv, &mut graphs, nome); return }
+    if q.iter().any(|x| x.1.0 == *nome && !x.2) { return }
+    for (e, b, _) in &q { if b.0 != *nome {
+        c.entity(e).despawn(); recorte::limpa(&mut copias); let antigo = format!("{}|", b.0); cores.0.retain(|k, _| !k.starts_with(&antigo));
+    } }
+}
+fn mostra_corpo(est: Res<Estado>, mut q: Query<(&Boneco, &mut Visibility, Has<mola::Panos>)>) {
+    let chegou = q.iter().any(|x| x.0.0 == est.corpo && x.2) || est.corpo == "colado";
+    for (b, mut v, _) in &mut q {
+        let novo = if b.0 == est.corpo || !chegou { Visibility::Inherited } else { Visibility::Hidden };
         if *v != novo { *v = novo }
     }
 }
@@ -176,7 +202,7 @@ fn aplica_pecas(est: Res<Estado>, med: Res<Medidas>, mut q: Query<(&Peca, &mut V
         if *v != novo { *v = novo }
     }
     for (p, mut v) in &mut pele {
-        let novo = if some.contains(&p.0) { Visibility::Hidden } else { Visibility::Inherited };
+        let novo = if p.vazio || some.contains(&p.nome) { Visibility::Hidden } else { Visibility::Inherited };
         if *v != novo { *v = novo }
     }
 }
@@ -217,7 +243,7 @@ fn rosto(time: Res<Time>, mut est: ResMut<Estado>, meshes: Res<Assets<Mesh>>, mu
     }
 }
 fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMaterial>>, mut toons: ResMut<Assets<Toon>>, mut tintas: ResMut<Assets<Contorno>>, tinta: Res<Tinta>, mut antes: Local<Option<(bool, [f32; 3], usize, Cel, BTreeMap<String, (String, [f32; 3])>)>>) {
-    let agora = (est.por_parte, est.pele, cs.0.len(), est.cel.clone(), est.roupa.clone());
+    let agora = (est.por_parte, est.pele, cs.1 as usize, est.cel.clone(), est.roupa.clone());
     if antes.as_ref() == Some(&agora) { return }
     *antes = Some(agora);
     let k = &est.cel;
@@ -242,7 +268,7 @@ fn liga_cel(est: Res<Estado>, mut c: Commands, q: Query<(Entity, &Dois, Has<Mesh
     }
     let (some, liga) = (med.coberto(&est.roupa), est.cel.liga && est.cel.contorno > 0.05);
     for (mut v, p) in &mut linhas {
-        let novo = if liga && !p.is_some_and(|p| some.contains(&p.0)) { Visibility::Inherited } else { Visibility::Hidden };
+        let novo = if liga && !p.is_some_and(|p| p.vazio || some.contains(&p.nome)) { Visibility::Inherited } else { Visibility::Hidden };
         if *v != novo { *v = novo }
     }
 }
@@ -401,6 +427,12 @@ impl Roteiro {
                 f.push(Foto { nome: format!("roupa_{l}_{b}_{n}"), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
             }
         } }
+        // 11. buracos na pele cortada: de cima e de baixo
+        for (b, arq) in [("m", "masculino"), ("f", "feminino")] { for l in 0..LOOKS.len() { for (tp, v) in [("normal", &[][..]), ("gordo", TIPOS[4].1), ("magro", TIPOS[5].1)] {
+            for (n, t, cam) in [("cima", 0.625f32, (0.35f32, 1.2f32, 0.5f32)), ("baixo", 1.875, (0.35, 1.3, 0.4)), ("cimac", 1.875, (2.8, 1.2, 0.5)), ("baixoc", 0.625, (2.8, 1.3, 0.4))] {
+                f.push(Foto { nome: format!("buraco_{l}_{b}_{tp}_{n}"), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
+            }
+        } } }
         // 10. saia balancando
         for (b, arq) in [("m", "masculino"), ("f", "feminino")] { for (tp, v) in [("normal", &[][..]), ("forte", TIPOS[3].1), ("gordo", TIPOS[4].1)] {
             for (n, t) in [("anda", 0.4f32), ("anda", 0.8), ("anda", 1.1), ("anda", 1.5), ("anda", 1.9), ("anda", 2.3), ("gira", 1.2), ("gira", 1.7), ("gira", 2.2)] {
@@ -446,11 +478,13 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     let f = &r.fotos[i];
     let novo: BTreeMap<String, String> = ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), f.escolha.iter().find(|x| x.0 == *a).map(|x| x.1).unwrap_or(b).to_string())).collect();
     est.escolha = novo; est.tempo_fixo = Some(f.tempo); est.por_parte = f.por_parte; est.cel = Cel { liga: f.cel > 0, contorno: if f.cel == 2 { 0.0 } else { 2.5 }, tres: f.cel == 3, ..default() }; let (giro, zoom, altura) = f.cam; est.vista = Vista { giro, zoom: zoom * 1.0064f32.sqrt(), alvo: Vec3::new(0.0, altura, 0.0), ..default() };
+    if f.nome.starts_with("buraco_") { est.vista.inclina = if f.nome.contains("_cima") { 1.0 } else { -0.9 } }
+    est.corta = std::env::var("SEM_CORTE").is_err();
     // fotos mola_: a animacao anda de verdade ate o instante pedido
     let mola = f.nome.starts_with("mola_"); est.passo = mola.then_some(1.0 / 60.0); est.gira = f.nome.contains("_gira");
     if mola { est.tempo_fixo = Some((f.tempo - (70.0 - r.espera as f32).max(0.0) / 60.0).max(0.0)) }
     med.medir(f.corpo); est.pele = PELE; est.roupa = med.roupa_padrao();
-    let look: &[&str] = f.nome.strip_prefix("roupa_").or(f.nome.strip_prefix("mola_")).map(|x| LOOKS[x[..1].parse::<usize>().unwrap()]).unwrap_or(&[]);
+    let look: &[&str] = f.nome.strip_prefix("roupa_").or(f.nome.strip_prefix("mola_")).or(f.nome.strip_prefix("buraco_")).map(|x| LOOKS[x[..1].parse::<usize>().unwrap()]).unwrap_or(&[]);
     for (b, x) in est.roupa.iter_mut() { x.0 = look.iter().find(|y| y.split_once('/').unwrap().0 == b).map(|y| y.split_once('/').unwrap().1).unwrap_or("nenhuma").into() }
     let da_ficha = f.nome.strip_prefix("ficha_").map(str::to_string);
     est.rosto = CONTROLES.iter().map(|k| (*k, f.rosto.iter().find(|x| x.0 == *k).map(|x| x.1).unwrap_or(0.0))).collect();
@@ -473,4 +507,46 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     if !r.pedida && r.espera > min {
         c.spawn(Screenshot::image(r.alvo.clone().unwrap())).observe(save_to_disk(nome)); r.pedida = true;
     } else if r.pedida && shots.iter().count() == 0 { r.i += 1; r.espera = 0; r.pedida = false; }
+}
+
+// ---------- medir desempenho: --mede [quantos bonecos] ----------
+#[derive(Resource)] struct Mede { n: usize, quadros: usize, tempos: Vec<f32>, antes: std::time::Instant }
+fn abre_mede(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>, mut imgs: ResMut<Assets<Image>>, m: Res<Mede>, mut est: ResMut<Estado>) {
+    for _ in 0..m.n { por_boneco(&mut c, &srv, &mut graphs, CORPOS[0].0); }
+    est.anda = true; est.vista.zoom = 3.0;
+    let mut im = Image::new_target_texture(1280, 720, TextureFormat::Rgba8UnormSrgb, None); im.texture_descriptor.usage |= TextureUsages::COPY_SRC;
+    c.spawn((Camera3d::default(), RenderTarget::Image(imgs.add(im).into()), Tonemapping::None, Olhar, Transform::default()));
+}
+fn roda_mede(mut m: ResMut<Mede>, mut est: ResMut<Estado>, mut q: Query<(&Boneco, &mut Transform)>, prontos: Query<(), With<mola::Panos>>, meshes: Res<Assets<Mesh>>, ent: Query<Entity>, vis: Query<(&Mesh3d, &ViewVisibility)>, mut sair: MessageWriter<AppExit>) {
+    if prontos.iter().count() < q.iter().count() || q.is_empty() { m.antes = std::time::Instant::now(); return }
+    let n = m.n; let mut i = 0;
+    for (b, mut t) in &mut q { if b.0 == est.corpo { t.translation = Vec3::new((i % 10) as f32 * 0.5 - 2.25, 0.0, -((i / 10) as f32) * 0.6); i += 1 } }
+    let look = std::env::var("ROUPA").unwrap_or_default();
+    for (b, x) in est.roupa.iter_mut() { if let Some(v) = look.split(',').find_map(|y| y.split_once('/').filter(|z| z.0 == b)) { x.0 = v.1.into() } }
+    let dt = m.antes.elapsed().as_secs_f32() * 1000.0; m.antes = std::time::Instant::now(); m.quadros += 1;
+    if m.quadros > 200 { m.tempos.push(dt) }
+    if m.tempos.len() >= 600 {
+        let mut t = m.tempos.clone(); t.sort_by(f32::total_cmp);
+        let (mut tri, mut des) = (0usize, 0usize);
+        for (h, v) in &vis { if v.get() { des += 1; tri += meshes.get(&h.0).and_then(|x| x.indices()).map_or(0, |x| x.len() / 3) } }
+        println!("MEDE bonecos={n} quadro_ms mediana={:.2} p95={:.2} | desenhos={des} triangulos={tri} entidades={} malhas={}", t[t.len() / 2], t[t.len() * 95 / 100], ent.iter().count(), meshes.len());
+        sair.write(AppExit::Success);
+    }
+}
+
+// ---------- --trocas: muda de corpo varias vezes e confere se nada fica para tras ----------
+fn abre_janela_sem_tela(mut c: Commands, mut imgs: ResMut<Assets<Image>>, mut est: ResMut<Estado>) {
+    let im = Image::new_target_texture(400, 400, TextureFormat::Rgba8UnormSrgb, None); est.anda = true;
+    c.spawn((Camera3d::default(), RenderTarget::Image(imgs.add(im).into()), Tonemapping::None, Olhar, Transform::default()));
+}
+fn roda_trocas(mut n: Local<(usize, usize)>, mut est: ResMut<Estado>, med: Res<Medidas>, q: Query<(&Boneco, Has<mola::Panos>)>, ent: Query<Entity>, meshes: Res<Assets<Mesh>>, mats: Res<Assets<StandardMaterial>>, toons: Res<Assets<Toon>>, cs: Res<Cores>, vis: Query<&ViewVisibility, With<Mesh3d>>, mut sair: MessageWriter<AppExit>) {
+    let ok = q.iter().count() == 1 && q.iter().all(|x| x.1 && x.0.0 == est.corpo);
+    if !ok { n.1 = 0; return }
+    n.1 += 1; if n.1 < 60 { return }
+    n.1 = 0;
+    let cor = cs.0.iter().filter(|(k, _)| k.ends_with("|parte_torso")).filter_map(|(_, x)| mats.get(&x.0)).map(|m| m.base_color.to_linear().red).collect::<Vec<_>>();
+    println!("TROCA {} {} entidades={} malhas={} materiais={} toons={} visiveis={} cor={cor:?}", n.0, est.corpo, ent.iter().count(), meshes.len(), mats.len(), toons.len(), vis.iter().filter(|v| v.get()).count());
+    n.0 += 1; if n.0 == 12 { sair.write(AppExit::Success); return }
+    let r = med.roupa_padrao(); est.roupa = r; if n.0 % 3 == 1 { est.roupa.get_mut("calca").unwrap().0 = "saia".into() }
+    est.pele = [0.1 + 0.05 * n.0 as f32, 0.4, 0.3]; est.corpo = if est.corpo == "masculino" { "feminino".into() } else { "masculino".into() };
 }

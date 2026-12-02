@@ -651,16 +651,25 @@ sys.path.insert(0, AQUI); import roupas
 with open(os.path.join(AQUI, '..', 'roupas.json'), encoding='utf-8') as f_: RECEITA = json.load(f_)
 CLS = sorted(set(cl.values())); camada_cl = bm.faces.layers.int.new('classe')
 for i_, f in enumerate(bm.faces): f[camada_cl] = CLS.index(CLASSE_FINAL[i_])
-MOLAS = {}; C_ROUPA = colecao('Roupas'); hexa = lambda h: tuple((lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
+MOLAS, COBERTA = {}, {}; C_ROUPA = colecao('Roupas'); hexa = lambda h: tuple((lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
 CTX = dict(bm=bm, nomes=CLS, cabeca=cabeca, normal=normal_original, afasta=lambda c_: RECEITA['camadas'][str(c_)], G=G)
 for slot_, R_ in RECEITA['roupas'].items():
     MATS['tecido_' + slot_] = novo_mat('tecido_' + slot_, hexa(R_['cor'])); MATS['tecido_' + slot_]['tecido'] = slot_; MATS['tecido_' + slot_]['cor_padrao'] = hexa(R_['cor'])
     for var_, rec in R_['variantes'].items():
-        pts_, faces_, pesos_, uvs_, mola_ = roupas.fazer(CTX, slot_, var_, rec)
+        pts_, faces_, pesos_, uvs_, mola_, cob_ = roupas.fazer(CTX, slot_, var_, rec); COBERTA[f'{slot_}__{var_}'] = cob_
         if mola_: MOLAS[f'{slot_}__{var_}'] = mola_
         ob = objeto(f'{slot_}__{var_}', pts_, faces_, None, pesos_, {}, C_ROUPA, uvs_)
         ob['roupa'] = slot_; ob['variante'] = var_; ob['ativa'] = var_ == R_['padrao']; ob['padrao'] = R_['padrao']; ob['partes'] = ','.join(rec['partes']); ob['cobre'] = ','.join(rec.get('cobre', [])); ob.hide_viewport = ob.hide_render = not ob['ativa']
         print('ROUPA', ob.name, 'v', len(pts_), 'f', len(faces_))
+
+# mapa "cobre" na malha do corpo: cada face guarda, num numero, quais roupas a escondem (1 = a primeira da lista, 2 = a segunda, 4 = a terceira...)
+MASCARA = [n for n in COBERTA if COBERTA[n]]; uv_c = corpo.data.uv_layers.new(name='cobre', do_init=False); ch_ = [roupas.chave(v.co) for v in corpo.data.vertices]
+for p_ in corpo.data.polygons:
+    k_ = sum(1 << i for i, n in enumerate(MASCARA) if all(ch_[v] in COBERTA[n] for v in p_.vertices))
+    for l_ in p_.loop_indices: uv_c.data[l_].uv = (k_, 0)
+corpo.data.uv_layers.active_index = 0
+print('MASCARA', {n: sum(1 for p_ in corpo.data.polygons if int(uv_c.data[p_.loop_start].uv[0]) >> i & 1) for i, n in enumerate(MASCARA)}, 'de', len(corpo.data.polygons))
+bpy.context.scene['mascara'] = ','.join(MASCARA)
 
 # ---------- 4. animacao de teste ----------
 bpy.context.scene.render.fps = 24; sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, 60

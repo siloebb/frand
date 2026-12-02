@@ -6,8 +6,11 @@ Os pesos sao os da pele embaixo: a roupa acompanha a animacao e os controles de 
 import bpy, bmesh, math
 from collections import defaultdict
 from mathutils import Vector, Matrix
+from mathutils.kdtree import KDTree
 
 LADOS = {'E': ('Left', 1), 'D': ('Right', -1)}
+FOLGA = .03      # a pele so some a partir de 3 cm para dentro da barra
+def chave(c): return tuple(round(x, 5) for x in c)
 def suave(x): x = min(max(x, 0), 1); return x * x * (3 - 2 * x)
 
 def fazer(ctx, slot, variante, r):
@@ -52,6 +55,10 @@ def fazer(ctx, slot, variante, r):
             if not fs or (s and not any(lado(f) == s for f in v.link_faces)): continue
             quanto[v.index] += c['abre'] * suave(1 - abs((v.co - p).dot(n)) / c['faixa'])
     P = [c + n * q for c, n, q in zip(base, nor, quanto)]
+    # pele que pode sumir: a que tem roupa por cima e esta longe da barra. Saia nao conta: da para ver por baixo.
+    beira = [v.co for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
+    kb = KDTree(len(beira)); [kb.insert(c, i) for i, c in enumerate(beira)]; kb.balance()
+    coberta = set() if r.get('saia') else {chave(c) for c in base if kb.find(c)[2] > FOLGA}
     viz = [[e.other_vert(v).index for e in v.link_edges] for v in bm.verts]; barra = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
     viz_b = defaultdict(list)
     for e in bm.edges:
@@ -114,7 +121,7 @@ def fazer(ctx, slot, variante, r):
             else: u = Vector((pts[i].x - cen_s.x, pts[i].y - cen_s.y, 0)).normalized(); q = pts[i] - u * .004 + Vector((0, 0, .002))
             dentro[i] = len(pts); pts.append(q); pesos.append(dict(pesos[i]))
         faces.append(([b, a, dentro[a], dentro[b]], mat)); uvs.append([(0, 0), (1, 0), (1, 1), (0, 1)])
-    bm.free(); return pts, faces, pesos, uvs, molas
+    bm.free(); return pts, faces, pesos, uvs, molas, coberta
 
 
 def correntes(m, nome, aneis, pts, pesos, cen, G):

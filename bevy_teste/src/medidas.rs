@@ -11,6 +11,7 @@ pub struct Medidas {
     pub faixa: Vec<(String, f32, f32)>,
     pub valor: BTreeMap<String, f32>,
     pub roupas: BTreeMap<String, Roupa>,
+    pub mascara: Vec<String>, // ordem das roupas no mapa "cobre" do corpo
     escala: BTreeMap<String, Eixos>,
     desloca: BTreeMap<String, Eixos>,
     raiz: String, quadril: String,
@@ -24,7 +25,7 @@ impl Medidas {
     pub fn ler(corpos: &[(&str, &str)]) -> Self {
         let mut m = Self::um(corpos[0].1);
         for (nome, txt) in corpos {
-            let o = Self::um(txt); assert!(o.roupas == m.roupas && o.escala == m.escala && o.desloca == m.desloca && o.faixa == m.faixa, "controles diferentes no corpo {nome}");
+            let o = Self::um(txt); assert!(o.roupas == m.roupas && o.mascara == m.mascara && o.escala == m.escala && o.desloca == m.desloca && o.faixa == m.faixa, "controles diferentes no corpo {nome}");
             m.altura.insert(nome.to_string(), o.altura[""]);
         }
         m
@@ -44,7 +45,7 @@ impl Medidas {
         }).collect();
         let r = &j["raiz"]; let n = |k: &str| r[k].as_f64().unwrap() as f32; let t = |k: &str| r[k].as_str().unwrap().to_string();
         Self {
-            valor: faixa.iter().map(|x| (x.0.clone(), 1.0)).collect(), faixa, roupas, escala: mapa("escala"), desloca: mapa("desloca"),
+            valor: faixa.iter().map(|x| (x.0.clone(), 1.0)).collect(), faixa, roupas, mascara: j["mascara"].as_array().unwrap().iter().map(txt).collect(), escala: mapa("escala"), desloca: mapa("desloca"),
             raiz: t("osso"), quadril: t("quadril"), altura: [(String::new(), [n("total"), n("fixo"), n("perna"), n("pe")])].into(),
         }
     }
@@ -56,6 +57,10 @@ impl Medidas {
     /// Pele que some sob o que esta vestido.
     pub fn coberto(&self, veste: &BTreeMap<String, (String, [f32; 3])>) -> Vec<String> {
         veste.iter().filter_map(|(b, (v, _))| self.roupas.get(b)?.cobre.get(v)).flatten().cloned().collect()
+    }
+    /// As roupas vestidas como um numero: cada uma liga um bit, na ordem de `mascara`.
+    pub fn bits(&self, veste: &BTreeMap<String, (String, [f32; 3])>) -> u32 {
+        self.mascara.iter().enumerate().filter(|(_, n)| n.split_once("__").is_some_and(|(b, v)| veste.get(b).is_some_and(|x| x.0 == v))).map(|(i, _)| 1 << i).sum()
     }
     pub fn medir(&mut self, v: &[(&str, f32)]) {
         for x in self.valor.values_mut() { *x = 1.0 }

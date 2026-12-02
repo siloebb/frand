@@ -500,6 +500,16 @@
    }
   }
  },
+ "mascara": [
+  "camisa__camiseta",
+  "camisa__manga_longa",
+  "camisa__regata",
+  "calca__calca",
+  "calca__bermuda",
+  "calcado__sapato",
+  "calcado__bota",
+  "luva__luva"
+ ],
  "molas": {
   "calca__saia": {
    "freq": 1.7,

@@ -19,6 +19,8 @@ def vestir(base, variante, remontar=True):
 def despir():
     for o in roupas(): o['ativa'] = False
     montar()
+def mascara():      # numero com as roupas vestidas, para comparar com o mapa "cobre" do corpo
+    return sum(1 << i for i, n in enumerate(bpy.context.scene.get('mascara', '').split(',')) if n and bpy.data.objects[n].get('ativa'))
 def coberto(): return {c for o in roupas() if o.get('ativa') for c in o['cobre'].split(',') if c}      # pele que fica escondida sob a roupa
 def cor_roupa(base, cor=None):
     m = bpy.data.materials['tecido_' + base]
@@ -35,7 +37,8 @@ def montar():
     bm = bmesh.new(); dl = bm.verts.layers.deform.verify(); uvl = bm.loops.layers.uv.new('UVMap'); vs = []
     for o in partes:
         me = o.data; n = [Vector() for _ in me.vertices]; mapa = []
-        fica = [p for p in me.polygons if me.materials[p.material_index].name.replace('parte_', '') not in some]; usa = {i for p in fica for i in p.vertices}
+        cob, msc = me.uv_layers.get('cobre'), mascara()
+        fica = [p for p in me.polygons if me.materials[p.material_index].name.replace('parte_', '') not in some and not (cob and int(cob.data[p.loop_start].uv[0]) & msc)]; usa = {i for p in fica for i in p.vertices}
         for l, c in zip(me.loops, me.corner_normals): n[l.vertex_index] += c.vector
         for v in me.vertices:
             if v.index not in usa: mapa.append(None); continue
