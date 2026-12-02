@@ -1,12 +1,12 @@
 //! Interface da janela: painel com abas na esquerda, barra de movimentos embaixo e o boneco no espaco que sobra.
-use crate::{camera::{self, Olhar, Vista}, ficha, medidas::Medidas, Estado, CONTROLES, CORPOS};
+use crate::{camera::{self, Olhar, Vista}, ficha, medidas::Medidas, Estado, CORPOS};
 use bevy::{camera::{CameraOutputMode, Viewport, visibility::RenderLayers}, core_pipeline::tonemapping::Tonemapping, prelude::*, render::render_resource::BlendState, window::PrimaryWindow};
 use bevy_egui::{egui::{self, RichText}, EguiContexts, EguiGlobalSettings, PrimaryEguiContext};
 
 #[derive(Clone, Copy, PartialEq, Default, Debug)] pub enum Aba { #[default] Ficha, Corpo, Rosto, Cabelo, Roupa, Visual }
 pub const ABAS: [Aba; 6] = [Aba::Ficha, Aba::Corpo, Aba::Rosto, Aba::Cabelo, Aba::Roupa, Aba::Visual];
 #[derive(Resource, Default)]
-pub struct Tela { pub aba: Aba, pub livre: bool, pub altura: f32, fichas: Vec<String>, pronta: bool }
+pub struct Tela { pub aba: Aba, lados: bool, pub livre: bool, pub altura: f32, fichas: Vec<String>, pronta: bool }
 const CINZA: egui::Color32 = egui::Color32::from_gray(160);
 const ROUPAS: [&str; 4] = ["camisa", "calca", "calcado", "luva"]; // ordem no painel; roupa nova que nao estiver aqui vai para o fim
 const GRUPOS: [(&str, &[&str]); 4] = [("Geral", &["altura", "cabeca", "pescoco"]), ("Tronco", &["ombro", "tronco", "barriga", "quadril"]), ("Braços", &["braco_comp", "braco_gross", "mao"]), ("Pernas", &["perna_comp", "perna_gross", "pe"])];
@@ -16,7 +16,8 @@ fn nome(id: &str) -> String {
     let t = match id {
         "cabeca" => "Cabeça", "pescoco" => "Pescoço", "braco_comp" | "perna_comp" => "Comprimento", "braco_gross" | "perna_gross" => "Grossura", "mao" => "Mão", "pe" => "Pé",
         "calca" => "Calça", "calcado" => "Calçado", "padrao" => "Padrão", "robo" => "Robô", "longo_retangular" => "Comprido", "aberta_O" => "Aberta", "tras" => "Atrás",
-        "piscar_E" => "Olho esquerdo", "piscar_D" => "Olho direito", "boca_fechada" => "Boca fechada",
+        "duvida" => "Dúvida", "boca_fechada" => "Fechada", "piscar" => "Fechar", "olho_feliz" => "Feliz", "olho_bravo" => "Bravo", "olho_triste" => "Triste", "olho_sono" => "Sono", "olho_susto" => "Susto",
+        "sobr_sobe" => "Subir", "sobr_brava" => "Brava", "sobr_triste" => "Triste", "boca_sorriso" => "Sorriso", "boca_riso" => "Riso", "boca_triste" => "Triste", "boca_brava" => "Brava", "boca_susto" => "Susto", "boca_reta" => "Reta",
         _ => { let mut c = id.replace('_', " ").chars().collect::<Vec<_>>(); if let Some(x) = c.first_mut() { *x = x.to_ascii_uppercase() } return c.into_iter().collect() }
     };
     t.into()
@@ -102,12 +103,38 @@ fn aba_corpo(ui: &mut egui::Ui, est: &mut Estado, med: &mut Medidas) {
     if ui.add_sized([ui.available_width(), 28.0], egui::Button::new("Voltar as medidas ao normal")).clicked() { med.medir(&[]) }
     pecas(ui, est, &["mao", "pe"]);
 }
-fn aba_rosto(ui: &mut egui::Ui, est: &mut Estado) {
+fn aba_rosto(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, lados: &mut bool) {
+    let ex = &med.expressoes;
+    titulo(ui, "Expressão"); let agora = ex.limpa(&est.rosto);
+    let at = ex.prontas.iter().find(|x| *x.1 == agora).map(|x| x.0.clone());
+    if let Some(n) = opcoes(ui, at.as_deref(), &ex.prontas.keys().cloned().collect::<Vec<_>>(), nome) { ex.expressa(&mut est.rosto, &ex.prontas[&n]) }
+    ui.add_space(6.0);
+    egui::CollapsingHeader::new("Ajuste fino").show(ui, |ui| {
+        ui.checkbox(lados, "Um lado de cada vez");
+        for (g, p) in [("Sobrancelhas", "sobr_"), ("Olhos", "olho_"), ("Boca", "boca_"), ("Piscar", "piscar_")] {
+            titulo(ui, g);
+            // cada linha mexe num controle ou, com os dois lados juntos, no par
+            let mut linhas: Vec<(String, Vec<String>)> = vec![];
+            for k in ex.controles.iter().filter(|k| k.starts_with(p) && !ex.fala.contains(k)) {
+                let par = k.strip_suffix("_E").or(k.strip_suffix("_D"));
+                match par {
+                    Some(b) if !*lados => if k.ends_with("_E") { linhas.push((nome(b), vec![k.clone(), format!("{b}_D")])) },
+                    Some(b) => linhas.push((format!("{} {}", nome(b), if k.ends_with("_E") { "esq." } else { "dir." }), vec![k.clone()])),
+                    None => linhas.push((nome(k), vec![k.clone()])),
+                }
+            }
+            let livre = p != "piscar_" || !est.piscar;
+            let mut l: Vec<_> = linhas.iter().map(|(t, ks)| (t.clone(), est.rosto.get(&ks[0]).copied().unwrap_or(0.0), 0.0, 1.0, livre)).collect();
+            if let Some(i) = deslizes(ui, p, &mut l) { for k in &linhas[i].1 { est.rosto.insert(k.clone(), l[i].1); } }
+            if !livre { ui.label(RichText::new("Para mexer, desligue Piscar (barra de baixo).").size(12.5).color(CINZA)); }
+        }
+    });
+    if let Some((at, cor)) = est.roupa.get("sobrancelha").cloned() {
+        let mut c = cor; if titulo_cor(ui, "Sobrancelha", &mut c) { est.roupa.get_mut("sobrancelha").unwrap().1 = c }
+        if let Some(v) = opcoes(ui, Some(&at), &com_nenhuma(med, "sobrancelha"), nome) { est.roupa.get_mut("sobrancelha").unwrap().0 = v }
+        if let Some(c) = est.roupa.get("cabelo-base").map(|x| x.1) && ui.add_sized([ui.available_width(), 28.0], egui::Button::new("Usar a cor do cabelo")).clicked() { est.roupa.get_mut("sobrancelha").unwrap().1 = c }
+    }
     pecas(ui, est, &["olho", "boca", "nariz", "orelha"]);
-    titulo(ui, "Expressão");
-    if est.piscar || est.falar { ui.label(RichText::new("Para mexer, desligue Piscar e Falar (barra de baixo).").size(12.5).color(CINZA)); }
-    let mut l: Vec<_> = CONTROLES.iter().map(|k| (nome(k), est.rosto[k], 0.0, 1.0, if k.starts_with("piscar") { !est.piscar } else { !est.falar })).collect();
-    if let Some(i) = deslizes(ui, "rosto", &mut l) { est.rosto.insert(CONTROLES[i], l[i].1); }
 }
 fn aba_cabelo(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas) {
     let partes: Vec<String> = med.roupas.keys().filter(|b| b.starts_with("cabelo-")).cloned().collect();
@@ -125,7 +152,7 @@ fn aba_cabelo(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas) {
     }
 }
 fn aba_roupa(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas) {
-    let mut tipos: Vec<&String> = med.roupas.keys().filter(|b| !b.starts_with("cabelo-")).collect();
+    let mut tipos: Vec<&String> = med.roupas.keys().filter(|b| !b.starts_with("cabelo-") && *b != "sobrancelha").collect();
     tipos.sort_by_key(|b| ROUPAS.iter().position(|x| x == b).unwrap_or(ROUPAS.len()));
     for b in tipos {
         let Some((at, cor)) = est.roupa.get(b).cloned() else { continue }; let mut c = cor;
@@ -174,7 +201,7 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
             egui::Frame::new().inner_margin(egui::Margin { left: 2, right: 12, top: 0, bottom: 12 }).show(ui, |ui| match tela.aba {
                 Aba::Ficha => aba_ficha(ui, est, med, &mut tela.fichas),
                 Aba::Corpo => aba_corpo(ui, est, med),
-                Aba::Rosto => aba_rosto(ui, est),
+                Aba::Rosto => aba_rosto(ui, est, med, &mut tela.lados),
                 Aba::Cabelo => aba_cabelo(ui, est, med),
                 Aba::Roupa => aba_roupa(ui, est, med),
                 Aba::Visual => aba_visual(ui, est),

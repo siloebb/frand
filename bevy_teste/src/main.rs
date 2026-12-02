@@ -3,11 +3,12 @@
 //!   cargo run --offline -- --teste DIR   sem janela: tira as fotos de conferencia em DIR e sai
 mod camera;
 mod cel;
+mod expressao;
 mod ficha;
 mod medidas; mod mola; mod painel; mod recorte;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,
-    gltf::GltfMaterialName, mesh::{morph::{MeshMorphWeights, MorphWeights}, skinning::SkinnedMesh}, prelude::*,
+    gltf::GltfMaterialName, mesh::{morph::MeshMorphWeights, skinning::SkinnedMesh}, prelude::*,
     render::{render_resource::{TextureFormat, TextureUsages}, view::screenshot::{save_to_disk, Screenshot}},
     window::ExitCondition, winit::WinitPlugin, world_serialization::WorldInstanceReady,
 };
@@ -18,7 +19,6 @@ use medidas::Medidas;
 use recorte::Parte;
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 
-const CONTROLES: [&str; 8] = ["piscar_E", "piscar_D", "boca_A", "boca_E", "boca_I", "boca_O", "boca_U", "boca_fechada"];
 const ORDEM: [&str; 6] = ["nariz", "olho", "boca", "orelha", "mao", "pe"];
 /// Corpos que existem: nome e tabela de controles. A malha e <nome>.glb; tudo sai do Blender (exportar_glb.py).
 const CORPOS: [(&str, &str); 2] = [("masculino", include_str!("../assets/masculino.json")), ("feminino", include_str!("../assets/feminino.json"))];
@@ -38,7 +38,7 @@ struct Estado {
     roupa: BTreeMap<String, (String, [f32; 3])>, // o que veste e a cor
     pele: [f32; 3],
     cel: Cel,
-    rosto: BTreeMap<&'static str, f32>,
+    rosto: expressao::Cara, // o que a pessoa escolheu; piscar e falar entram por cima (expressao.rs)
     vista: Vista,
     nome: String, recado: String, // ficha do personagem
     tempo_fixo: Option<f32>, // so no teste: instante parado da animacao
@@ -52,7 +52,7 @@ impl Default for Estado {
             variantes: BTreeMap::new(),
             escolha: ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), b.to_string())).collect(),
             anda: false, piscar: true, falar: false, por_parte: false, corpo: CORPOS[0].0.into(), roupa: BTreeMap::new(), pele: PELE, cel: Cel::default(),
-            rosto: CONTROLES.iter().map(|k| (*k, 0.0)).collect(),
+            rosto: default(),
             vista: Vista::default(), nome: String::new(), recado: String::new(), tempo_fixo: None, passo: None, corta: true, mola: true, gira: false,
         }
     }
@@ -100,7 +100,7 @@ fn main() {
         .insert_resource(GlobalAmbientLight { brightness: 180.0, ..default() })
         .init_resource::<Estado>().init_resource::<Cores>().init_resource::<recorte::Copias>()
         .add_systems(Startup, (luz, veste_padrao))
-        .add_systems(Update, (recorte::recorta.before(aplica_pecas).before(liga_cel), aplica_pecas, troca_corpo, mostra_corpo.after(troca_corpo), (anima_corpo, medidas::aplica).chain(), rosto, cores, liga_cel, acorda_chaves, camera, gira_boneco))
+        .add_systems(Update, (recorte::recorta.before(aplica_pecas).before(liga_cel), aplica_pecas, troca_corpo, mostra_corpo.after(troca_corpo), (anima_corpo, medidas::aplica).chain(), expressao::rosto, cores, liga_cel, acorda_chaves, camera, gira_boneco))
         .add_systems(PostUpdate, mola::balanca.after(TransformSystems::Propagate))
         .run();
 }
@@ -220,26 +220,6 @@ fn anima_corpo(est: Res<Estado>, mut q: Query<(&mut AnimationPlayer, &Toca)>, mu
             p.stop_all();
             for (r, mut x) in &mut ossos { *x = r.0 }
         }
-    }
-}
-/// Piscar e falar: o codigo manda nos controles; cada shape key segue o de mesmo nome.
-fn rosto(time: Res<Time>, mut est: ResMut<Estado>, meshes: Res<Assets<Mesh>>, mut q: Query<&mut MorphWeights>) {
-    let (t, dt) = (time.elapsed_secs(), time.delta_secs());
-    if est.tempo_fixo.is_none() {
-        if est.piscar {
-            let f = t % 2.6; let v = if f < 0.09 { f / 0.09 } else if f < 0.13 { 1.0 } else if f < 0.26 { 1.0 - (f - 0.13) / 0.13 } else { 0.0 };
-            est.rosto.insert("piscar_E", v); est.rosto.insert("piscar_D", v);
-        }
-        if est.falar {
-            let seq = ["boca_A", "boca_fechada", "boca_E", "boca_O", "boca_I", "boca_U", "boca_A", "boca_O", "boca_fechada"];
-            let alvo = seq[(t / 0.17) as usize % seq.len()];
-            for k in &CONTROLES[2..] { let v = est.rosto.get_mut(k).unwrap(); *v += ((if *k == alvo { 1.0 } else { 0.0 }) - *v) * (dt * 16.0).min(1.0); }
-        }
-    }
-    for mut m in &mut q {
-        let Some(nomes) = m.first_mesh().and_then(|h| meshes.get(h)).and_then(|x| x.morph_target_names()) else { continue };
-        let novos: Vec<f32> = nomes.iter().map(|n| *est.rosto.get(n.as_str()).unwrap_or(&0.0)).collect();
-        if m.weights() != novos.as_slice() { m.weights_mut().copy_from_slice(&novos); }
     }
 }
 fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMaterial>>, mut toons: ResMut<Assets<Toon>>, mut tintas: ResMut<Assets<Contorno>>, tinta: Res<Tinta>, mut antes: Local<Option<(bool, [f32; 3], usize, Cel, BTreeMap<String, (String, [f32; 3])>)>>) {
@@ -377,6 +357,16 @@ impl Roteiro {
         }
         // 7. fichas de personagem
         for n in ficha::lista() { f.push(Foto { nome: format!("ficha_{n}"), arq: eu, escolha: vec![], tempo: 0.0, rosto: vec![], cam: (0.35, 1.75, 0.55), por_parte: false, cel: 1, corpo: &[] }); }
+        // 13. expressoes e sobrancelhas: expr_<expressao>-<sobrancelha>-<corpo>-<olho>
+        for (b, arq, z) in [("m", "masculino", 0.79f32), ("f", "feminino", 0.805)] {
+            let mut tira = |nome: String, giro: f32, zoom: f32, o: &'static str, bo: &'static str, cel: u8| f.push(Foto { nome, arq, escolha: vec![("olho", o), ("boca", bo)], tempo: 0.0, rosto: vec![], cam: (giro, zoom, z), por_parte: false, cel, corpo: &[] });
+            for n in ["neutro", "feliz", "rindo", "triste", "bravo", "furioso", "susto", "sono", "piscadela", "duvida"] {
+                for (o, bo) in [("anime", "neutra"), ("redondo", "sorriso"), ("amendoado", "aberta_O"), ("bravo", "neutra")] { tira(format!("expr_{n}-normal-{b}-{o}"), 0.2, 0.55, o, bo, 1) }
+                tira(format!("expr_{n}-normal-{b}-lado"), 1.0, 0.5, "anime", "neutra", 1); tira(format!("expr_{n}-grossa-{b}-sem_cel"), 0.2, 0.55, "anime", "neutra", 0);
+                for x in ["fala", "pisca"] { tira(format!("expr_{n}-normal-{b}-{x}"), 0.2, 0.55, "anime", "neutra", 1) }
+            }
+            for s in ["normal", "fina", "grossa", "reta", "arqueada", "curtinha"] { for n in ["neutro", "bravo", "triste", "susto"] { tira(format!("expr_{n}-{s}-{b}-sobr"), 0.2, 0.55, "anime", "neutra", 1) } }
+        }
         // 5. shape key depois de trocar de peca
         for k in [0u8, 1] { for (o, b) in [("bravo", "sorriso"), ("redondo", "aberta_O"), ("anime", "neutra")] { for v in [0.0f32, 1.0] {
             f.push(Foto { nome: format!("troca_rosto_{k}_{o}_{}", v as u8), arq: eu, escolha: vec![("olho", o), ("boca", b)], tempo: 0.0, rosto: vec![("piscar_E", v), ("piscar_D", v), ("boca_I", v)], cam: (0.25, 0.55, 0.78), por_parte: false, cel: k, corpo: &[] });
@@ -394,8 +384,8 @@ fn abre_teste(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<
 }
 fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, ossos: Query<(Entity, &Name, &GlobalTransform)>, pais: Query<&ChildOf>, bonecos: Query<&Boneco>, pecas: Query<&Peca>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>) {
     *t0 += 1;
-    if *t0 > 14000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
-    if pecas.iter().count() < 136 { return }
+    if *t0 > 22000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
+    if pecas.iter().count() < 148 { return }
     if r.i >= r.fotos.len() {
         if shots.iter().count() == 0 { println!("TESTE FIM {} fotos", r.fotos.len()); sair.write(AppExit::Success); }
         return;
@@ -419,7 +409,8 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
         for (b, v) in mistura.unwrap_or_else(|| med.penteados[n].clone()) { est.roupa.get_mut(&b).unwrap().0 = v }
     }
     let da_ficha = f.nome.strip_prefix("ficha_").map(str::to_string);
-    est.rosto = CONTROLES.iter().map(|k| (*k, f.rosto.iter().find(|x| x.0 == *k).map(|x| x.1).unwrap_or(0.0))).collect();
+    est.rosto = f.rosto.iter().map(|x| (x.0.to_string(), x.1)).collect();
+    if let Some(x) = f.nome.strip_prefix("expr_") { let p: Vec<&str> = x.split('-').collect(); est.rosto = med.expressoes.prontas[p[0]].clone(); est.roupa.get_mut("sobrancelha").unwrap().0 = p[1].into(); if x.ends_with("fala") { est.rosto.insert("boca_A".into(), 1.0); } if x.ends_with("pisca") { for k in ["piscar_E", "piscar_D"] { est.rosto.insert(k.into(), 0.6); } } }
     est.corpo = f.arq.into();
     if let Some(n) = da_ficha {
         let recado = ficha::carrega(&n, &mut est, &mut med);

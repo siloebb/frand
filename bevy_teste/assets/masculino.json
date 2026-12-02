@@ -515,6 +515,30 @@
     }
    }
   },
+  "sobrancelha": {
+   "padrao": "normal",
+   "cor": "#3A2419",
+   "variantes": {
+    "arqueada": {
+     "cobre": []
+    },
+    "curtinha": {
+     "cobre": []
+    },
+    "fina": {
+     "cobre": []
+    },
+    "grossa": {
+     "cobre": []
+    },
+    "normal": {
+     "cobre": []
+    },
+    "reta": {
+     "cobre": []
+    }
+   }
+  },
   "camisa": {
    "padrao": "camiseta",
    "cor": "#3F78B5",
@@ -605,6 +629,110 @@
    "cabelo-frente": "curta",
    "cabelo-lados": "fino",
    "cabelo-tras": "rabo"
+  }
+ },
+ "expressoes": {
+  "controles": [
+   "piscar_E",
+   "piscar_D",
+   "boca_A",
+   "boca_E",
+   "boca_I",
+   "boca_O",
+   "boca_U",
+   "boca_fechada",
+   "boca_sorriso",
+   "boca_riso",
+   "boca_triste",
+   "boca_brava",
+   "boca_reta",
+   "boca_susto",
+   "olho_feliz_E",
+   "olho_feliz_D",
+   "olho_bravo_E",
+   "olho_bravo_D",
+   "olho_triste_E",
+   "olho_triste_D",
+   "olho_sono_E",
+   "olho_sono_D",
+   "olho_susto_E",
+   "olho_susto_D",
+   "sobr_sobe_E",
+   "sobr_sobe_D",
+   "sobr_brava_E",
+   "sobr_brava_D",
+   "sobr_triste_E",
+   "sobr_triste_D"
+  ],
+  "fala": [
+   "boca_A",
+   "boca_E",
+   "boca_I",
+   "boca_O",
+   "boca_U",
+   "boca_fechada"
+  ],
+  "prontas": {
+   "neutro": {},
+   "feliz": {
+    "boca_sorriso": 1,
+    "sobr_sobe_E": 0.35,
+    "sobr_sobe_D": 0.35
+   },
+   "rindo": {
+    "olho_feliz_E": 1,
+    "olho_feliz_D": 1,
+    "boca_riso": 1,
+    "sobr_sobe_E": 0.6,
+    "sobr_sobe_D": 0.6
+   },
+   "triste": {
+    "olho_triste_E": 0.8,
+    "olho_triste_D": 0.8,
+    "boca_triste": 1,
+    "sobr_triste_E": 1,
+    "sobr_triste_D": 1
+   },
+   "bravo": {
+    "olho_bravo_E": 1,
+    "olho_bravo_D": 1,
+    "boca_triste": 1,
+    "sobr_brava_E": 1,
+    "sobr_brava_D": 1
+   },
+   "furioso": {
+    "olho_bravo_E": 1,
+    "olho_bravo_D": 1,
+    "boca_brava": 1,
+    "sobr_brava_E": 1,
+    "sobr_brava_D": 1
+   },
+   "susto": {
+    "olho_susto_E": 1,
+    "olho_susto_D": 1,
+    "boca_susto": 1,
+    "sobr_sobe_E": 1,
+    "sobr_sobe_D": 1
+   },
+   "sono": {
+    "olho_sono_E": 1,
+    "olho_sono_D": 1,
+    "boca_reta": 1,
+    "sobr_triste_E": 0.35,
+    "sobr_triste_D": 0.35
+   },
+   "piscadela": {
+    "olho_feliz_E": 1,
+    "boca_riso": 1,
+    "sobr_sobe_D": 0.7,
+    "sobr_sobe_E": 0.1
+   },
+   "duvida": {
+    "olho_sono_E": 0.45,
+    "boca_reta": 1,
+    "sobr_sobe_D": 1,
+    "sobr_brava_E": 0.7
+   }
   }
  },
  "mascara": [

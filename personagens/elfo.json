@@ -18,6 +18,7 @@
     "pe": "padrao"
   },
   "pele": "#C4CEB3",
+  "rosto": {},
   "roupas": {
     "cabelo-base": {
       "cor": "#E3D08A",
@@ -50,6 +51,10 @@
     "luva": {
       "cor": "#7A3B2E",
       "peca": "nenhuma"
+    },
+    "sobrancelha": {
+      "cor": "#B59A55",
+      "peca": "arqueada"
     }
   },
   "versao": 1

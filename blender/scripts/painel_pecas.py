@@ -3,7 +3,7 @@ import bpy, bmesh, json, os
 from mathutils import Vector
 PELE_PADRAO = (.90, .50, .32)
 CABELO = ['cabelo-base', 'cabelo-frente', 'cabelo-lados', 'cabelo-tras']
-ROUPAS = CABELO + ['camisa', 'calca', 'calcado', 'luva']
+ROUPAS = CABELO + ['sobrancelha', 'camisa', 'calca', 'calcado', 'luva']
 ORDEM = ['nariz', 'olho', 'boca', 'orelha', 'mao', 'pe']
 def pecas(base=None): return [o for o in bpy.data.objects if 'slot' in o and (base is None or o['slot'].split('_')[0] == base)]
 def variantes(base):
@@ -82,16 +82,41 @@ def montar():
         for nome, ds in chaves.items():
             kb = ob.shape_key_add(name=nome, from_mix=False)
             for i, co in ds.items(): kb.data[i].co = co
-    for o in [ob] + pecas(): ligar(o)
+    for o in [ob] + pecas() + roupas(): ligar(o)
     mostrar()
+def expressoes(): return json.loads(bpy.context.scene.get('expressoes', '{"controles": [], "fala": [], "prontas": {}}'))
+def controles(): return expressoes()['controles']
+def da_expressao(k): return not k.startswith('piscar') and k not in expressoes()['fala']      # os outros sao da animacao de piscar e falar
+def mistura(nome, ks, fala):
+    """Como uma shape key segue os controles: {variavel: controle} e a conta. A mesma conta esta no Bevy (expressao.rs)."""
+    g, L = nome.split('_')[0], nome[-2:]
+    if g == 'olho':        # palpebras: juntas nao passam de 1, e somem enquanto o olho pisca
+        irmas = [k for k in ks if k.startswith('olho_') and k.endswith(L)]; v = {f'v{i}': k for i, k in enumerate(irmas)}; soma = '+'.join(v); v |= {'p': 'piscar' + L, 'f': 'olho_feliz' + L}
+        return v, f"v{irmas.index(nome)}/max(1,{soma})*(1-p*(1-f))"
+    if g == 'boca' and nome not in fala:        # boca da expressao: perde forca enquanto fala
+        irmas = [k for k in ks if k.startswith('boca_') and k not in fala]; v = {f'v{i}': k for i, k in enumerate(irmas)}; f = {f'f{i}': k for i, k in enumerate(fala)}
+        return {**v, **f}, f"v{irmas.index(nome)}/max(1,{'+'.join(v)})*(1-.6*min(1,{'+'.join(f)}))"
+    if g == 'piscar' and 'olho_feliz' + L in ks: return {'p': nome, 'f': 'olho_feliz' + L}, 'p*(1-f)'      # olho feliz ja esta fechado: nao pisca
+    return {'v': nome}, 'v'
 def ligar(o):
     """Cada shape key segue o controle de mesmo nome no objeto "Rosto" (driver simples, sem Python)."""
     sk, r = o.data.shape_keys, bpy.data.objects.get('Rosto')
     if not sk or not r or (sk.animation_data and sk.animation_data.drivers): return
+    ks, fala = controles(), expressoes()['fala']
     for kb in sk.key_blocks[1:]:
         if kb.name not in r: continue
-        d = kb.driver_add('value').driver; d.type = 'AVERAGE'; v = d.variables.new(); v.type = 'SINGLE_PROP'
-        v.targets[0].id = r; v.targets[0].data_path = f'["{kb.name}"]'
+        d = kb.driver_add('value').driver; vs, conta = mistura(kb.name, ks, fala)
+        for n, k in vs.items():
+            v = d.variables.new(); v.name = n; v.type = 'SINGLE_PROP'; v.targets[0].id = r; v.targets[0].data_path = f'["{k}"]'
+        if conta == 'v': d.type = 'AVERAGE'
+        else: d.type = 'SCRIPTED'; d.expression = conta; assert d.is_simple_expression, conta
+def rosto_atual():      # so a expressao: piscar e falar sao passageiros
+    r = bpy.data.objects['Rosto']; return {k: round(r[k], 3) for k in controles() if da_expressao(k) and r[k] > .0005}
+def expressar(v):
+    r = bpy.data.objects['Rosto']
+    for k in controles():
+        if da_expressao(k): r[k] = float(v.get(k, 0))
+    r.update_tag(); bpy.context.view_layer.update()
 MODOS = {'tudo': ('corpo', 'piscar', 'boca'), 'corpo': ('corpo',), 'piscar': ('piscar',), 'boca': ('boca',), 'rosto': ('piscar', 'boca'), 'parado': ()}
 def curvas(acao):
     return [f for cam in acao.layers for st in cam.strips for cb in st.channelbags for f in cb.fcurves]
@@ -113,7 +138,8 @@ def animar(modo):
     for f in curvas(r.animation_data.action):
         grupo = 'piscar' if 'piscar' in f.data_path else 'boca'
         f.mute = grupo not in agora
-    for k in CONTROLES:
+    for k in controles():
+        if da_expressao(k): continue
         g = k.split('_')[0]
         if g in antes and g not in agora: r[k] = 0.0
     r.animation_data.action.update_tag(); r.update_tag(); sc.frame_set(sc.frame_current)
@@ -121,7 +147,7 @@ def animar_rosto(sim):      # usado pelos scripts de foto e teste
     c = 'corpo' in ativos(); animar(('tudo' if c else 'rosto') if sim else ('corpo' if c else 'parado'))
 def por(**v):
     r = bpy.data.objects['Rosto']
-    for k in CONTROLES: r[k] = float(v.get(k, 0))
+    for k in controles(): r[k] = float(v.get(k, 0))
     r.update_tag(); bpy.context.view_layer.update()
 GRUPOS_CORPO = (('Geral', ('altura', 'cabeca', 'pescoco')), ('Tronco', ('ombro', 'tronco', 'barriga', 'quadril')),
                 ('Bracos', ('braco_comp', 'braco_gross', 'mao')), ('Pernas', ('perna_comp', 'perna_gross', 'pe')))
@@ -131,7 +157,6 @@ def medir(**v):
     m = bpy.data.objects['Medidas']
     for k in [k for _, ks in GRUPOS_CORPO for k in ks]: m[k] = float(v.get(k, 1))
     m.update_tag(); bpy.context.view_layer.update()
-CONTROLES = ['piscar_E', 'piscar_D', 'boca_A', 'boca_E', 'boca_I', 'boca_O', 'boca_U', 'boca_fechada']
 def mostrar():
     sep = bool(bpy.context.scene.get('separado'))
     for o in pecas(): o.hide_viewport = o.hide_render = not (sep and o.get('ativa'))
@@ -173,12 +198,12 @@ def de_hexa(h):
 def faixa(k):
     d = bpy.data.objects['Medidas'].id_properties_ui(k).as_dict(); return d['min'], d['max']
 def escreve_ficha():
-    m, controles = bpy.data.objects['Medidas'], [k for _, ks in GRUPOS_CORPO for k in ks]
+    m, do_corpo = bpy.data.objects['Medidas'], [k for _, ks in GRUPOS_CORPO for k in ks]
     cor = bpy.context.scene.get('pele', PELE_PADRAO)
     j = dict(versao=1, corpo=corpo_atual(), pele=hexa(cor),
              pecas={b: next(o['variante'] for o in pecas(b) if o.get('ativa')) for b in ORDEM},
              roupas={b: dict(peca=vestida(b), cor=hexa(cor_roupa(b))) for b in ROUPAS if roupas(b)},
-             medidas={k: round(m[k], 3) for k in controles if abs(m[k] - 1) > .0005})
+             rosto=rosto_atual(), medidas={k: round(m[k], 3) for k in do_corpo if abs(m[k] - 1) > .0005})
     return json.dumps(j, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
 def le_ficha(txt):
     """Aplica a ficha. O que faltar fica no padrao; o que nao existir e ignorado e volta na lista de avisos."""
@@ -193,9 +218,9 @@ def le_ficha(txt):
         v = quer.get(b, PECAS_PADRAO[b])
         if v not in variantes(b): avisos.append(f"{b} '{v}' nao existe"); v = PECAS_PADRAO[b]
         for o in pecas(b): o['ativa'] = o['variante'] == v
-    valor, controles = {}, [k for _, ks in GRUPOS_CORPO for k in ks]
+    valor, do_corpo = {}, [k for _, ks in GRUPOS_CORPO for k in ks]
     for k, x in med.items():
-        if k not in controles or isinstance(x, bool) or not isinstance(x, (int, float)): avisos.append(f"medida '{k}' nao vale"); continue
+        if k not in do_corpo or isinstance(x, bool) or not isinstance(x, (int, float)): avisos.append(f"medida '{k}' nao vale"); continue
         a, z = faixa(k)
         if not a - 1e-6 <= x <= z + 1e-6: avisos.append(f'{k} fora da faixa')
         valor[k] = min(max(x, a), z)
@@ -215,7 +240,12 @@ def le_ficha(txt):
         cor_roupa(b, cr)
         # mexer no seletor do cabelo pinta as quatro partes: so a primeira mexe nele; as outras se pintam depois
         if b == CABELO[0] or grupo(b) == b: setattr(bpy.context.scene, 'frand_cor_' + grupo(b), cr)
-    sc = bpy.context.scene; pp_ = sc.get('por_parte', False)
+    cara = {}
+    for k, x in j.get('rosto', {}).items():
+        if k not in controles() or not da_expressao(k) or isinstance(x, bool) or not isinstance(x, (int, float)): avisos.append(f"rosto '{k}' nao vale"); continue
+        if not 0 <= x <= 1: avisos.append(f'{k} fora da faixa')
+        cara[k] = min(max(x, 0), 1)
+    expressar(cara); sc = bpy.context.scene; pp_ = sc.get('por_parte', False)
     if hasattr(sc, 'frand_pele'): sc.frand_pele = cor       # o quadradinho de cor do painel acompanha
     sc['pele'] = cor; montar(); medir(**valor); colorir(pp_); return avisos
 def salvar_ficha(nome):
@@ -255,6 +285,13 @@ class FRAND_OT_pentear(bpy.types.Operator):
     bl_idname = 'frand.pentear'; bl_label = 'Penteado pronto'; bl_options = {'REGISTER', 'UNDO'}
     nome: bpy.props.StringProperty()
     def execute(self, c): pentear(self.nome); return {'FINISHED'}
+class FRAND_OT_expressar(bpy.types.Operator):
+    bl_idname = 'frand.expressar'; bl_label = 'Expressao pronta'; bl_options = {'REGISTER', 'UNDO'}
+    nome: bpy.props.StringProperty()
+    def execute(self, c): expressar(expressoes()['prontas'][self.nome]); return {'FINISHED'}
+class FRAND_OT_cor_igual(bpy.types.Operator):
+    bl_idname = 'frand.cor_igual'; bl_label = 'Cor do cabelo'; bl_options = {'REGISTER', 'UNDO'}
+    def execute(self, c): c.scene.frand_cor_sobrancelha = cor_roupa(CABELO[0]); return {'FINISHED'}
 class FRAND_OT_cor(bpy.types.Operator):
     bl_idname = 'frand.cor'; bl_label = 'Cores'; bl_options = {'REGISTER', 'UNDO'}
     partes: bpy.props.BoolProperty()
@@ -300,11 +337,14 @@ class FRAND_PT_pecas(bpy.types.Panel):
         bx.operator('frand.animar', text='Parar', icon='PAUSE', depress=atual == 'parado').modo = 'parado'
         r = bpy.data.objects.get('Rosto')
         if r:
-            bx = l.box(); bx.label(text='Mexer no rosto (so o que nao esta tocando)')
-            for g_ in ('piscar', 'boca'):
-                col = bx.column(align=True); col.enabled = g_ not in ativos()
-                for k in CONTROLES:
-                    if k.startswith(g_): col.prop(r, f'["{k}"]', text=k.replace('_', ' '), slider=True)
+            bx = l.box(); bx.label(text='Expressao'); ex = expressoes(); at = rosto_atual()
+            g = bx.grid_flow(columns=3, align=True, even_columns=True)
+            for n, p in ex['prontas'].items(): g.operator('frand.expressar', text=n, depress=p == at).nome = n
+            bx = l.box(); bx.label(text='Mexer no rosto (piscar e fala: so se nao estiver tocando)')
+            for g_ in ('piscar', 'boca', 'olho', 'sobr'):
+                col = bx.column(align=True)
+                for k in ex['controles']:
+                    if k.startswith(g_): rw = col.row(); rw.enabled = da_expressao(k) or g_ not in ativos(); rw.prop(r, f'["{k}"]', text=k.replace('_', ' '), slider=True)
         m = bpy.data.objects.get('Medidas')
         if m:
             bx = l.box(); bx.label(text='Corpo')
@@ -319,6 +359,7 @@ class FRAND_PT_pecas(bpy.types.Panel):
                 g = bx.grid_flow(columns=3, align=True, even_columns=True); veste = {x: vestida(x) for x in CABELO}
                 for n, p in penteados().items(): g.operator('frand.pentear', text=n, depress=p == veste).nome = n
             if b in CABELO: bx.label(text=b.split('-')[1])
+            elif b == 'sobrancelha': bx = l.box(); rw = bx.row(); rw.label(text='Sobrancelha'); rw.prop(c.scene, 'frand_cor_' + b, text=''); bx.operator('frand.cor_igual', icon='STRANDS')
             else: bx = l.box(); rw = bx.row(); rw.label(text='Roupa: ' + b, icon='MATCLOTH'); rw.prop(c.scene, 'frand_cor_' + b, text='')
             g = bx.grid_flow(columns=2, align=True, even_columns=True); at = vestida(b)
             for v in ['nenhuma'] + variantes_roupa(b):
@@ -329,7 +370,7 @@ class FRAND_PT_pecas(bpy.types.Panel):
             for v in variantes(b):
                 at = any(o['variante'] == v and o.get('ativa') for o in pecas(b))
                 op = g.operator('frand.trocar', text=v.replace('_', ' '), depress=at); op.base = b; op.variante = v
-CLASSES = (FRAND_OT_pentear, FRAND_OT_vestir, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
+CLASSES = (FRAND_OT_expressar, FRAND_OT_cor_igual, FRAND_OT_pentear, FRAND_OT_vestir, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
 def ao_mudar_cor(b):      # o Blender so aceita funcao de 2 argumentos e que nao devolve nada
     def muda(sc, c):
         for x in ROUPAS:

@@ -12,6 +12,7 @@ pub struct Medidas {
     pub valor: BTreeMap<String, f32>,
     pub roupas: BTreeMap<String, Roupa>,
     pub penteados: BTreeMap<String, BTreeMap<String, String>>, // cabelos prontos: que variante cada parte usa
+    pub expressoes: crate::expressao::Expressoes,
     pub mascara: Vec<String>, // ordem das roupas no mapa "cobre" do corpo
     escala: BTreeMap<String, Eixos>,
     desloca: BTreeMap<String, Eixos>,
@@ -26,7 +27,7 @@ impl Medidas {
     pub fn ler(corpos: &[(&str, &str)]) -> Self {
         let mut m = Self::um(corpos[0].1);
         for (nome, txt) in corpos {
-            let o = Self::um(txt); assert!(o.roupas == m.roupas && o.mascara == m.mascara && o.penteados == m.penteados && o.escala == m.escala && o.desloca == m.desloca && o.faixa == m.faixa, "controles diferentes no corpo {nome}");
+            let o = Self::um(txt); assert!(o.roupas == m.roupas && o.mascara == m.mascara && o.penteados == m.penteados && o.expressoes == m.expressoes && o.escala == m.escala && o.desloca == m.desloca && o.faixa == m.faixa, "controles diferentes no corpo {nome}");
             m.altura.insert(nome.to_string(), o.altura[""]);
         }
         m
@@ -46,7 +47,7 @@ impl Medidas {
         }).collect();
         let r = &j["raiz"]; let n = |k: &str| r[k].as_f64().unwrap() as f32; let t = |k: &str| r[k].as_str().unwrap().to_string();
         Self {
-            valor: faixa.iter().map(|x| (x.0.clone(), 1.0)).collect(), faixa, roupas, penteados: serde_json::from_value(j["penteados"].clone()).unwrap(), mascara: j["mascara"].as_array().unwrap().iter().map(txt).collect(), escala: mapa("escala"), desloca: mapa("desloca"),
+            valor: faixa.iter().map(|x| (x.0.clone(), 1.0)).collect(), faixa, roupas, penteados: serde_json::from_value(j["penteados"].clone()).unwrap(), expressoes: crate::expressao::Expressoes::ler(&j["expressoes"]), mascara: j["mascara"].as_array().unwrap().iter().map(txt).collect(), escala: mapa("escala"), desloca: mapa("desloca"),
             raiz: t("osso"), quadril: t("quadril"), altura: [(String::new(), [n("total"), n("fixo"), n("perna"), n("pe")])].into(),
         }
     }

@@ -16,6 +16,11 @@
     "pe": "padrao"
   },
   "pele": "#F3BC99",
+  "rosto": {
+    "boca_sorriso": 1.0,
+    "sobr_sobe_D": 0.35,
+    "sobr_sobe_E": 0.35
+  },
   "roupas": {
     "cabelo-base": {
       "cor": "#3B2A20",
@@ -48,6 +53,10 @@
     "luva": {
       "cor": "#7A3B2E",
       "peca": "luva"
+    },
+    "sobrancelha": {
+      "cor": "#2A1D16",
+      "peca": "normal"
     }
   },
   "versao": 1

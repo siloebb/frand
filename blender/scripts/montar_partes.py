@@ -471,6 +471,9 @@ for k in range(12):
     bola.append((ps, None, [(p - Cb).normalized() for p in ps]))
 nariz('bola', bola)
 
+# --- expressoes (receita em blender/expressoes.json): boca, palpebras e sobrancelha ---
+with open(os.path.join(AQUI, '..', 'expressoes.json'), encoding='utf-8') as f_: EXPR = json.load(f_)
+BOCAS = {**EXPR['fala'], **EXPR['boca']}
 # --- olhos ---
 def forma(tipo, t, sx):
     c, s = cos(t), sin(t); cx = c * sx          # cx: + = lado de fora do rosto
@@ -499,19 +502,30 @@ for L, sx in (('E', 1), ('D', -1)):
             return xa, canto_ + zm * .62 + (zm * .38) * (1 - u * u)      # curva suave, sem ponta em pe nos cantos
         ABERTO = {1.07: 0, 1.01: .0012, .97: .0006, .93: -.0050}
         CIMA = {1.07: .0014, 1.01: .0026, .97: .0018, .93: -.0030}; BAIXO = {1.07: 0, 1.01: -.0004, .97: -.0030, .93: -.0050}
+        def canto(x):      # altura da reta entre os cantos do olho, e onde x fica nela (-1 dentro, 1 fora)
+            (x0, z0), (x1, z1) = forma(tipo, 0, 1), forma(tipo, pi, 1); u = min(max((x * sx - x1) / (x0 - x1) * 2 - 1, -1), 1)
+            return (z0 + z1) / 2 + (z0 - z1) / 2 * u, u
+        def arco(t, a):      # olho feliz: as palpebras se juntam num arco para cima
+            xa = alvo(t)[0]; zc, u = canto(xa); return xa, zc + forma(tipo, pi / 2, sx)[1] * (a[0] + (a[1] - a[0]) * (1 - u * u))
         def xz(esc, fecha):
             r_ = []
+            if isinstance(fecha, dict) and 'cima' in fecha:      # palpebra mais baixa ou mais alta, sem fechar
+                for t in TN:
+                    x, z = forma(tipo, t, sx); zc, u = canto(x); a, b_ = fecha['cima' if sin(t) > 0 else 'baixo']; k_ = a + (b_ - a) * (u + 1) / 2
+                    z_ = zc + (z - zc) * k_; r_.append((x * esc, z_ + z * (esc - 1)))
+                return r_
             for t in TN:
                 x, z = forma(tipo, t, sx)
                 if fecha:
-                    xa, za = alvo(t); s_ = sin(t); r_.append((xa * esc, za + copysign(1, s_) * (esc - 1) * .05 * min(1, abs(s_) * 2)))      # de fora para dentro: a de cima passa na frente
+                    xa, za = alvo(t) if fecha is True else arco(t, fecha['arco']); s_ = sin(t); r_.append((xa * esc, za + copysign(1, s_) * (esc - 1) * .05 * min(1, abs(s_) * 2)))      # de fora para dentro: a de cima passa na frente
                 else: r_.append((x * esc, z * esc))
             return r_
+        def fechado(fecha): return fecha is True or bool(fecha and 'arco' in fecha)
         def anel_o(esc, fecha, mat=None):
             def prof(s_):      # nos cantos as duas palpebras se juntam aos poucos
                 k_ = min(1, abs(s_) * 1.6); k_ = k_ * k_ * (3 - 2 * k_); m_ = (CIMA[esc] + BAIXO[esc]) / 2
                 return m_ + ((CIMA if s_ > 0 else BAIXO)[esc] - m_) * k_
-            return ([pt(x, z, prof(sin(t)) if fecha else ABERTO[esc]) for t, (x, z) in zip(TN, xz(esc, fecha))], mat)
+            return ([pt(x, z, prof(sin(t)) if fechado(fecha) else ABERTO[esc]) for t, (x, z) in zip(TN, xz(esc, fecha))], mat)
         def fundo(esc): return ([pt(x, z, -.0066) for x, z in xz(esc, False)], 'branco')
         lim = [(x * .925, z * .925) for x, z in (forma(tipo, t, sx) for t in TN)]
         def disco(rx, rz, prof, ox=0, oz=0):      # a palpebra corta a iris
@@ -525,47 +539,57 @@ for L, sx in (('E', 1), ('D', -1)):
             return an_
         def cilio(fecha):      # faixa propria em cima da palpebra; no olho fechado vira a linha
             K = 22; rows = [[], [], []]
+            if isinstance(fecha, dict) and 'arco' in fecha:      # segue o arco e encosta na pele dos dois lados: vista de lado continua uma linha so
+                ar = [arco(pi * (.015 + .97 * k / K), fecha['arco']) for k in range(K + 1)]; ar = [(x * (1 + .05 * abs(1 - 2 * k / K) ** 3), z) for k, (x, z) in enumerate(ar)]
+                for k in range(K + 1):
+                    (xa, za), (x0, z0), (x1, z1) = ar[k], ar[max(k - 1, 0)], ar[min(k + 1, K)]; d_ = math.hypot(x1 - x0, z1 - z0); nx, nz = (z1 - z0) / d_, -(x1 - x0) / d_
+                    if nz < 0: nx, nz = -nx, -nz
+                    g = .5 + .5 * sin(pi * k / K) ** .6
+                    for r_, (h, p_) in enumerate(((-.0036, .0004), (-.0002, .0046), (.0030, .0012))): rows[r_].append(pt(xa + nx * h * g, za + nz * h * g, p_))
+                return [(rows, 'cilio')]
             for k in range(K + 1):
                 t = pi * (.015 + .97 * k / K); g = sin(t) ** .5; ext = max(0, cos(t) * sx); x, z = forma(tipo, t, sx); xa, za = alvo(t)
+                desce = 0
+                if fecha and not fechado(fecha): zc, u = canto(x); a, b_ = fecha['cima']; desce = (z - zc) * (a + (b_ - a) * (u + 1) / 2 - 1)      # a grossura do cilio nao muda
                 for r_, (e0, dz_, p0, p1) in enumerate(((.955, -.0016, .0024, .0034), (1.02 + .02 * g, .0002, .0044, .0052), (1.05 + (.06 + .06 * ext) * g, .0020 + .0010 * ext, .0020, .0030))):
-                    rows[r_].append(pt(xa * (1 + .035 * abs(cos(t)) ** 3), za + dz_ * (.35 + .65 * g), p1) if fecha else pt(x * e0, z * e0, p0))
+                    rows[r_].append(pt(xa * (1 + .035 * abs(cos(t)) ** 3), za + dz_ * (.35 + .65 * g), p1) if fechado(fecha) else pt(x * e0, z * e0 + desce, p0))
             return [(rows, 'cilio')]
         def olho(fecha):
             xf = [(ce.x + x, ce.z + z) for x, z in xz(1.07, fecha)]
-            ps = pele_entre(bd, xf, prof=lambda t, j: (.0014 * t * max(0, sin(TN[j])) if fecha else 0))
+            ps = pele_entre(bd, xf, prof=lambda t, j: (.0014 * t * max(0, sin(TN[j])) if fechado(fecha) else 0))
+            ki = fecha.get('iris', 1) if isinstance(fecha, dict) else 1
             return (ps + [pele(anel_o(1.07, fecha)[0]), anel_o(1.01, fecha), anel_o(.97, fecha), anel_o(.93, fecha, 'cilio'), fundo(.80)],
-                    [(disco(rx, rz, -.0050, 0, dz), 'iris'), (disco(rx * .5, rz * .55, -.0043, 0, dz), 'pupila'), (disco(rx * .26, rx * .28, -.0036, -rx * .35, dz + rz * .38), 'branco')], cilio(fecha))
+                    [(disco(rx * ki, rz * ki, -.0050, 0, dz), 'iris'), (disco(rx * .5 * ki, rz * .55 * ki, -.0043, 0, dz), 'pupila'), (disco(rx * .26 * ki, rx * .28 * ki, -.0036, -rx * .35 * ki, dz + rz * .38 * ki), 'branco')], cilio(fecha))
         an_a, ex_a, ti_a = olho(False)
         fim_o = lambda q: (pt(q.x - ce.x, q.z - ce.z, -.0066), None)
-        loft(slot, tipo, an_a, X, ZZ, None, centro=ce, extra=ex_a, tiras=ti_a, grade=fim_o, chaves={'piscar_' + L: olho(True)})
+        loft(slot, tipo, an_a, X, ZZ, None, centro=ce, extra=ex_a, tiras=ti_a, grade=fim_o, chaves={'piscar_' + L: olho(True), **{f'{n_}_{L}': olho(x_) for n_, x_ in EXPR['olho'].items()}})
 
 # --- boca ---
 KB = EN['boca']; cb = Vector((KB['peca'][0], 0, KB['peca'][1])); bdb = borda_ord('boca', Vector((KB['corte'][0], 0, KB['corte'][1])), *KB['raios'])
 def fboca(tipo, t):
     c, s = cos(t), sin(t)
     return {'neutra': (c * .024, s * .0022), 'sorriso': (c * .040, s * (.0030 if s > 0 else .0150) + c * c * .0035), 'aberta_O': (c * .0135, s * .0145)}[tipo]
-FALA = {'boca_A': (.0270, .0065, .0165), 'boca_E': (.0310, .0050, .0100), 'boca_I': (.0340, .0040, .0052),      # meia largura, sobe, desce
-        'boca_O': (.0145, .0085, .0130), 'boca_U': (.0092, .0060, .0075), 'boca_fechada': (.0230, .0003, .0003)}
 for tipo in ('neutra', 'sorriso', 'aberta_O'):
     def contorno(chave):
         if chave is None: return [fboca(tipo, t) for t in TN]
-        w_, up_, dn_ = FALA[chave]; alto = .0025 if tipo == 'sorriso' else 0
-        return [(cos(t) * w_, sin(t) * (up_ if sin(t) > 0 else dn_) + cos(t) ** 2 * alto) for t in TN]
+        b_ = BOCAS[chave]; w_, up_, dn_ = b_['largo'], b_['sobe'], b_['desce']; alto = .0025 if tipo == 'sorriso' and 'curva' not in b_ else 0
+        return [(cos(t) * w_, sin(t) * (up_ if sin(t) > 0 else dn_) + cos(t) ** 2 * (alto + b_.get('curva', 0)) + b_.get('altura', 0)) for t in TN]
     def pb(x, z, prof): return rosto(cb + X * x + ZZ * z, prof)
     def boca(chave):
         ct = contorno(chave)
         fora_ = [(x * 1.08, z + sin(t) * .0030) for t, (x, z) in zip(TN, ct)]
         ps = pele_entre(bdb, [(cb.x + x, cb.z + z) for x, z in fora_])
-        hd = {None: {'neutra': -.002, 'sorriso': .0048, 'aberta_O': .0035}[tipo], 'boca_A': .0050, 'boca_E': .0042, 'boca_I': .0030, 'boca_O': .0030, 'boca_U': .0005, 'boca_fechada': -.003}[chave]
+        hd = {'neutra': -.002, 'sorriso': .0048, 'aberta_O': .0035}[tipo] if chave is None else BOCAS[chave]['dentes']; b_ = BOCAS.get(chave, {}); al_, cv_ = b_.get('altura', 0), b_.get('curva', 0)
+        def dentro(x, z, e, t): return x * e, (z - al_) * e + al_ + cv_ * cos(t) ** 2 * (e * e - e)      # encolhe seguindo a curva da boca
         wd = max(x for x, _ in ct) * .93; cima_ = sorted((x, z) for tt_, (x, z) in zip(TN, ct) if sin(tt_) > -1e-6)
         def labio(x): return float(np.interp(x, [q for q, _ in cima_], [q for _, q in cima_]))
         # do lado de dentro do labio de cima; as tres linhas nunca se cruzam, mesmo escondidas
         dentes = [[pb(wd * u, labio(wd * u) + .0060 - (.0060 + (hd + .0015) * (1 - u * u) ** .6 - .0015) * k_, -.0062 - .0012 * u * u) for u in (-1 + k / 6 for k in range(13))] for k_ in (0, .5, 1)]
         lingua = [[pb(cos(a) * .0150 * e, -.0145 + sin(a) * .0070 * e, -.0098 + .0030 * (1 - e * e)) for a in (2 * pi * i / 20 for i in range(20))] for e in (1, .75, .5, .25)]
-        return (ps + [pele([pb(x, z, 0) for x, z in fora_]), ([pb(x, z, .0010) for x, z in ct], None), ([pb(x * .95, z * .95, -.0040) for x, z in ct], 'boca_dentro'), ([pb(x * .90, z * .90, -.0120) for x, z in ct], 'boca_dentro')],
+        return (ps + [pele([pb(x, z, 0) for x, z in fora_]), ([pb(x, z, .0010) for x, z in ct], None), ([pb(*dentro(x, z, .95, t), -.0040) for t, (x, z) in zip(TN, ct)], 'boca_dentro'), ([pb(*dentro(x, z, .90, t), -.0120) for t, (x, z) in zip(TN, ct)], 'boca_dentro')],
                 [(lingua, 'lingua')], [(dentes, 'dente')])
     an_a, ex_a, ti_a = boca(None)
-    loft('boca', tipo, an_a, X, ZZ, None, centro=cb, extra=ex_a, tiras=ti_a, grade=plana, chaves={k: boca(k) for k in FALA})
+    loft('boca', tipo, an_a, X, ZZ, None, centro=cb, extra=ex_a, tiras=ti_a, grade=plana, chaves={k: boca(k) for k in BOCAS})
 
 # --- orelhas ---
 for L, sx, s in (('E', 1, 'Left'), ('D', -1, 'Right')):
@@ -652,6 +676,17 @@ with open(os.path.join(AQUI, '..', 'roupas.json'), encoding='utf-8') as f_: RECE
 with open(os.path.join(AQUI, '..', 'cabelos.json'), encoding='utf-8') as f_: CABELO = json.load(f_)      # cada parte do cabelo veste como uma roupa
 for p_, x_ in CABELO['partes'].items(): RECEITA['roupas']['cabelo-' + p_] = dict(x_, cor=CABELO['cor'])
 bpy.context.scene['penteados'] = json.dumps({n: {'cabelo-' + p_: v for p_, v in x_.items()} for n, x_ in CABELO['prontos'].items()})
+SB = EXPR['sobrancelha']; RECEITA['roupas']['sobrancelha'] = dict(cor=SB['cor'], padrao=SB['padrao'], variantes={n: {} for n in SB['variantes']})
+def dos_lados(n): return [n + '_E', n + '_D']
+CONTROLES = ['piscar_E', 'piscar_D'] + list(EXPR['fala']) + list(EXPR['boca']) + [x for n in list(EXPR['olho']) + list(SB['chaves']) for x in dos_lados(n)]
+PRONTAS = {}      # nas receitas prontas, "olho_feliz" vale para os dois lados
+for n_, x_ in EXPR['prontas'].items():
+    PRONTAS[n_] = {}
+    for k, v in x_.items():
+        for c_ in ([k] if k in CONTROLES else dos_lados(k)):
+            assert c_ in CONTROLES, (n_, k)
+            if v: PRONTAS[n_][c_] = v
+bpy.context.scene['expressoes'] = json.dumps(dict(controles=CONTROLES, fala=list(EXPR['fala']), prontas=PRONTAS))
 CLS = sorted(set(cl.values())); camada_cl = bm.faces.layers.int.new('classe')
 for i_, f in enumerate(bm.faces): f[camada_cl] = CLS.index(CLASSE_FINAL[i_])
 MOLAS, COBERTA = {}, {}; C_ROUPA = colecao('Roupas'); hexa = lambda h: tuple((lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
@@ -659,10 +694,16 @@ CTX = dict(bm=bm, nomes=CLS, cabeca=cabeca, normal=normal_original, afasta=lambd
 for slot_, R_ in RECEITA['roupas'].items():
     MATS['tecido_' + slot_] = novo_mat('tecido_' + slot_, hexa(R_['cor'])); MATS['tecido_' + slot_]['tecido'] = slot_; MATS['tecido_' + slot_]['cor_padrao'] = hexa(R_['cor'])
     for var_, rec in R_['variantes'].items():
-        pts_, faces_, pesos_, uvs_, mola_, cob_ = (cabelos if slot_.startswith('cabelo-') else roupas).fazer(CTX, slot_, var_, rec); COBERTA[f'{slot_}__{var_}'] = cob_
+        ch_sb = {}
+        if slot_ == 'sobrancelha':
+            import sobrancelhas; pts_, faces_, pesos_, uvs_, ch_sb = sobrancelhas.fazer(rosto, lambda p: PESO[kd.find(p)[1]], {'E': (ox_ + OL['meio'], oz_), 'D': (-ox_ + OL['meio'], oz_)}, SB, SB['variantes'][var_]); mola_, cob_ = None, set()
+        else: pts_, faces_, pesos_, uvs_, mola_, cob_ = (cabelos if slot_.startswith('cabelo-') else roupas).fazer(CTX, slot_, var_, rec); COBERTA[f'{slot_}__{var_}'] = cob_
         # uma peca pode ter grupos com balanco diferente: cada um vira uma entrada
         for i_, m_ in enumerate(mola_ if isinstance(mola_, list) else [mola_] if mola_ else []): MOLAS[f'{slot_}__{var_}' + (f'#{i_}' if i_ else '')] = m_
         ob = objeto(f'{slot_}__{var_}', pts_, faces_, None, pesos_, {}, C_ROUPA, uvs_)
+        for n_, ps_ in ch_sb.items():
+            if not me_chaves(ob): ob.shape_key_add(name='Basis', from_mix=False)
+            ob.shape_key_add(name=n_, from_mix=False).data.foreach_set('co', [x for p in ps_ for x in p])
         ob['roupa'] = slot_; ob['variante'] = var_; ob['ativa'] = var_ == R_['padrao']; ob['padrao'] = R_['padrao']; ob['partes'] = ','.join(rec.get('partes', [])); ob['cobre'] = ','.join(rec.get('cobre', [])); ob.hide_viewport = ob.hide_render = not ob['ativa']
         print('ROUPA', ob.name, 'v', len(pts_), 'f', len(faces_))
 
@@ -692,7 +733,7 @@ if arm.animation_data and arm.animation_data.action: arm.animation_data.action.n
 
 # rosto: os controles moram num objeto vazio; as shape keys de qualquer peca seguem por driver
 rosto_ob = bpy.data.objects.new('Rosto', None); bpy.context.scene.collection.objects.link(rosto_ob); rosto_ob.empty_display_size = .05; rosto_ob.hide_viewport = True
-CTRL = ['piscar_E', 'piscar_D'] + list(FALA)
+CTRL = CONTROLES
 for k in CTRL:
     rosto_ob[k] = 0.0; rosto_ob.id_properties_ui(k).update(min=0, max=1, soft_min=0, soft_max=1)
 def pose_rosto(q, **v):
@@ -700,7 +741,7 @@ def pose_rosto(q, **v):
         if k in v: rosto_ob[k] = float(v[k]); rosto_ob.keyframe_insert(f'["{k}"]', frame=q)
 for q, v in ((1, 0), (6, 0), (8, 1), (9, 1), (12, 0), (38, 0), (40, 1), (41, 1), (44, 0), (60, 0)): pose_rosto(q, piscar_E=v, piscar_D=v)
 for q, f_ in ((1, None), (14, 'boca_fechada'), (18, 'boca_A'), (23, 'boca_E'), (28, 'boca_I'), (33, 'boca_O'), (38, 'boca_U'), (43, 'boca_A'), (47, 'boca_fechada'), (51, 'boca_O'), (56, None), (60, None)):
-    pose_rosto(q, **{k: (1 if k == f_ else 0) for k in FALA})
+    pose_rosto(q, **{k: (1 if k == f_ else 0) for k in EXPR['fala']})
 rosto_ob.animation_data.action.name = 'teste_rosto'; rosto_ob.animation_data.action.use_fake_user = True
 for q in (16, 46):     # joelho deve apontar para a frente (-Y) e cotovelo para tras (+Y)
     sc.frame_set(q)

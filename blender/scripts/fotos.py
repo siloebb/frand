@@ -74,6 +74,12 @@ for l in LOOKS:
     pp.montar()
     linhas.append([corpo('frente', 1, (.3, -1, .05)), corpo('costas', 1, (-.3, 1, .1)), corpo('andando', 16, (.45, -1, .05)), corpo('forte', 16, (.45, -1, .05), **TIPOS['forte']), corpo('gordo', 46, (.45, -1, .05), **TIPOS['gordo'])])
 salvar('14_roupas', linhas); pp.despir()
+# 15: expressoes e sobrancelhas
+pp.medir(); pp.animar('parado'); sc.frame_set(1); pp.trocar('olho', 'anime'); pp.trocar('boca', 'neutra'); pp.vestir('sobrancelha', 'normal'); Z_ = .79 if pp.corpo_atual() == 'masculino' else .805; linhas = [[], []]
+for i, (n, v) in enumerate(pp.expressoes()['prontas'].items()): pp.expressar(v); linhas[i // 5].append(tile((0, 0, Z_), (.15, -1, .02), .36, n, 300, 300))
+pp.expressar({}); linhas.append([])
+for v in pp.variantes_roupa('sobrancelha')[:5]: pp.vestir('sobrancelha', v); linhas[2].append(tile((0, 0, Z_), (.15, -1, .02), .36, 'sobrancelha ' + v, 300, 300))
+salvar('15_expressoes', linhas); pp.despir()
 pp.medir(); pp.animar('tudo')
 # prova de que o teste de emenda nao e vazio
 pp.separar(True); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); sc.frame_set(1); dg.update(); corpo = bpy.data.objects['Corpo']
