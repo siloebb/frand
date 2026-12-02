@@ -2,6 +2,7 @@
 //!   cargo run --offline                  janela com painel
 //!   cargo run --offline -- --teste DIR   sem janela: tira as fotos de conferencia em DIR e sai
 mod cel;
+mod medidas;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,
     gltf::GltfMaterialName, mesh::{morph::{MeshMorphWeights, MorphWeights}, skinning::SkinnedMesh}, prelude::*,
@@ -10,6 +11,7 @@ use bevy::{
 };
 use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 use cel::{Contorno, Toon};
+use medidas::Medidas;
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 
 const CONTROLES: [&str; 8] = ["piscar_E", "piscar_D", "boca_A", "boca_E", "boca_I", "boca_O", "boca_U", "boca_fechada"];
@@ -69,11 +71,12 @@ fn main() {
             .add_systems(Startup, abre_janela).add_systems(EguiPrimaryContextPass, painel);
     }
     app.add_plugins((MaterialPlugin::<Toon>::default(), MaterialPlugin::<Contorno>::default()));
+    app.insert_resource(Medidas::ler(include_str!("../assets/medidas.json")));
     app.insert_resource(ClearColor(Color::srgb(0.82, 0.84, 0.88)))
         .insert_resource(GlobalAmbientLight { brightness: 180.0, ..default() })
         .init_resource::<Estado>().init_resource::<Cores>()
         .add_systems(Startup, luz)
-        .add_systems(Update, (aplica_pecas, anima_corpo, rosto, cores, liga_cel, acorda_chaves, camera))
+        .add_systems(Update, (aplica_pecas, (anima_corpo, medidas::aplica).chain(), rosto, cores, liga_cel, acorda_chaves, camera))
         .run();
 }
 
@@ -100,7 +103,7 @@ fn pronto(
     raiz: Query<(&AnimationGraphHandle, &Toca, &Boneco)>, tocadores: Query<Entity, With<AnimationPlayer>>,
     mats: Query<(&GltfMaterialName, &MeshMaterial3d<StandardMaterial>)>, std: Res<Assets<StandardMaterial>>,
     malhas: Query<(&Mesh3d, &ChildOf, Option<&SkinnedMesh>, Option<&MeshMorphWeights>)>, mut toons: ResMut<Assets<Toon>>, tinta: Res<Tinta>,
-    mut est: ResMut<Estado>, mut cores: ResMut<Cores>,
+    mut est: ResMut<Estado>, mut cores: ResMut<Cores>, med: Res<Medidas>,
 ) {
     let Ok((g, t, b)) = raiz.get(ev.entity) else { return };
     let (mut np, mut no, mut nm) = (0, 0, 0);
@@ -123,6 +126,7 @@ fn pronto(
             }
         }
         let Ok(n) = nomes.get(e) else { continue };
+        if let Some(o) = tr.get(e).ok().and_then(|t| med.osso(n, t)) { c.entity(e).insert(o); }
         if n.starts_with("mixamorig") { no += 1; if let Ok(x) = tr.get(e) { c.entity(e).insert(PosParada(*x)); } }
         else if let Some((slot, var)) = n.split_once("__") {
             if mats.contains(e) || var.contains('.') { continue } // primitivas filhas
@@ -210,9 +214,9 @@ fn camera(est: Res<Estado>, mut q: Query<&mut Transform, With<Olhar>>) {
     }
 }
 
-fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>) -> Result {
+fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medidas>) -> Result {
     egui::Window::new("Personagem").default_width(260.0).show(ctx.ctx_mut()?, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        egui::ScrollArea::vertical().max_height(620.0).show(ui, |ui| {
             ui.label("Tocar");
             ui.horizontal(|ui| { ui.checkbox(&mut est.corpo, "Corpo"); ui.checkbox(&mut est.piscar, "Piscar"); ui.checkbox(&mut est.falar, "Falar"); });
             ui.separator(); ui.label("Cor");
@@ -232,6 +236,12 @@ fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>) -> Result {
             ui.add(egui::Slider::new(&mut est.giro, -3.14..=3.14).text("girar"));
             ui.add(egui::Slider::new(&mut est.zoom, 0.35..=2.5).text("distancia"));
             ui.add(egui::Slider::new(&mut est.altura, 0.0..=1.0).text("altura"));
+            ui.separator(); ui.label("Corpo");
+            for (k, a, z) in med.faixa.clone() {
+                let mut v = med.valor[&k];
+                if ui.add(egui::Slider::new(&mut v, a..=z).text(k.replace('_', " "))).changed() { med.valor.insert(k, v); }
+            }
+            if ui.button("Corpo normal").clicked() { med.medir(&[]) }
             for b in ORDEM {
                 ui.separator(); ui.label(b);
                 let vs = est.variantes.get(b).cloned().unwrap_or_default();
@@ -252,7 +262,12 @@ fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>) -> Result {
 }
 
 // ---------------------------------------------------------------- teste sem janela
-struct Foto { nome: String, arq: &'static str, escolha: Vec<(&'static str, &'static str)>, tempo: f32, rosto: Vec<(&'static str, f32)>, cam: (f32, f32, f32), por_parte: bool, cel: u8 } // cel: 0 normal, 1 cel, 2 cel sem contorno, 3 cel 3 tons
+struct Foto { nome: String, arq: &'static str, escolha: Vec<(&'static str, &'static str)>, tempo: f32, rosto: Vec<(&'static str, f32)>, cam: (f32, f32, f32), por_parte: bool, cel: u8, corpo: &'static [(&'static str, f32)] } // cel: 0 normal, 1 cel, 2 cel sem contorno, 3 cel 3 tons
+const TIPOS: [(&str, &[(&str, f32)]); 6] = [("normal", &[]), ("crianca", &[("altura", 0.75), ("cabeca", 1.3), ("perna_comp", 0.8), ("braco_comp", 0.85)]),
+    ("alto", &[("altura", 1.1), ("cabeca", 0.8), ("perna_comp", 1.4), ("braco_comp", 1.25), ("tronco", 1.15)]),
+    ("forte", &[("ombro", 1.3), ("braco_gross", 1.4), ("perna_gross", 1.3), ("barriga", 1.15), ("mao", 1.3), ("pe", 1.2)]),
+    ("gordo", &[("barriga", 1.4), ("quadril", 1.25), ("perna_gross", 1.3), ("braco_gross", 1.25), ("perna_comp", 0.85)]),
+    ("magro", &[("barriga", 0.75), ("quadril", 0.85), ("perna_gross", 0.75), ("braco_gross", 0.7), ("ombro", 0.85)])];
 #[derive(Resource)]
 struct Roteiro { dir: PathBuf, fotos: Vec<Foto>, i: usize, espera: u32, pedida: bool, alvo: Option<Handle<Image>> }
 impl Roteiro {
@@ -263,7 +278,7 @@ impl Roteiro {
         for (ti, t) in [0.0f32, 0.3, 0.625, 1.3, 1.875].into_iter().enumerate() {
             for (ci, cam) in [(0.35, 1.25, 0.5), (1.9, 1.25, 0.5), (3.14, 1.25, 0.5), (0.2, 0.55, 0.8)].into_iter().enumerate() {
                 for arq in ["personagem.glb", "colado.glb"] {
-                    f.push(Foto { nome: format!("emenda_{ti}_{ci}_{}", if arq == "colado.glb" { "colado" } else { "pecas" }), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 0 });
+                    f.push(Foto { nome: format!("emenda_{ti}_{ci}_{}", if arq == "colado.glb" { "colado" } else { "pecas" }), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 0, corpo: &[] });
                 }
             }
         }
@@ -271,38 +286,42 @@ impl Roteiro {
         for (n, r) in [("parado", vec![]), ("meio", vec![("piscar_E", 0.6), ("piscar_D", 0.6)]), ("fechado", vec![("piscar_E", 1.0), ("piscar_D", 1.0)]), ("piscadela", vec![("piscar_E", 1.0)]),
             ("A", vec![("boca_A", 1.0)]), ("E", vec![("boca_E", 1.0)]), ("I", vec![("boca_I", 1.0)]), ("O", vec![("boca_O", 1.0)]), ("U", vec![("boca_U", 1.0)]), ("fechada", vec![("boca_fechada", 1.0)])] {
             for arq in ["personagem.glb", "colado.glb"] {
-                f.push(Foto { nome: format!("rosto_{n}_{}", if arq == "colado.glb" { "colado" } else { "pecas" }), arq, escolha: vec![], tempo: 0.0, rosto: r.clone(), cam: (0.2, 0.55, 0.78), por_parte: false, cel: 0 });
+                f.push(Foto { nome: format!("rosto_{n}_{}", if arq == "colado.glb" { "colado" } else { "pecas" }), arq, escolha: vec![], tempo: 0.0, rosto: r.clone(), cam: (0.2, 0.55, 0.78), por_parte: false, cel: 0, corpo: &[] });
             }
         }
         // de perto: olho fechado e boca aberta, para ver a luz das shape keys
         for (n, r, cam) in [("olho", vec![], (0.5, 0.30, 0.81)), ("olho_fechado", vec![("piscar_E", 1.0), ("piscar_D", 1.0)], (0.5, 0.30, 0.81)), ("boca_A", vec![("boca_A", 1.0)], (0.2, 0.30, 0.70))] {
-            f.push(Foto { nome: format!("perto_{n}"), arq: "personagem.glb", escolha: vec![], tempo: 0.0, rosto: r, cam, por_parte: false, cel: 0 });
+            f.push(Foto { nome: format!("perto_{n}"), arq: "personagem.glb", escolha: vec![], tempo: 0.0, rosto: r, cam, por_parte: false, cel: 0, corpo: &[] });
         }
         // 3. trocas
         for (n, e) in [("A", vec![("olho", "redondo"), ("boca", "sorriso")]), ("B", vec![("nariz", "bola"), ("olho", "bravo"), ("mao", "gancho"), ("pe", "casco")]),
             ("C", vec![("nariz", "longo_retangular"), ("olho", "amendoado"), ("boca", "aberta_O"), ("orelha", "robo"), ("mao", "bola"), ("pe", "bloco")]),
             ("D", vec![("olho", "amendoado"), ("boca", "sorriso"), ("orelha", "elfo"), ("mao", "grande"), ("pe", "grande")])] {
-            for pp in [false, true] { f.push(Foto { nome: format!("troca_{n}_{}", if pp { "cor" } else { "pele" }), arq: "personagem.glb", escolha: e.clone(), tempo: 0.625, rosto: vec![], cam: (0.35, 1.3, 0.5), por_parte: pp, cel: 0 }); }
+            for pp in [false, true] { f.push(Foto { nome: format!("troca_{n}_{}", if pp { "cor" } else { "pele" }), arq: "personagem.glb", escolha: e.clone(), tempo: 0.625, rosto: vec![], cam: (0.35, 1.3, 0.5), por_parte: pp, cel: 0, corpo: &[] }); }
         }
         // 4. cel shading
         let eu = "personagem.glb";
         for (n, cam) in [("frente", (0.2, 1.25, 0.5)), ("lado", (1.57, 1.25, 0.5)), ("costas", (3.14, 1.25, 0.5)), ("rosto", (0.25, 0.55, 0.78)), ("mao", (0.5, 0.4, 0.4)), ("longe", (0.3, 2.5, 0.5))] {
-            for k in 0..4u8 { f.push(Foto { nome: format!("cel_{n}_{k}"), arq: eu, escolha: vec![], tempo: 0.0, rosto: vec![], cam, por_parte: false, cel: k }); }
+            for k in 0..4u8 { f.push(Foto { nome: format!("cel_{n}_{k}"), arq: eu, escolha: vec![], tempo: 0.0, rosto: vec![], cam, por_parte: false, cel: k, corpo: &[] }); }
         }
         for (ti, t) in [0.3f32, 0.625, 1.3].into_iter().enumerate() { for arq in [eu, "colado.glb"] {
-            f.push(Foto { nome: format!("celpose_{ti}_{}", if arq == eu { "pecas" } else { "colado" }), arq, escolha: vec![], tempo: t, rosto: vec![], cam: (0.35, 1.25, 0.5), por_parte: false, cel: 1 });
+            f.push(Foto { nome: format!("celpose_{ti}_{}", if arq == eu { "pecas" } else { "colado" }), arq, escolha: vec![], tempo: t, rosto: vec![], cam: (0.35, 1.25, 0.5), por_parte: false, cel: 1, corpo: &[] });
         } }
         for (n, r) in [("meio", vec![("piscar_E", 0.6), ("piscar_D", 0.6)]), ("fechado", vec![("piscar_E", 1.0), ("piscar_D", 1.0)]), ("A", vec![("boca_A", 1.0)]), ("O", vec![("boca_O", 1.0)])] {
-            f.push(Foto { nome: format!("celrosto_{n}"), arq: eu, escolha: vec![], tempo: 0.0, rosto: r, cam: (0.25, 0.55, 0.78), por_parte: false, cel: 1 });
+            f.push(Foto { nome: format!("celrosto_{n}"), arq: eu, escolha: vec![], tempo: 0.0, rosto: r, cam: (0.25, 0.55, 0.78), por_parte: false, cel: 1, corpo: &[] });
         }
         for (n, e) in [("A", vec![("olho", "redondo"), ("boca", "sorriso")]), ("B", vec![("nariz", "bola"), ("olho", "bravo"), ("mao", "gancho"), ("pe", "casco")]),
             ("C", vec![("nariz", "longo_retangular"), ("olho", "amendoado"), ("boca", "aberta_O"), ("orelha", "robo"), ("mao", "bola"), ("pe", "bloco")]),
             ("D", vec![("olho", "amendoado"), ("boca", "sorriso"), ("orelha", "elfo"), ("mao", "grande"), ("pe", "grande")])] {
-            for pp in [false, true] { f.push(Foto { nome: format!("celtroca_{n}_{}", if pp { "cor" } else { "pele" }), arq: eu, escolha: e.clone(), tempo: 0.625, rosto: vec![], cam: (0.35, 1.3, 0.5), por_parte: pp, cel: 1 }); }
+            for pp in [false, true] { f.push(Foto { nome: format!("celtroca_{n}_{}", if pp { "cor" } else { "pele" }), arq: eu, escolha: e.clone(), tempo: 0.625, rosto: vec![], cam: (0.35, 1.3, 0.5), por_parte: pp, cel: 1, corpo: &[] }); }
         }
+        // 6. controles de corpo (os mesmos tipos do fotos.py)
+        for (n, v) in TIPOS { for (t, cam) in [(0.0f32, (0.35, 1.75, 0.55)), (0.625, (0.35, 1.75, 0.55)), (1.875, (1.3, 1.75, 0.55))] { for arq in [eu, "colado.glb"] {
+            f.push(Foto { nome: format!("corpo_{n}_{}_{}", (t * 1000.0) as u32, if arq == eu { "pecas" } else { "colado" }), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
+        } } }
         // 5. shape key depois de trocar de peca
         for k in [0u8, 1] { for (o, b) in [("bravo", "sorriso"), ("redondo", "aberta_O"), ("anime", "neutra")] { for v in [0.0f32, 1.0] {
-            f.push(Foto { nome: format!("troca_rosto_{k}_{o}_{}", v as u8), arq: eu, escolha: vec![("olho", o), ("boca", b)], tempo: 0.0, rosto: vec![("piscar_E", v), ("piscar_D", v), ("boca_I", v)], cam: (0.25, 0.55, 0.78), por_parte: false, cel: k });
+            f.push(Foto { nome: format!("troca_rosto_{k}_{o}_{}", v as u8), arq: eu, escolha: vec![("olho", o), ("boca", b)], tempo: 0.0, rosto: vec![("piscar_E", v), ("piscar_D", v), ("boca_I", v)], cam: (0.25, 0.55, 0.78), por_parte: false, cel: k, corpo: &[] });
         } } }
         if let Ok(p) = std::env::var("SO") { f.retain(|x| x.nome.starts_with(&p)); } // SO=cel: so um grupo de fotos
         Self { dir, fotos: f, i: 0, espera: 0, pedida: false, alvo: None }
@@ -315,7 +334,7 @@ fn abre_teste(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<
     let h = imgs.add(im); r.alvo = Some(h.clone());
     c.spawn((Camera3d::default(), RenderTarget::Image(h.into()), Tonemapping::None, Olhar, Transform::default()));
 }
-fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, mut bon: Query<(&Boneco, &mut Visibility)>, pecas: Query<&Peca>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>) {
+fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, ossos: Query<(Entity, &Name, &GlobalTransform)>, pais: Query<&ChildOf>, bonecos: Query<&Boneco>, mut bon: Query<(&Boneco, &mut Visibility)>, pecas: Query<&Peca>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>) {
     *t0 += 1;
     if *t0 > 6000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
     if pecas.iter().count() < 42 { return }
@@ -327,10 +346,19 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     let f = &r.fotos[i];
     let novo: BTreeMap<String, String> = ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), f.escolha.iter().find(|x| x.0 == *a).map(|x| x.1).unwrap_or(b).to_string())).collect();
     est.escolha = novo; est.tempo_fixo = Some(f.tempo); est.por_parte = f.por_parte; est.cel = Cel { liga: f.cel > 0, contorno: if f.cel == 2 { 0.0 } else { 2.5 }, tres: f.cel == 3, ..default() }; (est.giro, est.zoom, est.altura) = f.cam;
+    med.medir(f.corpo);
     est.rosto = CONTROLES.iter().map(|k| (*k, f.rosto.iter().find(|x| x.0 == *k).map(|x| x.1).unwrap_or(0.0))).collect();
     for (b, mut v) in &mut bon { *v = if b.0 == f.arq { Visibility::Inherited } else { Visibility::Hidden } }
     r.espera += 1;
     let min = if i == 0 { 150 } else { 8 };
+    if !r.pedida && r.espera > min && r.fotos[i].nome.starts_with("corpo_") && r.fotos[i].arq == "personagem.glb" {
+        // matriz de cada osso, para comparar com o Blender
+        for (e, n, g) in &ossos {
+            if !n.starts_with("mixamorig") || !pais.iter_ancestors(e).any(|a| bonecos.get(a).is_ok_and(|b| b.0 == r.fotos[i].arq)) { continue }
+            let m: Vec<String> = g.to_matrix().to_cols_array().iter().map(|x| format!("{x:.6}")).collect();
+            println!("OSSO {} {n} {}", r.fotos[i].nome, m.join(" "));
+        }
+    }
     if !r.pedida && r.espera > min {
         c.spawn(Screenshot::image(r.alvo.clone().unwrap())).observe(save_to_disk(nome)); r.pedida = true;
     } else if r.pedida && shots.iter().count() == 0 { r.i += 1; r.espera = 0; r.pedida = false; }

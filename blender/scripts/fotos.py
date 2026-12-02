@@ -55,6 +55,17 @@ salvar('3_combinacoes', linhas)
 pp.colorir(False); l = []
 for (n, c), q in zip(COMB, (16, 46, 16, 46)): vestir(c); sc.frame_set(q); l.append(tile((0, 0, .5), (.45, -1, .05), 1.2, f'{n}, quadro {q}', 560, 800))
 salvar('4_animacao', [l])
+# 12: controles de corpo
+import medidas
+rosto_base(); pp.trocar('olho', 'anime'); pp.trocar('boca', 'neutra'); pp.colorir(False); pp.animar('corpo'); C = medidas.CONTROLES
+def corpo(nome, q=1, d=(.35, -1, .05), **v): sc.frame_set(q); pp.medir(**v); return tile((0, 0, .55), d, 1.5, nome, 300, 400)
+ks = list(C); linhas = [[x for k in ks[i:i + 4] for x in (corpo(k + ' min', **{k: C[k][0]}), corpo(k + ' max', **{k: C[k][1]}))] for i in range(0, len(ks), 4)]
+salvar('12_corpo_controles', linhas)
+TIPOS = dict(normal={}, crianca=dict(altura=.75, cabeca=1.3, perna_comp=.8, braco_comp=.85), alto=dict(altura=1.1, cabeca=.8, perna_comp=1.4, braco_comp=1.25, tronco=1.15),
+    forte=dict(ombro=1.3, braco_gross=1.4, perna_gross=1.3, barriga=1.15, mao=1.3, pe=1.2), gordo=dict(barriga=1.4, quadril=1.25, perna_gross=1.3, braco_gross=1.25, perna_comp=.85),
+    magro=dict(barriga=.75, quadril=.85, perna_gross=.75, braco_gross=.7, ombro=.85))
+salvar('13_corpo_tipos', [[corpo(n, q, d, **v) for n, v in TIPOS.items()] for q, d in ((1, (.35, -1, .05)), (16, (.35, -1, .05)), (46, (1, -.35, .05)))])
+pp.medir(); pp.animar('tudo')
 # prova de que o teste de emenda nao e vazio
 pp.separar(True); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); sc.frame_set(1); dg.update(); corpo = bpy.data.objects['Corpo']
 A = [v.co.copy() for v in corpo.evaluated_get(dg).data.vertices]; sc.frame_set(16); dg = bpy.context.evaluated_depsgraph_get()
@@ -64,5 +75,5 @@ def fresta():
     dg = bpy.context.evaluated_depsgraph_get(); ev = [v.co for v in o.evaluated_get(dg).data.vertices][:17]; cb = [v.co for v in corpo.evaluated_get(dg).data.vertices]
     return max(min((p - c).length for c in cb) for p in ev)
 bpy.context.view_layer.update(); print('FRESTA_NORMAL', round(fresta(), 6))
-for v in range(17): o.vertex_groups['mixamorig:LeftFoot'].add([v], 1.0, 'REPLACE'); o.vertex_groups['mixamorig:LeftLeg'].remove([v])
+for v in range(17): o.vertex_groups['mixamorig:LeftFoot'].add([v], 1.0, 'REPLACE'); o.vertex_groups['mixamorig:LeftLeg_forma'].remove([v])
 o.data.update(); bpy.context.view_layer.update(); print('FRESTA_COM_PESO_ERRADO_DE_PROPOSITO', round(fresta(), 6))

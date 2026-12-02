@@ -698,7 +698,8 @@ for n in sorted(pior): print('  PECA', n, f'fresta={pior[n]:.8f}', f'normal={dn[
 
 # ---------- 6. salvar ----------
 bpy.data.objects.remove(orig)
-sys.path.insert(0, AQUI); import painel_pecas
+sys.path.insert(0, AQUI); import painel_pecas, medidas
+medidas.preparar(arm, [o for o in bpy.data.objects if o.type == 'MESH'])   # controles de corpo
 for b_, v_ in (('nariz', 'anime'), ('olho', 'anime'), ('boca', 'neutra')):
     for o in painel_pecas.pecas(b_): o['ativa'] = o['variante'] == v_
 painel_pecas.montar()

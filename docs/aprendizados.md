@@ -9,7 +9,7 @@ O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
 | 1 | Trocar partes do corpo por malha | ✅ provado no Blender (teste 1) e no Bevy (teste 3) |
 | 2 | UV modular (cada peça traz a sua) | 🟡 cada peça tem UV própria; falta testar com textura |
 | 3 | Shape keys (olho e boca) | ✅ piscar e falar, no Blender (teste 2) e no Bevy (teste 3) |
-| 4 | Sliders | ⬜ |
+| 4 | Controles de corpo (sliders) | ✅ 13 controles, no Blender e no Bevy (teste 5) |
 | 5 | Ossos/animação reutilizáveis | 🟡 todas as peças seguem o mesmo esqueleto; no Bevy a animação do corpo toca; falta trocar animação entre corpos |
 | 6 | Trocar roupas | ⬜ |
 | 7 | Spring bones (roupa e cabelo) | ⬜ facilitadores pesquisados (abaixo) |
@@ -21,8 +21,41 @@ O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
 - Os `.blend` originais em `assets/` não são alterados; tudo é gerado por script em `blender/`.
 - Runtime previsto: Bevy. Primeiro provamos tudo no Blender.
 - No Bevy as peças ficam **separadas** (não precisa colar). No Blender elas são coladas só para a luz bater certo.
-- Visual: **cel shading com contorno** está em teste; o modo normal continua disponível no painel.
+- Visual: **cel shading com contorno** aprovado, feito no Bevy; o modo normal continua disponível no painel.
+- **Não fazer cel shading no Blender** (o usuário achou gambiarra). Para registro: o comum lá é `Shader to RGB` + `Color Ramp` no Eevee para a sombra (não vai no `.glb`) e `Solidify` com normais viradas para o contorno (vai, porque vira malha). A cabeça de estudo só tem cor chapada sem luz + cópia preta virada do avesso.
+- **Depender pouco do Bevy:** o que der nasce no Blender e vai no `.glb` (ou num arquivo de dados ao lado). O Bevy é o visualizador.
 - Versões usadas: Blender 5.3.0, Bevy 0.20.1, bevy_egui 0.43.1.
+
+## Teste 5: controles de corpo (02/12/2026)
+
+Funcionou. 13 controles: altura, cabeça, pescoço, ombro, tronco, barriga, quadril, comprimento e grossura de braço e de perna, mão e pé. Feito no Blender, só com ossos; o Bevy lê o `medidas.json`.
+
+**Como funciona** (`blender/scripts/medidas.py`)
+1. **Osso de forma:** cada osso de braço, perna, tronco e pescoço ganha um filho `X_forma`, que fica com o peso da pele. Engrossar o filho não entorta os ossos seguintes.
+2. **Comprimento:** afasta o osso seguinte e estica o osso de forma.
+3. **Cabeça, mão e pé:** crescem igual para todos os lados, no próprio osso.
+4. **Osso `raiz`**, no chão: cuida da altura total e sobe o quadril quando a perna cresce. Os pés ficam no chão.
+5. No Blender, os controles moram no objeto `Medidas` e mexem nos ossos por drivers simples. No Bevy, a mesma conta tem umas 30 linhas (`medidas.rs`).
+
+**Regra importante:** a animação só **gira** ossos. Escala e distância são dos controles. A exportação tira da animação os canais de escala e posição (menos a posição do quadril).
+
+**Conferido**
+| Teste | Resultado |
+|---|---|
+| Tudo em 1 = igual a antes | diferença de 0,0000003 (44 malhas, 6 quadros) |
+| Fresta entre corpo e peças | 0 em 22 corpos (mínimo, máximo e 20 sorteados) × 3 poses |
+| Ossos no Bevy x no Blender | 0,00007 da altura no pior caso (6 corpos × 3 poses × 80 ossos) |
+| Peças separadas x coladas no Bevy | no máximo 3 pixels de diferença em 18 fotos |
+| Trocar peça e parar a animação | os controles continuam valendo |
+
+**Pegadinha:** criar osso novo com `matrix = ...` antes de ele ter tamanho deixa o osso torto. Copiar `head`, `tail` e `roll`. O script agora confere isso.
+
+**Limites conhecidos**
+- Perna no máximo: o calcanhar afunda 0,7% da altura (ele tem um pouco do peso da canela).
+- Coxa e braço muito grossos encostam no corpo.
+- O esqueleto passou de 65 para 81 ossos.
+- O boneco é mais baixo ou mais alto, mas o passo da animação não fica mais curto ou mais comprido sozinho no jogo.
+- A animação exportada começa 1 quadro depois do zero (dá uma paradinha ao repetir).
 
 ## Teste 4: cel shading no Bevy (02/12/2026)
 

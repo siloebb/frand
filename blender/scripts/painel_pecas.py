@@ -94,6 +94,14 @@ def por(**v):
     r = bpy.data.objects['Rosto']
     for k in CONTROLES: r[k] = float(v.get(k, 0))
     r.update_tag(); bpy.context.view_layer.update()
+GRUPOS_CORPO = (('Geral', ('altura', 'cabeca', 'pescoco')), ('Tronco', ('ombro', 'tronco', 'barriga', 'quadril')),
+                ('Bracos', ('braco_comp', 'braco_gross', 'mao')), ('Pernas', ('perna_comp', 'perna_gross', 'pe')))
+NOMES_CORPO = {'braco_comp': 'comprimento', 'braco_gross': 'grossura', 'perna_comp': 'comprimento', 'perna_gross': 'grossura', 'tronco': 'comprimento do tronco'}
+def medir(**v):
+    """medir(cabeca=1.2, perna_comp=.8): o que nao for citado volta para 1."""
+    m = bpy.data.objects['Medidas']
+    for k in [k for _, ks in GRUPOS_CORPO for k in ks]: m[k] = float(v.get(k, 1))
+    m.update_tag(); bpy.context.view_layer.update()
 CONTROLES = ['piscar_E', 'piscar_D', 'boca_A', 'boca_E', 'boca_I', 'boca_O', 'boca_U', 'boca_fechada']
 def mostrar():
     sep = bool(bpy.context.scene.get('separado'))
@@ -139,6 +147,9 @@ class FRAND_OT_animar(bpy.types.Operator):
             animar(self.modo)
             if c.screen and not tocando: bpy.ops.screen.animation_play()
         return {'FINISHED'}
+class FRAND_OT_medir(bpy.types.Operator):
+    bl_idname = 'frand.medir'; bl_label = 'Corpo normal'; bl_options = {'REGISTER', 'UNDO'}
+    def execute(self, c): medir(); return {'FINISHED'}
 class FRAND_PT_pecas(bpy.types.Panel):
     bl_label = 'Pecas'; bl_space_type = 'VIEW_3D'; bl_region_type = 'UI'; bl_category = 'Pecas'
     def draw(self, c):
@@ -161,13 +172,20 @@ class FRAND_PT_pecas(bpy.types.Panel):
                 col = bx.column(align=True); col.enabled = g_ not in ativos()
                 for k in CONTROLES:
                     if k.startswith(g_): col.prop(r, f'["{k}"]', text=k.replace('_', ' '), slider=True)
+        m = bpy.data.objects.get('Medidas')
+        if m:
+            bx = l.box(); bx.label(text='Corpo')
+            for nome, ks in GRUPOS_CORPO:
+                col = bx.column(align=True); col.label(text=nome)
+                for k in ks: col.prop(m, f'["{k}"]', text=NOMES_CORPO.get(k, k), slider=True)
+            bx.operator('frand.medir', icon='LOOP_BACK')
         for b in ORDEM:
             bx = l.box(); bx.label(text=b.capitalize())
             g = bx.grid_flow(columns=2, align=True, even_columns=True)
             for v in variantes(b):
                 at = any(o['variante'] == v and o.get('ativa') for o in pecas(b))
                 op = g.operator('frand.trocar', text=v.replace('_', ' '), depress=at); op.base = b; op.variante = v
-CLASSES = (FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_PT_pecas)
+CLASSES = (FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
 def register():
     for k in CLASSES:
         try: bpy.utils.unregister_class(getattr(bpy.types, k.__name__))
