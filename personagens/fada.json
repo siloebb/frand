@@ -15,6 +15,22 @@
   },
   "pele": "#CEBCE7",
   "roupas": {
+    "cabelo-base": {
+      "cor": "#E58FC0",
+      "peca": "normal"
+    },
+    "cabelo-frente": {
+      "cor": "#F4D35E",
+      "peca": "reta"
+    },
+    "cabelo-lados": {
+      "cor": "#E58FC0",
+      "peca": "chanel"
+    },
+    "cabelo-tras": {
+      "cor": "#E58FC0",
+      "peca": "chanel"
+    },
     "calca": {
       "cor": "#8E5FB8",
       "peca": "saia"

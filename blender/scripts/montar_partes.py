@@ -647,8 +647,11 @@ for L, sx, s in (('E', 1, 'Left'), ('D', -1, 'Right')):
     deformada(slot, 'grande', pezao)
 
 # ---------- 3b. roupas (receita em blender/roupas.json) ----------
-sys.path.insert(0, AQUI); import roupas
+sys.path.insert(0, AQUI); import roupas, cabelos
 with open(os.path.join(AQUI, '..', 'roupas.json'), encoding='utf-8') as f_: RECEITA = json.load(f_)
+with open(os.path.join(AQUI, '..', 'cabelos.json'), encoding='utf-8') as f_: CABELO = json.load(f_)      # cada parte do cabelo veste como uma roupa
+for p_, x_ in CABELO['partes'].items(): RECEITA['roupas']['cabelo-' + p_] = dict(x_, cor=CABELO['cor'])
+bpy.context.scene['penteados'] = json.dumps({n: {'cabelo-' + p_: v for p_, v in x_.items()} for n, x_ in CABELO['prontos'].items()})
 CLS = sorted(set(cl.values())); camada_cl = bm.faces.layers.int.new('classe')
 for i_, f in enumerate(bm.faces): f[camada_cl] = CLS.index(CLASSE_FINAL[i_])
 MOLAS, COBERTA = {}, {}; C_ROUPA = colecao('Roupas'); hexa = lambda h: tuple((lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
@@ -656,10 +659,11 @@ CTX = dict(bm=bm, nomes=CLS, cabeca=cabeca, normal=normal_original, afasta=lambd
 for slot_, R_ in RECEITA['roupas'].items():
     MATS['tecido_' + slot_] = novo_mat('tecido_' + slot_, hexa(R_['cor'])); MATS['tecido_' + slot_]['tecido'] = slot_; MATS['tecido_' + slot_]['cor_padrao'] = hexa(R_['cor'])
     for var_, rec in R_['variantes'].items():
-        pts_, faces_, pesos_, uvs_, mola_, cob_ = roupas.fazer(CTX, slot_, var_, rec); COBERTA[f'{slot_}__{var_}'] = cob_
-        if mola_: MOLAS[f'{slot_}__{var_}'] = mola_
+        pts_, faces_, pesos_, uvs_, mola_, cob_ = (cabelos if slot_.startswith('cabelo-') else roupas).fazer(CTX, slot_, var_, rec); COBERTA[f'{slot_}__{var_}'] = cob_
+        # uma peca pode ter grupos com balanco diferente: cada um vira uma entrada
+        for i_, m_ in enumerate(mola_ if isinstance(mola_, list) else [mola_] if mola_ else []): MOLAS[f'{slot_}__{var_}' + (f'#{i_}' if i_ else '')] = m_
         ob = objeto(f'{slot_}__{var_}', pts_, faces_, None, pesos_, {}, C_ROUPA, uvs_)
-        ob['roupa'] = slot_; ob['variante'] = var_; ob['ativa'] = var_ == R_['padrao']; ob['padrao'] = R_['padrao']; ob['partes'] = ','.join(rec['partes']); ob['cobre'] = ','.join(rec.get('cobre', [])); ob.hide_viewport = ob.hide_render = not ob['ativa']
+        ob['roupa'] = slot_; ob['variante'] = var_; ob['ativa'] = var_ == R_['padrao']; ob['padrao'] = R_['padrao']; ob['partes'] = ','.join(rec.get('partes', [])); ob['cobre'] = ','.join(rec.get('cobre', [])); ob.hide_viewport = ob.hide_render = not ob['ativa']
         print('ROUPA', ob.name, 'v', len(pts_), 'f', len(faces_))
 
 # mapa "cobre" na malha do corpo: cada face guarda, num numero, quais roupas a escondem (1 = a primeira da lista, 2 = a segunda, 4 = a terceira...)
@@ -752,6 +756,11 @@ for s, (nl, _) in {'E': ('Left', 1), 'D': ('Right', -1)}.items():
     for v in {v for k in FACES if k == 'coxa_' + s for vs, _ in FACES[k] for v in vs}:
         t_ = min(max((POS[v] - a_).dot(b_ - a_) / (b_ - a_).length_squared, 0), 1); ds.append((POS[v] - a_.lerp(b_, t_)).length)
     COL.append(dict(de=f'mixamorig:{nl}UpLeg', ate=f'mixamorig:{nl}Leg', escala=f'mixamorig:{nl}UpLeg_forma', raio=round(sorted(ds)[len(ds) * 9 // 10], 4)))
+a_, b_ = cabeca('Spine1'), cabeca('Neck'); ds = []      # costas: seguram o cabelo comprido
+for v in {v for k in FACES if k.startswith('torso') for vs, _ in FACES[k] for v in vs}:
+    t_ = (POS[v] - a_).dot(b_ - a_) / (b_ - a_).length_squared
+    if 0 < t_ < 1 and POS[v].y > 0: ds.append((POS[v] - a_.lerp(b_, t_)).length)
+COL.append(dict(de='mixamorig:Spine1', ate='mixamorig:Neck', escala='mixamorig:Spine2_forma', raio=round(sorted(ds)[len(ds) // 2], 4)))
 print('COLISORES', COL); molas.preparar(arm, MOLAS, COL)
 for b_, v_ in (('nariz', 'anime'), ('olho', 'anime'), ('boca', 'neutra')):
     for o in painel_pecas.pecas(b_): o['ativa'] = o['variante'] == v_

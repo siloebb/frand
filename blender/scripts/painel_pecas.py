@@ -2,7 +2,8 @@
 import bpy, bmesh, json, os
 from mathutils import Vector
 PELE_PADRAO = (.90, .50, .32)
-ROUPAS = ['camisa', 'calca', 'calcado', 'luva']
+CABELO = ['cabelo-base', 'cabelo-frente', 'cabelo-lados', 'cabelo-tras']
+ROUPAS = CABELO + ['camisa', 'calca', 'calcado', 'luva']
 ORDEM = ['nariz', 'olho', 'boca', 'orelha', 'mao', 'pe']
 def pecas(base=None): return [o for o in bpy.data.objects if 'slot' in o and (base is None or o['slot'].split('_')[0] == base)]
 def variantes(base):
@@ -16,6 +17,11 @@ def vestida(base): return next((o['variante'] for o in roupas(base) if o.get('at
 def vestir(base, variante, remontar=True):
     for o in roupas(base): o['ativa'] = o['variante'] == variante
     if remontar: montar()
+def grupo(b): return 'cabelo' if b in CABELO else b      # o cabelo todo tem um seletor de cor so
+def penteados(): return json.loads(bpy.context.scene.get('penteados', '{}'))
+def pentear(nome):
+    for b, v in penteados()[nome].items(): vestir(b, v, False)
+    montar()
 def despir():
     for o in roupas(): o['ativa'] = False
     montar()
@@ -207,7 +213,8 @@ def le_ficha(txt):
             try: cr = de_hexa(f['cor'])
             except ValueError: avisos.append(f'cor de {b} com erro')
         cor_roupa(b, cr)
-        if hasattr(bpy.context.scene, 'frand_cor_' + b): setattr(bpy.context.scene, 'frand_cor_' + b, cr)
+        # mexer no seletor do cabelo pinta as quatro partes: so a primeira mexe nele; as outras se pintam depois
+        if b == CABELO[0] or grupo(b) == b: setattr(bpy.context.scene, 'frand_cor_' + grupo(b), cr)
     sc = bpy.context.scene; pp_ = sc.get('por_parte', False)
     if hasattr(sc, 'frand_pele'): sc.frand_pele = cor       # o quadradinho de cor do painel acompanha
     sc['pele'] = cor; montar(); medir(**valor); colorir(pp_); return avisos
@@ -244,6 +251,10 @@ class FRAND_OT_vestir(bpy.types.Operator):
     bl_idname = 'frand.vestir'; bl_label = 'Vestir'; bl_options = {'REGISTER', 'UNDO'}
     base: bpy.props.StringProperty(); variante: bpy.props.StringProperty()
     def execute(self, c): vestir(self.base, self.variante); return {'FINISHED'}
+class FRAND_OT_pentear(bpy.types.Operator):
+    bl_idname = 'frand.pentear'; bl_label = 'Penteado pronto'; bl_options = {'REGISTER', 'UNDO'}
+    nome: bpy.props.StringProperty()
+    def execute(self, c): pentear(self.nome); return {'FINISHED'}
 class FRAND_OT_cor(bpy.types.Operator):
     bl_idname = 'frand.cor'; bl_label = 'Cores'; bl_options = {'REGISTER', 'UNDO'}
     partes: bpy.props.BoolProperty()
@@ -303,7 +314,12 @@ class FRAND_PT_pecas(bpy.types.Panel):
             bx.operator('frand.medir', icon='LOOP_BACK')
         for b in ROUPAS:
             if not roupas(b): continue
-            bx = l.box(); rw = bx.row(); rw.label(text='Roupa: ' + b, icon='MATCLOTH'); rw.prop(c.scene, 'frand_cor_' + b, text='')
+            if b == CABELO[0]:
+                bx = l.box(); rw = bx.row(); rw.label(text='Cabelo', icon='STRANDS'); rw.prop(c.scene, 'frand_cor_cabelo', text='')
+                g = bx.grid_flow(columns=3, align=True, even_columns=True); veste = {x: vestida(x) for x in CABELO}
+                for n, p in penteados().items(): g.operator('frand.pentear', text=n, depress=p == veste).nome = n
+            if b in CABELO: bx.label(text=b.split('-')[1])
+            else: bx = l.box(); rw = bx.row(); rw.label(text='Roupa: ' + b, icon='MATCLOTH'); rw.prop(c.scene, 'frand_cor_' + b, text='')
             g = bx.grid_flow(columns=2, align=True, even_columns=True); at = vestida(b)
             for v in ['nenhuma'] + variantes_roupa(b):
                 op = g.operator('frand.vestir', text=v.replace('_', ' '), depress=at == v); op.base = b; op.variante = v
@@ -313,15 +329,18 @@ class FRAND_PT_pecas(bpy.types.Panel):
             for v in variantes(b):
                 at = any(o['variante'] == v and o.get('ativa') for o in pecas(b))
                 op = g.operator('frand.trocar', text=v.replace('_', ' '), depress=at); op.base = b; op.variante = v
-CLASSES = (FRAND_OT_vestir, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
+CLASSES = (FRAND_OT_pentear, FRAND_OT_vestir, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
 def ao_mudar_cor(b):      # o Blender so aceita funcao de 2 argumentos e que nao devolve nada
-    def muda(sc, c): cor_roupa(b, tuple(getattr(sc, 'frand_cor_' + b)))
+    def muda(sc, c):
+        for x in ROUPAS:
+            if grupo(x) == b and roupas(x): cor_roupa(x, tuple(getattr(sc, 'frand_cor_' + b)))
     return muda
 def register():
     for b in ROUPAS:
         m = bpy.data.materials.get('tecido_' + b)
-        setattr(bpy.types.Scene, 'frand_cor_' + b, bpy.props.FloatVectorProperty(name='Cor', subtype='COLOR', min=0, max=1, default=tuple(m['cor_padrao']) if m else (.5, .5, .5),
-            update=ao_mudar_cor(b)))
+        if b in CABELO[1:]: continue
+        setattr(bpy.types.Scene, 'frand_cor_' + grupo(b), bpy.props.FloatVectorProperty(name='Cor', subtype='COLOR', min=0, max=1, default=tuple(m['cor_padrao']) if m else (.5, .5, .5),
+            update=ao_mudar_cor(grupo(b))))
     bpy.types.Scene.frand_nome = bpy.props.StringProperty(name='Nome', description='Nome da ficha')
     bpy.types.Scene.frand_pele = bpy.props.FloatVectorProperty(name='Cor da pele', subtype='COLOR', min=0, max=1, default=PELE_PADRAO, update=mudou_pele)
     for k in CLASSES:

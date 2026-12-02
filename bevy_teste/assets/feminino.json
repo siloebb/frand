@@ -440,6 +440,81 @@
   "pe": 0.056530095636844635
  },
  "roupas": {
+  "cabelo-base": {
+   "padrao": "normal",
+   "cor": "#5A3825",
+   "variantes": {
+    "normal": {
+     "cobre": []
+    },
+    "rente": {
+     "cobre": []
+    },
+    "repicada": {
+     "cobre": []
+    }
+   }
+  },
+  "cabelo-frente": {
+   "padrao": "lado",
+   "cor": "#5A3825",
+   "variantes": {
+    "curta": {
+     "cobre": []
+    },
+    "lado": {
+     "cobre": []
+    },
+    "repicada": {
+     "cobre": []
+    },
+    "reta": {
+     "cobre": []
+    }
+   }
+  },
+  "cabelo-lados": {
+   "padrao": "curto",
+   "cor": "#5A3825",
+   "variantes": {
+    "chanel": {
+     "cobre": []
+    },
+    "curto": {
+     "cobre": []
+    },
+    "fino": {
+     "cobre": []
+    },
+    "longo": {
+     "cobre": []
+    },
+    "repicado": {
+     "cobre": []
+    }
+   }
+  },
+  "cabelo-tras": {
+   "padrao": "curto",
+   "cor": "#5A3825",
+   "variantes": {
+    "chanel": {
+     "cobre": []
+    },
+    "curto": {
+     "cobre": []
+    },
+    "longo": {
+     "cobre": []
+    },
+    "rabo": {
+     "cobre": []
+    },
+    "repicado": {
+     "cobre": []
+    }
+   }
+  },
   "camisa": {
    "padrao": "camiseta",
    "cor": "#3F78B5",
@@ -498,6 +573,38 @@
      ]
     }
    }
+  }
+ },
+ "penteados": {
+  "curto": {
+   "cabelo-base": "normal",
+   "cabelo-frente": "lado",
+   "cabelo-lados": "curto",
+   "cabelo-tras": "curto"
+  },
+  "repicado": {
+   "cabelo-base": "repicada",
+   "cabelo-frente": "repicada",
+   "cabelo-lados": "repicado",
+   "cabelo-tras": "repicado"
+  },
+  "chanel": {
+   "cabelo-base": "normal",
+   "cabelo-frente": "reta",
+   "cabelo-lados": "chanel",
+   "cabelo-tras": "chanel"
+  },
+  "longo": {
+   "cabelo-base": "normal",
+   "cabelo-frente": "lado",
+   "cabelo-lados": "longo",
+   "cabelo-tras": "longo"
+  },
+  "rabo": {
+   "cabelo-base": "normal",
+   "cabelo-frente": "curta",
+   "cabelo-lados": "fino",
+   "cabelo-tras": "rabo"
   }
  },
  "mascara": [
@@ -859,6 +966,785 @@
      }
     ]
    ]
+  },
+  "cabelo-lados__chanel": {
+   "freq": 2.6,
+   "amortece": 0.45,
+   "cone": 16,
+   "correntes": [
+    [
+     {
+      "osso": "mola_cabelo-lados_chanel_00_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_chanel_00_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_chanel_00_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-lados_chanel_01_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_chanel_01_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_chanel_01_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-lados_chanel_02_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_chanel_02_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_chanel_02_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-lados_chanel_03_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_chanel_03_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_chanel_03_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ]
+   ]
+  },
+  "cabelo-lados__longo": {
+   "freq": 1.9,
+   "amortece": 0.4,
+   "cone": 26,
+   "correntes": [
+    [
+     {
+      "osso": "mola_cabelo-lados_longo_00_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_longo_00_1",
+      "segue": {
+       "mixamorig:Head": 0.8,
+       "mixamorig:Spine2_forma": 0.2
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_longo_00_2",
+      "segue": {
+       "mixamorig:Head": 0.6,
+       "mixamorig:Spine2_forma": 0.4
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-lados_longo_01_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_longo_01_1",
+      "segue": {
+       "mixamorig:Head": 0.8,
+       "mixamorig:Spine2_forma": 0.2
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_longo_01_2",
+      "segue": {
+       "mixamorig:Head": 0.6,
+       "mixamorig:Spine2_forma": 0.4
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-lados_longo_02_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_longo_02_1",
+      "segue": {
+       "mixamorig:Head": 0.8,
+       "mixamorig:Spine2_forma": 0.2
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_longo_02_2",
+      "segue": {
+       "mixamorig:Head": 0.6,
+       "mixamorig:Spine2_forma": 0.4
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-lados_longo_03_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_longo_03_1",
+      "segue": {
+       "mixamorig:Head": 0.8,
+       "mixamorig:Spine2_forma": 0.2
+      }
+     },
+     {
+      "osso": "mola_cabelo-lados_longo_03_2",
+      "segue": {
+       "mixamorig:Head": 0.6,
+       "mixamorig:Spine2_forma": 0.4
+      }
+     }
+    ]
+   ]
+  },
+  "cabelo-tras__chanel": {
+   "freq": 2.6,
+   "amortece": 0.45,
+   "cone": 16,
+   "correntes": [
+    [
+     {
+      "osso": "mola_cabelo-tras_chanel_00_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_00_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_00_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_chanel_01_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_01_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_01_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_chanel_02_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_02_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_02_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_chanel_03_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_03_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_03_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_chanel_04_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_04_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_04_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_chanel_05_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_05_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_05_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_chanel_06_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_06_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_06_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_chanel_07_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_07_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_07_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_chanel_08_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_08_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_08_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_chanel_09_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_09_1",
+      "segue": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_forma": 0.055
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_chanel_09_2",
+      "segue": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_forma": 0.1
+      }
+     }
+    ]
+   ]
+  },
+  "cabelo-tras__longo": {
+   "freq": 1.6,
+   "amortece": 0.4,
+   "cone": 24,
+   "correntes": [
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_00_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_00_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_00_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_00_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_01_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_01_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_01_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_01_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_02_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_02_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_02_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_02_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_03_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_03_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_03_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_03_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_04_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_04_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_04_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_04_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_05_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_05_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_05_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_05_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_06_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_06_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_06_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_06_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_07_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_07_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_07_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_07_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_08_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_08_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_08_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_08_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_09_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_09_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_09_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_09_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_longo_10_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_10_1",
+      "segue": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_forma": 0.1925
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_10_2",
+      "segue": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_forma": 0.385
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_longo_10_3",
+      "segue": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_forma": 0.55
+      }
+     }
+    ]
+   ]
+  },
+  "cabelo-tras__rabo": {
+   "freq": 1.5,
+   "amortece": 0.35,
+   "cone": 34,
+   "correntes": [
+    [
+     {
+      "osso": "mola_cabelo-tras_rabo_00_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_rabo_00_1",
+      "segue": {
+       "mixamorig:Head": 0.955,
+       "mixamorig:Spine2_forma": 0.045
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_rabo_00_2",
+      "segue": {
+       "mixamorig:Head": 0.9025,
+       "mixamorig:Spine2_forma": 0.0975
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_rabo_00_3",
+      "segue": {
+       "mixamorig:Head": 0.85,
+       "mixamorig:Spine2_forma": 0.15
+      }
+     }
+    ]
+   ]
   }
  },
  "colisores": [
@@ -873,6 +1759,12 @@
    "ate": "mixamorig:RightLeg",
    "escala": "mixamorig:RightUpLeg_forma",
    "raio": 0.0655
+  },
+  {
+   "de": "mixamorig:Spine1",
+   "ate": "mixamorig:Neck",
+   "escala": "mixamorig:Spine2_forma",
+   "raio": 0.0609
   }
  ]
 }

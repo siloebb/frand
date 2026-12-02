@@ -15,6 +15,22 @@
   },
   "pele": "#AAB3BF",
   "roupas": {
+    "cabelo-base": {
+      "cor": "#5A3825",
+      "peca": "nenhuma"
+    },
+    "cabelo-frente": {
+      "cor": "#5A3825",
+      "peca": "nenhuma"
+    },
+    "cabelo-lados": {
+      "cor": "#5A3825",
+      "peca": "nenhuma"
+    },
+    "cabelo-tras": {
+      "cor": "#5A3825",
+      "peca": "nenhuma"
+    },
     "calca": {
       "cor": "#3A3F55",
       "peca": "nenhuma"

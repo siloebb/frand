@@ -16,6 +16,22 @@
   },
   "pele": "#DDA27C",
   "roupas": {
+    "cabelo-base": {
+      "cor": "#8A5A2B",
+      "peca": "normal"
+    },
+    "cabelo-frente": {
+      "cor": "#8A5A2B",
+      "peca": "lado"
+    },
+    "cabelo-lados": {
+      "cor": "#8A5A2B",
+      "peca": "curto"
+    },
+    "cabelo-tras": {
+      "cor": "#8A5A2B",
+      "peca": "curto"
+    },
     "calca": {
       "cor": "#3F6FA8",
       "peca": "bermuda"

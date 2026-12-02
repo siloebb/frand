@@ -1,7 +1,7 @@
 # frand2: criador de personagem chibi 3D
 
 Um personagem feito de peças que trocam: nariz, olho, boca, orelha, mão e pé.
-Também veste roupas: camisa, calça, calçado e luva.
+Também veste roupas (camisa, calça, calçado e luva) e troca de cabelo.
 As peças são montadas no Blender e testadas no Bevy (motor de jogo em Rust).
 
 Situação: **fase de testes**. O que já funciona, o que falta e o que aprendemos está em
@@ -17,6 +17,7 @@ Situação: **fase de testes**. O que já funciona, o que falta e o que aprendem
 | `blender/scripts/` | Scripts que montam as peças, o painel de troca, as fotos e a exportação |
 | `blender/corpos/` | Um arquivo por corpo: malha base, divisões e encaixes |
 | `blender/roupas.json` | A receita das roupas: de onde corta, quanto afasta da pele, o que esconde |
+| `blender/cabelos.json` | A receita dos cabelos, em 4 partes: base, frente, lados e trás |
 | `blender/partes_*.blend` | As cenas prontas, uma por corpo. São geradas por script: mudança feita à mão se perde |
 | `bevy_teste/` | O teste no Bevy, com painel e cel shading |
 | `personagens/` | Fichas salvas: um arquivo por personagem, lido pelo Blender e pelo Bevy |

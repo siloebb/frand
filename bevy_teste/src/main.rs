@@ -334,10 +334,21 @@ fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medida
                 if ui.add(egui::Slider::new(&mut v, a..=z).text(k.replace('_', " "))).changed() { med.valor.insert(k, v); }
             }
             if ui.button("Corpo normal").clicked() { med.medir(&[]) }
+            // cabelo: prontos, uma cor para tudo e quatro partes
+            let cabelo: Vec<String> = med.roupas.keys().filter(|b| b.starts_with("cabelo-")).cloned().collect();
+            ui.separator();
+            if let Some(cor) = est.roupa.get(&cabelo[0]).map(|x| x.1) {
+                let mut c = cor;
+                ui.horizontal(|ui| { ui.label("Cabelo"); ui.color_edit_button_rgb(&mut c); });
+                if c != cor { for b in &cabelo { est.roupa.get_mut(b).unwrap().1 = c } }
+                ui.horizontal_wrapped(|ui| for (n, p) in &med.penteados {
+                    if ui.selectable_label(p.iter().all(|(b, v)| &est.roupa[b].0 == v), n).clicked() { for (b, v) in p { est.roupa.get_mut(b).unwrap().0 = v.clone() } }
+                });
+            }
             for b in med.roupas.keys().cloned().collect::<Vec<_>>() {
                 let Some((at, cor)) = est.roupa.get(&b).cloned() else { continue }; let (mut novo, mut c) = (at.clone(), cor);
-                ui.separator();
-                ui.horizontal(|ui| { ui.label(format!("Roupa: {b}")); ui.color_edit_button_rgb(&mut c); });
+                if let Some(p) = b.strip_prefix("cabelo-") { ui.small(p); }
+                else { ui.separator(); ui.horizontal(|ui| { ui.label(format!("Roupa: {b}")); ui.color_edit_button_rgb(&mut c); }); }
                 ui.horizontal_wrapped(|ui| for v in std::iter::once("nenhuma".to_string()).chain(med.roupas[&b].cobre.keys().cloned()) {
                     if ui.selectable_label(at == v, v.replace('_', " ")).clicked() { novo = v }
                 });
@@ -369,6 +380,7 @@ const TIPOS: [(&str, &[(&str, f32)]); 6] = [("normal", &[]), ("crianca", &[("alt
     ("forte", &[("ombro", 1.3), ("braco_gross", 1.4), ("perna_gross", 1.3), ("barriga", 1.15), ("mao", 1.3), ("pe", 1.2)]),
     ("gordo", &[("barriga", 1.4), ("quadril", 1.25), ("perna_gross", 1.3), ("braco_gross", 1.25), ("perna_comp", 0.85)]),
     ("magro", &[("barriga", 0.75), ("quadril", 0.85), ("perna_gross", 0.75), ("braco_gross", 0.7), ("ombro", 0.85)])];
+const MISTURAS: [(&str, [&str; 4]); 4] = [("mistA", ["normal", "reta", "fino", "rabo"]), ("mistB", ["repicada", "repicada", "longo", "longo"]), ("mistC", ["rente", "nenhuma", "nenhuma", "nenhuma"]), ("mistD", ["normal", "lado", "chanel", "rabo"])];
 const LOOKS: [&[&str]; 4] = [&["camisa/camiseta", "calca/calca", "calcado/sapato"], &["camisa/manga_longa", "calca/saia", "calcado/bota"], &["camisa/regata", "calca/bermuda", "calcado/bota", "luva/luva"], &["camisa/manga_longa", "calca/calca", "calcado/bota", "luva/luva"]];
 #[derive(Resource)]
 struct Roteiro { dir: PathBuf, fotos: Vec<Foto>, i: usize, espera: u32, pedida: bool, alvo: Option<Handle<Image>> }
@@ -433,6 +445,14 @@ impl Roteiro {
                 f.push(Foto { nome: format!("buraco_{l}_{b}_{tp}_{n}"), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
             }
         } } }
+        // 12. cabelos, parados e balancando
+        for (b, arq) in [("m", "masculino"), ("f", "feminino")] { for v in ["curto", "repicado", "chanel", "longo", "rabo", "mistA", "mistB", "mistC", "mistD"] {
+            for (n, t, cam) in [("frente", 0.0f32, (0.35f32, 1.5f32, 0.55f32)), ("costas", 0.0, (2.8, 1.5, 0.55)), ("mola_anda", 0.8, (2.4, 1.5, 0.55)), ("mola_gira_1", 1.2, (2.2, 1.5, 0.55)), ("mola_gira_2", 1.7, (2.2, 1.5, 0.55))] {
+                f.push(Foto { nome: format!("cabelo_{v}_{b}_{n}"), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: &[] });
+            }
+            f.push(Foto { nome: format!("cabelo_{v}_{b}_elfo"), arq, escolha: vec![("orelha", "elfo"), ("olho", "bravo")], tempo: 0.0, rosto: vec![], cam: (0.7, 0.75, 0.82), por_parte: false, cel: 1, corpo: &[] });
+            f.push(Foto { nome: format!("cabelo_{v}_{b}_cabecao"), arq, escolha: vec![], tempo: 0.625, rosto: vec![], cam: (2.5, 1.5, 0.55), por_parte: false, cel: 1, corpo: TIPOS[4].1 });
+        } }
         // 10. saia balancando
         for (b, arq) in [("m", "masculino"), ("f", "feminino")] { for (tp, v) in [("normal", &[][..]), ("forte", TIPOS[3].1), ("gordo", TIPOS[4].1)] {
             for (n, t) in [("anda", 0.4f32), ("anda", 0.8), ("anda", 1.1), ("anda", 1.5), ("anda", 1.9), ("anda", 2.3), ("gira", 1.2), ("gira", 1.7), ("gira", 2.2)] {
@@ -469,7 +489,7 @@ fn abre_teste(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<
 fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, ossos: Query<(Entity, &Name, &GlobalTransform)>, pais: Query<&ChildOf>, bonecos: Query<&Boneco>, pecas: Query<&Peca>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>) {
     *t0 += 1;
     if *t0 > 14000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
-    if pecas.iter().count() < 102 { return }
+    if pecas.iter().count() < 136 { return }
     if r.i >= r.fotos.len() {
         if shots.iter().count() == 0 { println!("TESTE FIM {} fotos", r.fotos.len()); sair.write(AppExit::Success); }
         return;
@@ -481,11 +501,17 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     if f.nome.starts_with("buraco_") { est.vista.inclina = if f.nome.contains("_cima") { 1.0 } else { -0.9 } }
     est.corta = std::env::var("SEM_CORTE").is_err();
     // fotos mola_: a animacao anda de verdade ate o instante pedido
-    let mola = f.nome.starts_with("mola_"); est.passo = mola.then_some(1.0 / 60.0); est.gira = f.nome.contains("_gira");
+    let mola = f.nome.starts_with("mola_") || f.nome.contains("_mola"); est.passo = mola.then_some(1.0 / 60.0); est.gira = f.nome.contains("_gira");
     if mola { est.tempo_fixo = Some((f.tempo - (70.0 - r.espera as f32).max(0.0) / 60.0).max(0.0)) }
     med.medir(f.corpo); est.pele = PELE; est.roupa = med.roupa_padrao();
     let look: &[&str] = f.nome.strip_prefix("roupa_").or(f.nome.strip_prefix("mola_")).or(f.nome.strip_prefix("buraco_")).map(|x| LOOKS[x[..1].parse::<usize>().unwrap()]).unwrap_or(&[]);
     for (b, x) in est.roupa.iter_mut() { x.0 = look.iter().find(|y| y.split_once('/').unwrap().0 == b).map(|y| y.split_once('/').unwrap().1).unwrap_or("nenhuma").into() }
+    if let Some(x) = f.nome.strip_prefix("cabelo_") {
+        for y in LOOKS[0] { let (b, v) = y.split_once('/').unwrap(); est.roupa.get_mut(b).unwrap().0 = v.into() }
+        let n = x.split('_').next().unwrap();
+        let mistura = MISTURAS.iter().find(|m| m.0 == n).map(|m| ["base", "frente", "lados", "tras"].iter().zip(m.1).map(|(p, v)| (format!("cabelo-{p}"), v.to_string())).collect());
+        for (b, v) in mistura.unwrap_or_else(|| med.penteados[n].clone()) { est.roupa.get_mut(&b).unwrap().0 = v }
+    }
     let da_ficha = f.nome.strip_prefix("ficha_").map(str::to_string);
     est.rosto = CONTROLES.iter().map(|k| (*k, f.rosto.iter().find(|x| x.0 == *k).map(|x| x.1).unwrap_or(0.0))).collect();
     est.corpo = f.arq.into();
@@ -495,8 +521,8 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
         if r.espera == 0 { println!("FICHA {n} {recado:?} bevy escreve igual ao arquivo: {igual}"); }
     }
     r.espera += 1;
-    let min = if i == 0 { 150 } else if r.fotos[i].nome.starts_with("mola_") { 72 } else { 8 };
-    if !r.pedida && r.espera > min && (r.fotos[i].nome.starts_with("corpo_") && r.fotos[i].arq == "masculino" || ["fem_corpo_", "mola_", "roupa_1"].iter().any(|x| r.fotos[i].nome.starts_with(x))) {
+    let min = if i == 0 { 150 } else if est.passo.is_some() { 72 } else { 8 };
+    if !r.pedida && r.espera > min && (r.fotos[i].nome.starts_with("corpo_") && r.fotos[i].arq == "masculino" || ["fem_corpo_", "mola_", "roupa_1", "cabelo_"].iter().any(|x| r.fotos[i].nome.starts_with(x))) {
         // matriz de cada osso, para comparar com o Blender
         for (e, n, g) in &ossos {
             if !(n.starts_with("mixamorig") || n.starts_with("mola_")) || !pais.iter_ancestors(e).any(|a| bonecos.get(a).is_ok_and(|b| b.0 == r.fotos[i].arq)) { continue }

@@ -56,7 +56,7 @@ pub fn liga(txt: &str, por_nome: &HashMap<String, Entity>, parado: impl Fn(Entit
     let j: serde_json::Value = serde_json::from_str(txt).expect("json do corpo");
     let acha = |v: &serde_json::Value| por_nome[v.as_str().unwrap()]; let num = |v: &serde_json::Value| v.as_f64().unwrap() as f32;
     let tecidos = j["molas"].as_object().unwrap().iter().map(|(nome, m)| {
-        let (b, v) = nome.split_once("__").unwrap();
+        let (b, v) = nome.split('#').next().unwrap().split_once("__").unwrap();
         let elos: Vec<Vec<Elo>> = m["correntes"].as_array().unwrap().iter().map(|c| c.as_array().unwrap().iter().map(|e| {
             let osso = acha(&e["osso"]); let casa = parado(osso);
             let segue = e["segue"].as_object().unwrap().iter().filter(|x| num(x.1) > 0.0).map(|(n, w)| { let s = por_nome[n]; (s, num(w), parado(s).inverse() * casa) }).collect();
