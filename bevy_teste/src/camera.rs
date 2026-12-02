@@ -2,9 +2,8 @@
 //!   dois dedos (ou arrastar)     gira
 //!   shift + dois dedos           move
 //!   ctrl/cmd + dois dedos, pinca aproxima (rodinha do mouse tambem)
-use crate::Estado;
-use bevy::{input::{gestures::PinchGesture, mouse::{MouseMotion, MouseScrollUnit, MouseWheel}}, prelude::*, window::PrimaryWindow};
-use bevy_egui::input::EguiWantsInput;
+use crate::{painel::Tela, Estado};
+use bevy::{input::{gestures::PinchGesture, mouse::{MouseMotion, MouseScrollUnit, MouseWheel}}, prelude::*};
 
 #[derive(Component)] pub struct Olhar;
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -31,12 +30,13 @@ impl Vista {
 }
 
 pub fn mexe(
-    mut est: ResMut<Estado>, quer: Res<EguiWantsInput>, teclas: Res<ButtonInput<KeyCode>>, botoes: Res<ButtonInput<MouseButton>>,
-    mut rodas: MessageReader<MouseWheel>, mut pinca: MessageReader<PinchGesture>, mut anda: MessageReader<MouseMotion>, janela: Query<&Window, With<PrimaryWindow>>,
+    mut est: ResMut<Estado>, tela: Res<Tela>, mut comecou_fora: Local<bool>, teclas: Res<ButtonInput<KeyCode>>, botoes: Res<ButtonInput<MouseButton>>,
+    mut rodas: MessageReader<MouseWheel>, mut pinca: MessageReader<PinchGesture>, mut anda: MessageReader<MouseMotion>,
 ) {
     let rodas: Vec<_> = rodas.read().copied().collect(); let pinca: f32 = pinca.read().map(|x| x.0).sum(); let anda: Vec2 = anda.read().map(|m| m.delta).sum();
-    if quer.wants_any_pointer_input() { return } // o mouse esta no painel
-    let alt = janela.single().map(|w| w.height()).unwrap_or(720.0);
+    if botoes.any_just_pressed([MouseButton::Left, MouseButton::Middle]) { *comecou_fora = !tela.livre }
+    if !tela.livre { return } // o mouse esta no painel
+    let alt = tela.altura;
     let shift = teclas.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
     let ctrl = teclas.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight, KeyCode::SuperLeft, KeyCode::SuperRight]);
     let mut v = est.vista;
@@ -47,7 +47,7 @@ pub fn mexe(
             MouseScrollUnit::Line => v.aproximar((r.y + r.x) * 0.12),          // rodinha (o macOS troca x e y com shift)
         }
     }
-    if botoes.any_pressed([MouseButton::Left, MouseButton::Middle]) && anda != Vec2::ZERO { gesto(&mut v, anda) }
+    if botoes.any_pressed([MouseButton::Left, MouseButton::Middle]) && !*comecou_fora && anda != Vec2::ZERO { gesto(&mut v, anda) }
     if pinca != 0.0 { v.aproximar(pinca * 1.2) }
     if v != est.vista { est.vista = v }
 }

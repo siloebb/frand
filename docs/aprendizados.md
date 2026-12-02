@@ -28,6 +28,9 @@ O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
 - **Bordas dos encaixes: marcar na malha com nome** (grupo de vértices, ex.: `borda_olho_E`). Não guardar números de vértice: mudam quando a malha é editada.
 - Versões usadas: Blender 5.3.0, Bevy 0.20.1, bevy_egui 0.43.1.
 
+## Meta para o futuro
+O usuário quer chegar a algo **tão bom quanto o VRoid, ou melhor**. Não é para agora.
+
 ## Pendências das roupas e do cabelo
 **Otimização** (feita no teste 10; o que sobrou)
 - [ ] Carregar só as peças em uso. Medido: com 40 bonecos ganha 0,6 ms por quadro. Fica para quando houver muitas peças.
@@ -40,6 +43,21 @@ O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
 - [ ] Cabelo: a orelha comprida (elfo) atravessa as mechas do chanel e do longo.
 - [ ] Cabelo: os braços não empurram o cabelo comprido.
 - [ ] Cabelo: a sombra de cor escura fica avermelhada.
+
+## Interface do Bevy (02/12/2026)
+
+| Lugar | O que tem |
+|---|---|
+| Esquerda | corpo base e 6 abas: Ficha, Corpo, Rosto, Cabelo, Roupa, Visual |
+| Embaixo | movimentos (andar, piscar, falar, virar, balanço) e câmera |
+| Centro | só o boneco, sem nada por cima |
+
+- Código em `bevy_teste/src/painel.rs`.
+- O boneco tem a própria câmera, que ocupa só o meio. A interface usa outra câmera, por cima.
+- Roupa, cabelo ou peça nova aparece no painel sozinha. Só o nome com acento precisa entrar na lista `nome()`.
+- Para conferir o layout: `FOTO_UI=/tmp cargo run --offline` fotografa cada aba e fecha.
+
+Foto: `bevy_teste/fotos/14_interface.png`.
 
 ## Teste 11: cabelo (02/12/2026)
 

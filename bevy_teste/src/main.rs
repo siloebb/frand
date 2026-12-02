@@ -4,14 +4,14 @@
 mod camera;
 mod cel;
 mod ficha;
-mod medidas; mod mola; mod recorte;
+mod medidas; mod mola; mod painel; mod recorte;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,
     gltf::GltfMaterialName, mesh::{morph::{MeshMorphWeights, MorphWeights}, skinning::SkinnedMesh}, prelude::*,
     render::{render_resource::{TextureFormat, TextureUsages}, view::screenshot::{save_to_disk, Screenshot}},
     window::ExitCondition, winit::WinitPlugin, world_serialization::WorldInstanceReady,
 };
-use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
+use bevy_egui::{EguiPlugin, EguiPrimaryContextPass};
 use camera::{Olhar, Vista};
 use cel::{Contorno, Toon};
 use medidas::Medidas;
@@ -90,9 +90,9 @@ fn main() {
             .insert_resource(Roteiro::novo(dir))
             .add_systems(Startup, abre_teste).add_systems(Update, roda_teste.before(aplica_pecas).before(mostra_corpo));
     } else {
-        app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: Some(Window { title: "frand2: teste no Bevy".into(), ..default() }), ..default() }))
-            .add_plugins(EguiPlugin::default())
-            .add_systems(Startup, abre_janela).add_systems(EguiPrimaryContextPass, painel).add_systems(Update, camera::mexe.before(camera));
+        app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: Some(Window { title: "frand2: teste no Bevy".into(), resolution: (1280, 800).into(), ..default() }), ..default() }))
+            .add_plugins(EguiPlugin::default()).init_resource::<painel::Tela>()
+            .add_systems(Startup, (abre_janela, painel::abre)).add_systems(EguiPrimaryContextPass, painel::painel).add_systems(Update, (camera::mexe.before(camera), painel::fotografa));
     }
     app.add_plugins((MaterialPlugin::<Toon>::default(), MaterialPlugin::<Contorno>::default()));
     app.insert_resource(Medidas::ler(&CORPOS));
@@ -278,100 +278,6 @@ fn acorda_chaves(mut q: Query<(&mut Mesh3d, &ViewVisibility), With<MeshMorphWeig
     for (mut m, v) in &mut q { if v.get() { m.set_changed(); } }
 }
 fn camera(est: Res<Estado>, mut q: Query<&mut Transform, With<Olhar>>) { for mut t in &mut q { *t = est.vista.lugar() } }
-
-fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, mut fichas: Local<Vec<String>>, mut aberto: Local<bool>) -> Result {
-    if !*aberto { *aberto = true; *fichas = ficha::lista() }
-    egui::Window::new("Personagem").default_width(260.0).show(ctx.ctx_mut()?, |ui| {
-        egui::ScrollArea::vertical().max_height(620.0).show(ui, |ui| {
-            ui.label("Corpo base");
-            ui.horizontal(|ui| for (n, _) in CORPOS { if ui.selectable_label(est.corpo == n, n).clicked() { est.corpo = n.into() } });
-            ui.separator(); ui.label("Ficha do personagem");
-            ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut est.nome).hint_text("nome").desired_width(130.0));
-                let n = ficha::nome_limpo(&est.nome); let ja = fichas.contains(&n);
-                if ui.add_enabled(!n.is_empty(), egui::Button::new(if ja { "Salvar por cima" } else { "Salvar" })).clicked() {
-                    est.recado = match ficha::salva(&n, &est, &med) { Ok(t) => t, Err(e) => format!("nao salvou: {e}") };
-                    *fichas = ficha::lista();
-                }
-            });
-            ui.horizontal_wrapped(|ui| {
-                for n in fichas.clone() {
-                    if ui.button(&n).clicked() {
-                        est.recado = match ficha::carrega(&n, &mut est, &mut med) { Ok(t) => t, Err(e) => format!("nao carregou {n}: {e}") };
-                        est.nome = n;
-                    }
-                }
-                if ui.small_button("atualizar lista").clicked() { *fichas = ficha::lista() }
-            });
-            if !est.recado.is_empty() { ui.small(est.recado.clone()); }
-            ui.separator(); ui.label("Tocar");
-            ui.horizontal(|ui| { ui.checkbox(&mut est.anda, "Corpo"); ui.checkbox(&mut est.piscar, "Piscar"); ui.checkbox(&mut est.falar, "Falar"); });
-            ui.horizontal(|ui| { ui.checkbox(&mut est.gira, "Virar o boneco"); ui.checkbox(&mut est.mola, "Roupa balanca"); });
-            ui.separator(); ui.label("Cor");
-            ui.horizontal(|ui| { ui.checkbox(&mut est.por_parte, "Cor por parte"); let mut p = est.pele; if ui.color_edit_button_rgb(&mut p).changed() { est.pele = p } ui.label("pele"); });
-            ui.separator();
-            let mut k = est.cel.clone();
-            ui.checkbox(&mut k.liga, "Cel shading");
-            ui.add_enabled_ui(k.liga, |ui| {
-                ui.add(egui::Slider::new(&mut k.contorno, 0.0..=6.0).text("contorno"));
-                ui.add(egui::Slider::new(&mut k.corte, 0.2..=0.9).text("onde vira sombra"));
-                ui.add(egui::Slider::new(&mut k.maciez, 0.0..=0.25).text("maciez da sombra"));
-                ui.add(egui::Slider::new(&mut k.borda, 0.0..=1.0).text("brilho na borda"));
-                ui.horizontal(|ui| { ui.checkbox(&mut k.tres, "3 tons"); ui.color_edit_button_rgb(&mut k.sombra); ui.label("cor da sombra"); });
-            });
-            if k != est.cel { est.cel = k }
-            ui.separator(); ui.label("Camera");
-            ui.small("dois dedos ou arrastar: gira");
-            ui.small("shift: move    cmd, ctrl ou pinca: aproxima");
-            ui.horizontal(|ui| {
-                let d = Vista::default();
-                for (t, g, i) in [("Frente", 0.0, 0.0), ("Lado", 1.571, 0.0), ("Costas", 3.1415, 0.0), ("Cima", 0.0, camera::LIMITE)] { if ui.button(t).clicked() { est.vista.giro = g; est.vista.inclina = i } }
-                if ui.button("Centralizar").clicked() { est.vista = d }
-            });
-            ui.separator(); ui.label("Medidas do corpo");
-            for (k, a, z) in med.faixa.clone() {
-                let mut v = med.valor[&k];
-                if ui.add(egui::Slider::new(&mut v, a..=z).text(k.replace('_', " "))).changed() { med.valor.insert(k, v); }
-            }
-            if ui.button("Corpo normal").clicked() { med.medir(&[]) }
-            // cabelo: prontos, uma cor para tudo e quatro partes
-            let cabelo: Vec<String> = med.roupas.keys().filter(|b| b.starts_with("cabelo-")).cloned().collect();
-            ui.separator();
-            if let Some(cor) = est.roupa.get(&cabelo[0]).map(|x| x.1) {
-                let mut c = cor;
-                ui.horizontal(|ui| { ui.label("Cabelo"); ui.color_edit_button_rgb(&mut c); });
-                if c != cor { for b in &cabelo { est.roupa.get_mut(b).unwrap().1 = c } }
-                ui.horizontal_wrapped(|ui| for (n, p) in &med.penteados {
-                    if ui.selectable_label(p.iter().all(|(b, v)| &est.roupa[b].0 == v), n).clicked() { for (b, v) in p { est.roupa.get_mut(b).unwrap().0 = v.clone() } }
-                });
-            }
-            for b in med.roupas.keys().cloned().collect::<Vec<_>>() {
-                let Some((at, cor)) = est.roupa.get(&b).cloned() else { continue }; let (mut novo, mut c) = (at.clone(), cor);
-                if let Some(p) = b.strip_prefix("cabelo-") { ui.small(p); }
-                else { ui.separator(); ui.horizontal(|ui| { ui.label(format!("Roupa: {b}")); ui.color_edit_button_rgb(&mut c); }); }
-                ui.horizontal_wrapped(|ui| for v in std::iter::once("nenhuma".to_string()).chain(med.roupas[&b].cobre.keys().cloned()) {
-                    if ui.selectable_label(at == v, v.replace('_', " ")).clicked() { novo = v }
-                });
-                if novo != at || c != cor { est.roupa.insert(b, (novo, c)); }
-            }
-            for b in ORDEM {
-                ui.separator(); ui.label(b);
-                let vs = est.variantes.get(b).cloned().unwrap_or_default();
-                ui.horizontal_wrapped(|ui| for v in vs {
-                    let at = est.escolha.get(b) == Some(&v);
-                    if ui.selectable_label(at, v.replace('_', " ")).clicked() { est.escolha.insert(b.to_string(), v); }
-                });
-            }
-            ui.separator(); ui.label("Rosto a mao (o que nao esta tocando)");
-            for k in CONTROLES {
-                let livre = if k.starts_with("piscar") { !est.piscar } else { !est.falar };
-                let mut v = est.rosto[k];
-                if ui.add_enabled(livre, egui::Slider::new(&mut v, 0.0..=1.0).text(k)).changed() { est.rosto.insert(k, v); }
-            }
-        });
-    });
-    Ok(())
-}
 
 // ---------------------------------------------------------------- teste sem janela
 struct Foto { nome: String, arq: &'static str, escolha: Vec<(&'static str, &'static str)>, tempo: f32, rosto: Vec<(&'static str, f32)>, cam: (f32, f32, f32), por_parte: bool, cel: u8, corpo: &'static [(&'static str, f32)] } // cel: 0 normal, 1 cel, 2 cel sem contorno, 3 cel 3 tons
