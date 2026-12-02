@@ -1,0 +1,176 @@
+"""Painel lateral (tecla N, aba "Pecas") para trocar partes, cores e separar as pecas."""
+import bpy, bmesh
+from mathutils import Vector
+PELE = (.90, .50, .32)
+ORDEM = ['nariz', 'olho', 'boca', 'orelha', 'mao', 'pe']
+def pecas(base=None): return [o for o in bpy.data.objects if 'slot' in o and (base is None or o['slot'].split('_')[0] == base)]
+def variantes(base):
+    v = []
+    for o in pecas(base):
+        if o['variante'] not in v: v.append(o['variante'])
+    return sorted(v, key=lambda n: (n not in ('padrao', 'liso', 'lisa'), n))
+def montar():
+    """Cola o corpo e as pecas ativas numa malha so ("Personagem"), soldando as bordas.
+    Sem isso o Blender recalcula a luz de cada peca sozinha e a emenda aparece ao dobrar."""
+    corpo = bpy.data.objects['Corpo']; partes = [corpo] + [o for o in pecas() if o.get('ativa')]
+    indice, nor, mats, chaves = {}, [], [], {}
+    bm = bmesh.new(); dl = bm.verts.layers.deform.verify(); uvl = bm.loops.layers.uv.new('UVMap'); vs = []
+    for o in partes:
+        me = o.data; n = [Vector() for _ in me.vertices]; mapa = []
+        for l, c in zip(me.loops, me.corner_normals): n[l.vertex_index] += c.vector
+        for v in me.vertices:
+            k = tuple(v.co)                      # a borda da peca tem exatamente a mesma posicao da borda do corpo
+            if k not in indice:
+                indice[k] = len(vs); bv = bm.verts.new(v.co); vs.append(bv); nor.append(n[v.index].normalized())
+                for g in v.groups: bv[dl][g.group] = g.weight
+            mapa.append(indice[k])
+        if me.shape_keys:
+            for kb in me.shape_keys.key_blocks[1:]:
+                base = me.shape_keys.key_blocks[0].data
+                chaves.setdefault(kb.name, {}).update({mapa[i]: d.co.copy() for i, d in enumerate(kb.data) if (d.co - base[i].co).length > 1e-7})
+        uv = me.uv_layers.active.data
+        for p in me.polygons:
+            m = me.materials[p.material_index]
+            if m not in mats: mats.append(m)
+            f = bm.faces.new([vs[mapa[i]] for i in p.vertices]); f.smooth = True; f.material_index = mats.index(m)
+            for lp, li in zip(f.loops, p.loop_indices): lp[uvl].uv = uv[li].uv
+    novo = bpy.data.meshes.new('Personagem'); bm.to_mesh(novo); bm.free()
+    for m in mats: novo.materials.append(m)
+    novo.normals_split_custom_set_from_vertices(nor)
+    ob = bpy.data.objects.get('Personagem')
+    if ob is None:
+        ob = bpy.data.objects.new('Personagem', novo); bpy.context.scene.collection.objects.link(ob)
+        ob.parent = corpo.parent; ob.matrix_parent_inverse = corpo.matrix_parent_inverse
+        ob.modifiers.new('Armature', 'ARMATURE').object = corpo.parent
+    else:
+        velho = ob.data; ob.data = novo; bpy.data.meshes.remove(velho)
+    # os nomes dos grupos moram na malha: malha nova = recriar, senao ela solta dos ossos
+    for g in corpo.vertex_groups:
+        if g.name not in ob.vertex_groups: ob.vertex_groups.new(name=g.name)
+    # shape keys das pecas (piscar, boca) passam para a malha colada
+    if chaves:
+        ob.shape_key_add(name='Basis', from_mix=False)
+        for nome, ds in chaves.items():
+            kb = ob.shape_key_add(name=nome, from_mix=False)
+            for i, co in ds.items(): kb.data[i].co = co
+    for o in [ob] + pecas(): ligar(o)
+    mostrar()
+def ligar(o):
+    """Cada shape key segue o controle de mesmo nome no objeto "Rosto" (driver simples, sem Python)."""
+    sk, r = o.data.shape_keys, bpy.data.objects.get('Rosto')
+    if not sk or not r or (sk.animation_data and sk.animation_data.drivers): return
+    for kb in sk.key_blocks[1:]:
+        if kb.name not in r: continue
+        d = kb.driver_add('value').driver; d.type = 'AVERAGE'; v = d.variables.new(); v.type = 'SINGLE_PROP'
+        v.targets[0].id = r; v.targets[0].data_path = f'["{kb.name}"]'
+MODOS = {'tudo': ('corpo', 'piscar', 'boca'), 'corpo': ('corpo',), 'piscar': ('piscar',), 'boca': ('boca',), 'rosto': ('piscar', 'boca'), 'parado': ()}
+def curvas(acao):
+    return [f for cam in acao.layers for st in cam.strips for cb in st.channelbags for f in cb.fcurves]
+def ligar_acao(o, nome):
+    ad = o.animation_data_create()
+    if ad.action is None or ad.action.name != nome: ad.action = bpy.data.actions[nome]
+    if ad.action_slot is None and len(ad.action_suitable_slots): ad.action_slot = ad.action_suitable_slots[0]
+def ativos(): return MODOS.get(bpy.context.scene.get('anim', 'tudo'), ())
+def animar(modo):
+    """Escolhe o que se mexe. O que fica de fora volta para a posicao parada."""
+    antes = ativos(); sc = bpy.context.scene; sc['anim'] = modo; agora = ativos()
+    esq, r = bpy.data.objects['Esqueleto'], bpy.data.objects['Rosto']
+    bpy.data.actions['teste_juntas'].use_fake_user = True
+    if 'corpo' in agora: ligar_acao(esq, 'teste_juntas')
+    elif esq.animation_data and esq.animation_data.action:
+        esq.animation_data.action = None
+        for pb in esq.pose.bones: pb.matrix_basis.identity()
+    ligar_acao(r, 'teste_rosto')
+    for f in curvas(r.animation_data.action):
+        grupo = 'piscar' if 'piscar' in f.data_path else 'boca'
+        f.mute = grupo not in agora
+    for k in CONTROLES:
+        g = k.split('_')[0]
+        if g in antes and g not in agora: r[k] = 0.0
+    r.animation_data.action.update_tag(); r.update_tag(); sc.frame_set(sc.frame_current)
+def animar_rosto(sim):      # usado pelos scripts de foto e teste
+    c = 'corpo' in ativos(); animar(('tudo' if c else 'rosto') if sim else ('corpo' if c else 'parado'))
+def por(**v):
+    r = bpy.data.objects['Rosto']
+    for k in CONTROLES: r[k] = float(v.get(k, 0))
+    r.update_tag(); bpy.context.view_layer.update()
+CONTROLES = ['piscar_E', 'piscar_D', 'boca_A', 'boca_E', 'boca_I', 'boca_O', 'boca_U', 'boca_fechada']
+def mostrar():
+    sep = bool(bpy.context.scene.get('separado'))
+    for o in pecas(): o.hide_viewport = o.hide_render = not (sep and o.get('ativa'))
+    for n, ver in (('Corpo', sep), ('Personagem', not sep)):
+        o = bpy.data.objects[n]; o.hide_viewport = o.hide_render = not ver
+def trocar(base, variante):
+    for o in pecas(base): o['ativa'] = o['variante'] == variante
+    montar()
+def colorir(por_parte):
+    for m in bpy.data.materials:
+        if 'cor_parte' in m:
+            c = (*(m['cor_parte'] if por_parte else PELE), 1); m.diffuse_color = c
+            for n in (m.node_tree.nodes if m.node_tree else []):
+                if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = c
+DIR = {'nariz': (0, -.16, 0), 'olho': (.05, -.12, .05), 'boca': (0, -.16, -.05), 'orelha': (.12, 0, 0), 'mao': (.10, 0, -.08), 'pe': (.05, 0, -.14)}
+def separar(sim):
+    bpy.context.scene['separado'] = sim; mostrar()
+    for o in pecas():
+        b, _, lado = o['slot'].partition('_'); d = Vector(DIR[b]); d.x *= -1 if lado == 'D' else 1
+        o.location = d if sim else (0, 0, 0)
+class FRAND_OT_trocar(bpy.types.Operator):
+    bl_idname = 'frand.trocar'; bl_label = 'Trocar peca'; bl_options = {'REGISTER', 'UNDO'}
+    base: bpy.props.StringProperty(); variante: bpy.props.StringProperty()
+    def execute(self, c): trocar(self.base, self.variante); return {'FINISHED'}
+class FRAND_OT_cor(bpy.types.Operator):
+    bl_idname = 'frand.cor'; bl_label = 'Cores'; bl_options = {'REGISTER', 'UNDO'}
+    partes: bpy.props.BoolProperty()
+    def execute(self, c): colorir(self.partes); return {'FINISHED'}
+class FRAND_OT_separar(bpy.types.Operator):
+    bl_idname = 'frand.separar'; bl_label = 'Separar'; bl_options = {'REGISTER', 'UNDO'}
+    sim: bpy.props.BoolProperty()
+    def execute(self, c): separar(self.sim); return {'FINISHED'}
+class FRAND_OT_animar(bpy.types.Operator):
+    bl_idname = 'frand.animar'; bl_label = 'Tocar animacao'; bl_options = {'REGISTER', 'UNDO'}
+    modo: bpy.props.StringProperty()
+    def execute(self, c):
+        tocando = bool(c.screen and c.screen.is_animation_playing)
+        if self.modo == 'parado':
+            if tocando: bpy.ops.screen.animation_cancel(restore_frame=False)
+            c.scene.frame_set(1); animar('parado')
+        else:
+            animar(self.modo)
+            if c.screen and not tocando: bpy.ops.screen.animation_play()
+        return {'FINISHED'}
+class FRAND_PT_pecas(bpy.types.Panel):
+    bl_label = 'Pecas'; bl_space_type = 'VIEW_3D'; bl_region_type = 'UI'; bl_category = 'Pecas'
+    def draw(self, c):
+        l = self.layout
+        r = l.row(align=True)
+        o = r.operator('frand.cor', text='Cor por parte'); o.partes = True
+        o = r.operator('frand.cor', text='Pele'); o.partes = False
+        r = l.row(align=True)
+        o = r.operator('frand.separar', text='Separar'); o.sim = True
+        o = r.operator('frand.separar', text='Encaixar'); o.sim = False
+        bx = l.box(); bx.label(text='Tocar animacao'); atual = c.scene.get('anim', 'tudo')
+        g = bx.grid_flow(columns=2, align=True, even_columns=True)
+        for m, tx in (('piscar', 'So piscar'), ('boca', 'So falar'), ('rosto', 'Piscar e falar'), ('corpo', 'So corpo'), ('tudo', 'Tudo')):
+            g.operator('frand.animar', text=tx, icon='PLAY', depress=atual == m).modo = m
+        bx.operator('frand.animar', text='Parar', icon='PAUSE', depress=atual == 'parado').modo = 'parado'
+        r = bpy.data.objects.get('Rosto')
+        if r:
+            bx = l.box(); bx.label(text='Mexer no rosto (so o que nao esta tocando)')
+            for g_ in ('piscar', 'boca'):
+                col = bx.column(align=True); col.enabled = g_ not in ativos()
+                for k in CONTROLES:
+                    if k.startswith(g_): col.prop(r, f'["{k}"]', text=k.replace('_', ' '), slider=True)
+        for b in ORDEM:
+            bx = l.box(); bx.label(text=b.capitalize())
+            g = bx.grid_flow(columns=2, align=True, even_columns=True)
+            for v in variantes(b):
+                at = any(o['variante'] == v and o.get('ativa') for o in pecas(b))
+                op = g.operator('frand.trocar', text=v.replace('_', ' '), depress=at); op.base = b; op.variante = v
+CLASSES = (FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_PT_pecas)
+def register():
+    for k in CLASSES:
+        try: bpy.utils.unregister_class(getattr(bpy.types, k.__name__))
+        except Exception: pass
+        bpy.utils.register_class(k)
+if __name__ in ('__main__', 'painel_pecas') or __name__.startswith('painel_pecas'): register()

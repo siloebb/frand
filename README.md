@@ -1,0 +1,55 @@
+# frand2: criador de personagem chibi 3D
+
+Um personagem feito de peças que trocam: nariz, olho, boca, orelha, mão e pé.
+As peças são montadas no Blender e testadas no Bevy (motor de jogo em Rust).
+
+Situação: **fase de testes**. O que já funciona, o que falta e o que aprendemos está em
+[docs/aprendizados.md](docs/aprendizados.md).
+
+![Normal e cel shading](bevy_teste/fotos/5_cel_normal_x_cel.png)
+
+## Pastas
+
+| Pasta | O que tem |
+|---|---|
+| `assets/` | Modelos e imagens originais. **Não mexer**: os scripts só leem daqui |
+| `blender/scripts/` | Scripts que montam as peças, o painel de troca, as fotos e a exportação |
+| `blender/partes_teste.blend` | A cena pronta. É gerada por script: mudança feita à mão se perde |
+| `bevy_teste/` | O teste no Bevy, com painel e cel shading |
+| `docs/` | Aprendizados |
+
+## Como rodar
+
+**No Bevy** (precisa do Rust; na primeira vez num computador novo, rode sem `--offline`, para baixar as bibliotecas):
+
+```bash
+cd bevy_teste
+cargo run --offline
+```
+
+Fotos de conferência, sem abrir janela (`SO=cel` tira só as que começam com "cel"):
+
+```bash
+cd bevy_teste
+cargo run --offline -- --teste /tmp/fotos
+```
+
+**No Blender** (feito na versão 5.3.0):
+
+```bash
+B=/Applications/Blender.app/Contents/MacOS/Blender
+
+# abrir com o painel de peças (tecla N, aba "Pecas")
+$B blender/partes_teste.blend --python blender/scripts/painel_pecas.py
+
+# gerar tudo de novo: cena, fotos e arquivos do Bevy
+$B -b --factory-startup assets/chibi/3d/male_base_no_animations.blend -P blender/scripts/montar_partes.py -- "$PWD/blender/partes_teste.blend"
+$B -b --factory-startup blender/partes_teste.blend -P blender/scripts/fotos.py
+$B -b --factory-startup blender/partes_teste.blend -P blender/scripts/exportar_glb.py -- "$PWD/bevy_teste/assets"
+```
+
+## Créditos
+
+- `assets/estudo/anime_head_-_pratice_-_free_download.glb`: LessaB3D, licença
+  [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Só para estudo: nada dele foi copiado para o personagem.
+- `assets/chibi/3d/processo-feito-personagem-chibi-modular.md` é de um projeto antigo. Serve de referência; o que vale agora está em `docs/`.

@@ -1,0 +1,711 @@
+"""Monta a cena de teste de partes trocaveis. Nao altera o .blend original.
+Blender -b <male_base_no_animations.blend> -P montar_partes.py -- <saida.blend>
+"""
+import bpy, bmesh, sys, os, math, json
+import numpy as np
+from math import pi, sin, cos, atan2, copysign
+from collections import defaultdict
+from mathutils import Vector, Matrix, Quaternion
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+from mathutils.geometry import barycentric_transform
+
+SAIDA = sys.argv[sys.argv.index('--') + 1]
+AQUI = os.path.dirname(os.path.abspath(__file__))
+arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+orig = next(o for o in bpy.data.objects if o.type == 'MESH')
+arm.name = 'Esqueleto'
+arm.data.pose_position = 'POSE'
+GRUPOS = [g.name for g in orig.vertex_groups]
+G = {n.split(':')[-1]: i for i, n in enumerate(GRUPOS)}
+def cabeca(osso): return arm.matrix_world @ arm.data.bones['mixamorig:' + osso].head_local
+
+CORES = {
+ 'cabeca': (1,.72,.12), 'pescoco': (.30,.13,.05), 'torso': (.05,.22,.90), 'quadril': (.30,.06,.70),
+ 'braco': (.0,.65,.60), 'antebraco': (.45,.90,.10), 'coxa': (.95,.15,.50), 'canela': (.95,.38,.18),
+ 'nariz': (.85,.01,.01), 'olho': (.02,.50,1), 'boca': (.70,.01,.35), 'orelha': (1,.25,.0),
+ 'mao': (.02,.45,.06), 'pe': (.16,.02,.32)}
+EXTRAS = {'branco': (.95,.95,.95), 'iris': (.15,.45,.30), 'pupila': (.03,.03,.04), 'boca_dentro': (.35,.04,.06), 'cilio': (.03,.03,.04), 'lingua': (.80,.28,.30), 'dente': (.95,.95,.95)}
+MATS = {}
+def novo_mat(nome, cor):
+    m = bpy.data.materials.new(nome); m.diffuse_color = (*cor, 1); m.use_nodes = True
+    b = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+    if b: b.inputs['Base Color'].default_value = (*cor, 1); b.inputs['Roughness'].default_value = .7
+    return m
+for k, c in CORES.items():
+    MATS[k] = novo_mat('parte_' + k, c); MATS[k]['cor_parte'] = c
+for k, c in EXTRAS.items(): MATS[k] = novo_mat(k, c)
+
+# ---------- 1. medidas (maos e pes: bordas nas arestas que a malha ja tem; rosto e orelhas: corte em elipse, 1b) ----------
+bm = bmesh.new(); bm.from_mesh(orig.data)
+# superficie original, antes dos cortes: e dela que vem o sombreamento (normais)
+bm0 = bmesh.new(); bm0.from_mesh(orig.data); bmesh.ops.triangulate(bm0, faces=bm0.faces)
+bm0.faces.ensure_lookup_table(); BVH0 = BVHTree.FromBMesh(bm0)
+N0 = {tuple(v.co): orig.data.vertices[v.index].normal.copy() for v in bm0.verts}
+def normal_original(co):
+    h, _, fi, _ = BVH0.find_nearest(co); vs = bm0.faces[fi].verts
+    w = barycentric_transform(h, *[v.co for v in vs], Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))
+    return sum((N0[tuple(v.co)] * x for v, x in zip(vs, w)), Vector()).normalized()
+dl = bm.verts.layers.deform.verify()
+ARM = {s: {i for n, i in G.items() if n.startswith(s) and any(k in n for k in ('Arm', 'Hand'))} for s in ('Left', 'Right')}
+def peso_braco(f, s): return sum(v[dl].get(i, 0) for v in f.verts for i in ARM[s]) / len(f.verts)
+LADOS = {'Left': 1, 'Right': -1}
+PL = {}   # planos dos bracos: (ponto, normal)
+for s in LADOS:
+    o, c, m = cabeca(s + 'Arm'), cabeca(s + 'ForeArm'), cabeca(s + 'Hand')
+    PL[s] = {'ombro': (o.lerp(c, .18), (c - o).normalized()), 'cotovelo': (c, (m - o).normalized()),
+             'pulso': (m, (m - c).normalized())}
+Z = {'tornozelo': .075, 'joelho': .22, 'coxa': .325, 'cintura': .425, 'base_pescoco': .632, 'topo_pescoco': .66}
+ORELHA = {}
+for s, sx in LADOS.items():
+    n = Vector((.90 * sx, .31, -.33)).normalized(); p = Vector((.134 * sx, .04, .76)) + n * .003
+    ORELHA[s] = (p, n)
+
+# ---------- 1b. encaixes da cabeca: cortes em curva ----------
+# So na cabeca, que nao dobra (um osso so): os pontos novos nao mudam a forma nem a luz.
+ENC = bm.faces.layers.int.new('encaixe'); NOMES = ['']; LISA = {}
+OR = bm.faces.layers.int.new('face_original')
+def cortar_curva(nome, c, rx, ry, ux, uy, filtro, n, regular=False):
+    """Recorta uma elipse (n lados) vista pela direcao perpendicular a ux, uy.
+    regular: a borda fica so com os n pontos da elipse (os cruzamentos deslizam para o ponto mais proximo)."""
+    velhos = set(bm.verts)
+    quina = [c + ux * (cos(2 * pi * i / n) * rx) + uy * (sin(2 * pi * i / n) * ry) for i in range(n)]
+    S_ = {f for f in bm.faces if filtro(f.calc_center_median())}
+    for f in bm.faces: f[OR] = 0
+    for i, f in enumerate(S_): f[OR] = i + 1
+    for a, b in zip(quina, quina[1:] + quina[:1]):
+        fora_ = (ux * (b - a).dot(uy) - uy * (b - a).dot(ux)).normalized()
+        geom = list({x for f in S_ for x in (*f.verts, *f.edges, f)})
+        res = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=a, plane_no=fora_, dist=1e-5)
+        S_ = {f for f in ({f for f in S_ if f.is_valid} | {g for g in res['geom'] if isinstance(g, bmesh.types.BMFace)}) if (f.calc_center_median() - a).dot(fora_) < 0}
+    NOMES.append(nome)
+    K = len(NOMES) - 1
+    for f in S_: f[ENC] = K
+    dentro = lambda f: f[ENC] == K
+    na_borda = lambda e: len(e.link_faces) == 2 and dentro(e.link_faces[0]) != dentro(e.link_faces[1])
+    # cada plano de corte passa do ponto e deixa um risco; juntos eles giram em volta da elipse: apagar
+    sobra = [e for e in bm.edges if len(e.link_faces) == 2 and e.link_faces[0][OR] and e.link_faces[0][OR] == e.link_faces[1][OR] and not na_borda(e)]
+    bmesh.ops.dissolve_edges(bm, edges=sobra, use_verts=False, use_face_split=False)
+    bv = {v for e in bm.edges if na_borda(e) for v in e.verts}
+    bmesh.ops.dissolve_verts(bm, verts=[v for v in bm.verts if v not in velhos and v not in bv and len(v.link_edges) == 2])
+    if regular:
+        bv = {v for e in bm.edges if na_borda(e) for v in e.verts}
+        plano = lambda q: Vector(((q - c).dot(ux), (q - c).dot(uy)))
+        canto = [min(bv, key=lambda v: (plano(v.co) - plano(q)).length) for q in quina]
+        assert len(set(canto)) == n, nome
+        assert max((plano(v.co) - plano(q)).length for v, q in zip(canto, quina)) < 1e-3, nome
+        bmesh.ops.weld_verts(bm, targetmap={v: min(canto, key=lambda k_: (k_.co - v.co).length) for v in bv if v not in canto})
+    for lado in (True, False):      # faces de muitos lados viram quadrados e triangulos
+        muitos = [f for f in bm.faces if len(f.verts) > 4 and dentro(f) == lado and (f[OR] or any(v in bv for v in f.verts))]
+        tri = bmesh.ops.triangulate(bm, faces=muitos, quad_method='BEAUTY', ngon_method='BEAUTY')['faces']
+        bmesh.ops.join_triangles(bm, faces=[f for f in tri if f.is_valid], angle_face_threshold=.6, angle_shape_threshold=1.0)
+    S_ = [f for f in bm.faces if dentro(f)]
+    print('BORDA', nome, sum(na_borda(e) for e in bm.edges), 'abertas na malha', sum(e.is_boundary for e in bm.edges), 'nao manifold', sum(len(e.link_faces) > 2 for e in bm.edges))
+    iH = G['Head']; print('ENCAIXE', nome, 'faces', len(S_), 'peso minimo na cabeca', round(min(v[dl].get(iH, 0) for f in S_ for v in f.verts), 3))
+eX, eZ = Vector((1, 0, 0)), Vector((0, 0, 1))
+def frente(cx, cz, raio_): return lambda q: q.y < -.06 and abs(q.x - cx) < raio_ and abs(q.z - cz) < raio_
+cortar_curva('nariz', Vector((.0005, 0, .757)), .033, .033, eX, eZ, frente(0, .757, .07), 16)
+cortar_curva('boca', Vector((.0005, 0, .697)), .062, .0235, eX, eZ, frente(0, .697, .10), 32, regular=True)
+for L, sx in (('E', 1), ('D', -1)):
+    cortar_curva('olho_' + L, Vector((.0745 * sx + .0005, 0, .820)), .042, .053, eX, eZ, frente(.0745 * sx, .82, .09), 32, regular=True)
+for s_, L in (('Left', 'E'), ('Right', 'D')):
+    sx = LADOS[s_]; p, n = ORELHA[s_]
+    na_orelha = lambda c, f=0: -.012 - f < c.y < .092 + f and .690 - f < c.z < .815 + f
+    hv = [v.co for v in bm.verts if v.co.x * sx > .03 and -.075 < v.co.y < .15 and .665 < v.co.z < .875 and not na_orelha(v.co)]
+    base_ = lambda y, z: [1, y, z, y*y, y*z, z*z, y**3, y*y*z, y*z*z, z**3]
+    for _ in range(6):      # joga fora os pontos que nao sao da lateral lisa da cabeca
+        CF = np.linalg.lstsq(np.array([base_(v.y, v.z - .75) for v in hv]), np.array([v.x * sx for v in hv]), rcond=None)[0]
+        er = [abs(float(np.dot(CF, base_(v.y, v.z - .75))) - v.x * sx) for v in hv]
+        if max(er) < .003 or len(hv) < 40: break
+        lim_ = max(.003, sorted(er)[int(len(er) * .92)]); hv = [v for v, x in zip(hv, er) if x <= lim_]
+    LISA[L] = lambda y, z, CF=CF: float(np.dot(CF, base_(y, z - .75)))      # cabeca sem orelha: |x| = f(y, z)
+    up = (eZ - n * eZ.dot(n)).normalized(); fr = n.cross(up).normalized()
+    sai = [v.co for v in bm.verts if na_orelha(v.co) and v.co.x * sx > .07 and v.co.z > .70 and (v.co - p).dot(n) > .001]   # so a aba da orelha
+    us = [(q - p).dot(fr) for q in sai]; vs_ = [(q - p).dot(up) for q in sai]
+    c2 = p + fr * ((min(us) + max(us)) / 2) + up * ((min(vs_) + max(vs_)) / 2); ru, rv = (max(us) - min(us)) / 2, (max(vs_) - min(vs_)) / 2
+    fwd = Vector((0, -1, 0)); fwd = (fwd - n * fwd.dot(n)).normalized()
+    c2 = c2 + fwd * .012; ru, rv, k = .040, .055, 1          # alargado para a frente: pega a base inteira da orelha
+    print('ORELHA', L, 'pontos', len(sai), 'raios', round(ru * k, 4), round(rv * k, 4), 'centro', [round(x, 3) for x in c2], 'erro da cabeca lisa', round(max(er), 4))
+    cortar_curva('orelha_' + L, c2, ru * k, rv * k, fr, up, lambda q: q.x * sx > .04 and (q - p).length < .13, 24, regular=True)
+# ---------- 2. classificar cada face ----------
+def classe(f):
+    if f[ENC]: return NOMES[f[ENC]]
+    c = f.calc_center_median(); s = 'Left' if c.x > 0 else 'Right'; L = 'E' if s == 'Left' else 'D'
+    if peso_braco(f, s) > .25 and c.z < .63:
+        d = {k: (c - p).dot(n) for k, (p, n) in PL[s].items()}
+        if d['pulso'] > 0: return 'mao_' + L
+        if d['cotovelo'] > 0: return 'antebraco_' + L
+        p0, n0 = PL[s]['ombro']; eixo = (c - p0) - n0 * (c - p0).dot(n0)
+        if d['ombro'] > 0 and eixo.length < .046: return 'braco_' + L
+    if c.z > Z['topo_pescoco'] or (c.z > .645 and c.y < -.042):
+        ax = abs(c.x)
+        return 'cabeca'
+    if c.z > Z['base_pescoco'] and abs(c.x) < .05: return 'pescoco'
+    if c.z < Z['tornozelo']: return 'pe_' + L
+    if c.z < Z['joelho']: return 'canela_' + L
+    if c.z < Z['coxa']: return 'coxa_' + L
+    return 'quadril' if c.z < Z['cintura'] else 'torso'
+bm.faces.ensure_lookup_table()
+cl = {f: classe(f) for f in bm.faces}
+# borda = menor contorno de arestas entre a ponta da parte (dentro) e o corpo (fora)
+def menor_contorno(reg, dentro, fora):
+    R_ = set(reg); cap = defaultdict(dict)
+    for f in reg:
+        for e in f.edges:
+            for g in e.link_faces:
+                if g is not f:
+                    h = g if g in R_ else 'T'
+                    cap[f][h] = cap[f].get(h, 0) + e.calc_length()
+                    if h != 'T': cap[h].setdefault(f, 0)
+    for f in reg:
+        if dentro(f): cap['S'][f] = 1e9; cap[f].pop('T', None)
+        elif fora(f) or 'T' in cap[f]: cap[f]['T'] = 1e9
+    while True:
+        pai = {'S': None}; fila = ['S']
+        for u in fila:
+            for v, x in cap[u].items():
+                if x > 1e-9 and v not in pai: pai[v] = u; fila.append(v)
+        if 'T' not in pai: return [f for f in pai if f != 'S']
+        v, fl = 'T', 1e9
+        while pai[v] is not None: fl = min(fl, cap[pai[v]][v]); v = pai[v]
+        v = 'T'
+        while pai[v] is not None:
+            u = pai[v]; cap[u][v] -= fl; cap[v][u] = cap[v].get(u, 0) + fl; v = u
+CM = {f: f.calc_center_median() for f in bm.faces}
+for s_, L in (('Left', 'E'), ('Right', 'D')):
+    sx = LADOS[s_]
+    p, n = PL[s_]['pulso']; d = lambda f: (CM[f] - p).dot(n)
+    reg = [f for f in bm.faces if cl[f] in ('mao_' + L, 'antebraco_' + L)]
+    m = set(menor_contorno(reg, lambda f: d(f) > .014, lambda f: d(f) < -.022))
+    for f in reg: cl[f] = ('mao_' if f in m else 'antebraco_') + L
+    reg = [f for f in bm.faces if cl[f] in ('pe_' + L, 'canela_' + L)]
+    m = set(menor_contorno(reg, lambda f: CM[f].z < .050, lambda f: CM[f].z > .105))
+    for f in reg: cl[f] = ('pe_' if f in m else 'canela_') + L
+    # as demais divisoes (so cor, por enquanto) seguem a mesma regra
+    for A, B, k in (('antebraco_', 'braco_', 'cotovelo'), ('braco_', 'torso', 'ombro')):
+        A, B = A + L, B + (L if B.endswith('_') else ''); p, n = PL[s_][k]; d = lambda f: (CM[f] - p).dot(n)
+        reg = [f for f in bm.faces if cl[f] == A or (cl[f] == B and (B != 'torso' or ((CM[f] - p).length < .085 and CM[f].x * sx > .03)))]
+        m = set(menor_contorno(reg, lambda f: cl[f] == A and d(f) > .022, lambda f: cl[f] == B and (d(f) < -.022 or peso_braco(f, s_) < .25)))
+        for f in reg: cl[f] = A if f in m else B
+    for A, B, z in (('canela_' + L, 'coxa_' + L, Z['joelho']), ('coxa_' + L, 'quadril', Z['coxa'])):
+        reg = [f for f in bm.faces if cl[f] == A or (cl[f] == B and CM[f].x * sx > 0)]
+        m = set(menor_contorno(reg, lambda f: CM[f].z < z - .022, lambda f: CM[f].z > z + .022))
+        for f in reg: cl[f] = A if f in m else B
+for A, B, z in (('torso', 'quadril', Z['cintura']), ('pescoco', 'torso', Z['base_pescoco'])):
+    reg = [f for f in bm.faces if cl[f] in (A, B) or (A == 'pescoco' and cl[f] == 'cabeca')]
+    m = set(menor_contorno(reg, lambda f: cl[f] == 'cabeca' or CM[f].z > z + (.022 if A == 'torso' else .012), lambda f: CM[f].z < z - .022))
+    for f in reg:
+        if cl[f] != 'cabeca': cl[f] = A if f in m else B
+reg = [f for f in bm.faces if cl[f] in ('cabeca', 'pescoco')]
+m = set(menor_contorno(reg, lambda f: cl[f] == 'cabeca' and (CM[f].z > .69 or CM[f].y < -.06), lambda f: cl[f] == 'pescoco' and CM[f].z < .65))
+for f in reg: cl[f] = 'cabeca' if f in m else 'pescoco'
+bm.normal_update()
+SLOTS = ['nariz', 'olho_E', 'olho_D', 'boca', 'orelha_E', 'orelha_D', 'mao_E', 'mao_D', 'pe_E', 'pe_D']
+BVH = BVHTree.FromBMesh(bm)
+verts = list(bm.verts); bm.verts.index_update()
+NORMAL = {v.index: normal_original(v.co) for v in verts}
+PESO = {v.index: dict(v[dl].items()) for v in verts}
+POS = {v.index: v.co.copy() for v in verts}
+kd = KDTree(len(verts)); [kd.insert(v.co, v.index) for v in verts]; kd.balance()
+uvl = bm.loops.layers.uv.active
+FACES = defaultdict(list)
+for f in bm.faces: FACES[cl[f]].append(([v.index for v in f.verts], [l[uvl].uv.copy() for l in f.loops]))
+print('CLASSES', {k: len(v) for k, v in sorted(FACES.items())})
+
+# ---------- 3. criar objetos ----------
+def colecao(nome, pai=None):
+    c = bpy.data.collections.new(nome); (pai or bpy.context.scene.collection).children.link(c); return c
+C_CORPO = colecao('Corpo'); C_PECAS = colecao('Pecas'); C_SLOT = {}
+CENTRO_CORPO = Vector((0, 0, .5))
+def objeto(nome, pts, faces, mats, pesos, normais_fixas, col, uvs=None):
+    """faces: [(indices, nome_material)]; normais_fixas: {indice: normal}"""
+    me = bpy.data.meshes.new(nome); me.from_pydata(pts, [], [f for f, _ in faces]); me.update()
+    usados = []
+    for i, (_, m) in enumerate(faces):
+        if m not in usados: usados.append(m); me.materials.append(MATS[m])
+        me.polygons[i].material_index = usados.index(m)
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    if uvs:
+        lay = me.uv_layers.new(name='UVMap'); k = 0
+        for fuv in uvs:
+            for uv in fuv: lay.data[k].uv = uv; k += 1
+    ob = bpy.data.objects.new(nome, me); col.objects.link(ob)
+    for g in GRUPOS: ob.vertex_groups.new(name=g)
+    for i, w in enumerate(pesos):
+        for g, x in w.items(): ob.vertex_groups[g].add([i], x, 'REPLACE')
+    ns = [v.normal.copy() for v in me.vertices]
+    for i, n in normais_fixas.items(): ns[i] = n
+    me.normals_split_custom_set_from_vertices(ns)
+    ob.parent = arm; ob.matrix_parent_inverse = arm.matrix_world.inverted()
+    ob.modifiers.new('Armature', 'ARMATURE').object = arm
+    return ob
+def extrair(nome, classes, col):
+    mapa, pts, faces, uvs = {}, [], [], []
+    for k in classes:
+        for vs, uv in FACES[k]:
+            for v in vs:
+                if v not in mapa: mapa[v] = len(pts); pts.append(POS[v])
+            faces.append(([mapa[v] for v in vs], k.split('_')[0])); uvs.append(uv)
+    inv = {i: v for v, i in mapa.items()}
+    return objeto(nome, pts, faces, None, [PESO[inv[i]] for i in range(len(pts))], {i: NORMAL[inv[i]] for i in range(len(pts))}, col, uvs), mapa
+
+corpo, mapa_corpo = extrair('Corpo', [k for k in FACES if k not in SLOTS], C_CORPO)
+def anel(slot):
+    """Vertices da borda do encaixe, em ordem, no sentido das faces da peca."""
+    cont = defaultdict(int)
+    for vs, _ in FACES[slot]:
+        for a, b in zip(vs, vs[1:] + vs[:1]): cont[(a, b)] += 1
+    # so conta borda que encosta em outra parte (a malha do Tripo tem furinhos nos polegares)
+    fora = {(a, b) for k, fs in FACES.items() if k != slot for vs, _ in fs for a, b in zip(vs, vs[1:] + vs[:1])}
+    prox = {a: b for (a, b) in cont if (b, a) not in cont and (b, a) in fora}
+    ini = next(iter(prox)); r = [ini]
+    while prox[r[-1]] != ini:
+        r.append(prox[r[-1]]); assert len(r) < 500, slot
+    assert len(r) == len(prox), f'{slot}: borda com mais de um anel ({len(r)}/{len(prox)})'
+    return r
+ANEL = {s: anel(s) for s in SLOTS}
+print('ANEIS', {s: (len(r), round(min(POS[v].z for v in r), 3), round(max(POS[v].z for v in r), 3)) for s, r in ANEL.items()})
+
+def registrar(ob, slot, variante, padrao):
+    ob['slot'] = slot; ob['variante'] = variante; ob['ativa'] = padrao
+    ob.hide_viewport = ob.hide_render = not padrao
+def col_slot(slot):
+    b = slot.split('_')[0]
+    if b not in C_SLOT: C_SLOT[b] = colecao('Pecas ' + b, C_PECAS)
+    return C_SLOT[b]
+def sup(c, rx, ry, n, M, ux, uy):
+    """M pontos de uma superelipse (n=2 elipse, n alto = retangulo)."""
+    e = 2 / n
+    return [c + ux * (copysign(abs(cos(t)) ** e, cos(t)) * rx) + uy * (copysign(abs(sin(t)) ** e, sin(t)) * ry) for t in (2 * pi * i / M for i in range(M))]
+
+def loft(slot, variante, aneis, ux, uy, osso, extra=None, centro=None, grade=None, tiras=None, chaves=None):
+    """chaves: {nome: (aneis, extra, tiras)} com os mesmos pontos em outra posicao (viram shape keys)."""
+    """aneis: [(pontos, material)] do encaixe para a ponta. O anel 0 e a borda REAL do corpo."""
+    b = ANEL[slot]; base = slot.split('_')[0]
+    c = centro or sum((POS[v] for v in b), Vector()) / len(b)
+    ang = lambda p, o: atan2((p - o).dot(uy), (p - o).dot(ux)) % (2 * pi)
+    def area(vs): return sum((POS[x] - c).dot(ux) * (POS[y] - c).dot(uy) - (POS[y] - c).dot(ux) * (POS[x] - c).dot(uy) for x, y in zip(vs, vs[1:] + vs[:1]))
+    seq = b if area(b) > 0 else b[::-1]
+    zero = lambda a: abs((a + pi) % (2 * pi) - pi)
+    i0 = min(range(len(seq)), key=lambda i: zero(ang(POS[seq[i]], c)) if grade else ang(POS[seq[i]], c)); seq = seq[i0:] + seq[:i0]
+    pts = [POS[v].copy() for v in seq]; pesos = [PESO[v] for v in seq]; fixas = {i: NORMAL[v] for i, v in enumerate(seq)}
+    ant = [(ang(POS[v], c), i) for i, v in enumerate(seq)]
+    if grade: ant = [(a - 2 * pi if a > pi and i == 0 else a, i) for a, i in ant]
+    if any(y[0] <= x[0] for x, y in zip(ant, ant[1:])):   # contorno irregular: usa o comprimento andado
+        cs = [0]
+        for x, y in zip(seq, seq[1:] + seq[:1]): cs.append(cs[-1] + (POS[y] - POS[x]).length)
+        ant = [(ant[0][0] + 2 * pi * cs[i] / cs[-1], i) for i in range(len(seq))]
+    uvv = [(a / (2 * pi), 0) for a, _ in ant]
+    faces = []
+    nan = len(aneis)
+    for k, (ps, mat, *nfix) in enumerate(aneis):
+        o = sum(ps, Vector()) / len(ps); novo = []
+        for j, p in enumerate(ps):
+            i = len(pts); pts.append(p)
+            if nfix: fixas[i] = nfix[0][j]
+            w = {G[osso]: 1.0} if osso else PESO[kd.find(p)[1]]
+            pesos.append(w); a = 2 * pi * j / len(ps); novo.append((a, i)); uvv.append((a / (2 * pi), (k + 1) / (nan + 1)))
+        mat = mat or base
+        # ziper entre dois aneis com numero diferente de pontos
+        if len(ant) == len(novo) and (k > 0 or grade):
+            n = len(ant)
+            for j in range(n):
+                faces.append(([ant[j][1], ant[(j + 1) % n][1], novo[(j + 1) % n][1], novo[j][1]], mat))
+        else:
+            if centro is not None and osso is None:
+                real = sorted((ang(pts[i], c), i) for _, i in novo); ids = [i for _, i in real]; q = ids.index(novo[0][1])
+                if ids[q:] + ids[:q] == [i for _, i in novo]: novo_z = real
+                else: novo_z = novo; print('AVISO angulo', slot, variante)
+            else: novo_z = novo
+            A = ant + [(ant[0][0] + 2 * pi, ant[0][1])]; B = novo_z
+            s0 = min(range(len(B)), key=lambda j: abs((B[j][0] - A[0][0] + pi) % (2 * pi) - pi))
+            B = [(B[(s0 + j) % len(B)][0] + (2 * pi if s0 + j >= len(B) else 0), B[(s0 + j) % len(B)][1]) for j in range(len(B) + 1)]
+            if B[0][0] - A[0][0] > pi: B = [(a - 2 * pi, i) for a, i in B]
+            ia = ib = 0
+            while ia < len(A) - 1 or ib < len(B) - 1:
+                if ib == len(B) - 1 or (ia < len(A) - 1 and A[ia + 1][0] <= B[ib + 1][0]):
+                    faces.append(([A[ia][1], A[ia + 1][1], B[ib][1]], mat)); ia += 1
+                else:
+                    faces.append(([A[ia][1], B[ib + 1][1], B[ib][1]], mat)); ib += 1
+        ant = novo
+    # tampa
+    if grade:      # grade de quadrados: sem ponto unico no meio
+        m_ = len(ant) // 4; assert len(ant) == 4 * m_; ids = [i for _, i in ant]; d_ = m_ // 2; ids = ids[-d_:] + ids[:-d_]
+        Q = {}
+        for q in range(m_): Q[q, 0] = ids[q]; Q[m_, q] = ids[m_ + q]; Q[m_ - q, m_] = ids[2 * m_ + q]; Q[0, m_ - q] = ids[3 * m_ + q]
+        meio = [(x, y) for x in range(1, m_) for y in range(1, m_)]; borda_q = dict(Q)
+        def grade_pts(pos):
+            val = {k_: pos[i].copy() for k_, i in borda_q.items()}
+            o = sum(val.values(), Vector()) / len(val)
+            for k_ in meio: val[k_] = o.copy()
+            for _ in range(300):
+                for x, y in meio: val[x, y] = (val[x-1, y] + val[x+1, y] + val[x, y-1] + val[x, y+1]) / 4
+            return [grade(val[k_]) for k_ in meio]
+        for k_, (q, nq) in zip(meio, grade_pts(pts)):
+            i = len(pts); Q[k_] = i; pts.append(q); pesos.append({G[osso]: 1.0} if osso else PESO[kd.find(q)[1]]); uvv.append((k_[0] / m_, k_[1] / m_))
+            if nq is not None: fixas[i] = nq
+        for x in range(m_):
+            for y in range(m_): faces.append(([Q[x, y], Q[x+1, y], Q[x+1, y+1], Q[x, y+1]], aneis[-1][1] or base))
+        ant = []
+    else:
+        o = sum((pts[i] for _, i in ant), Vector()) / len(ant); ci = len(pts); pts.append(o)
+        pesos.append({G[osso]: 1.0} if osso else PESO[kd.find(o)[1]]); uvv.append((.5, 1))
+    mat = aneis[-1][1] or base
+    for (_, i), (_, j) in zip(ant, ant[1:] + ant[:1]): faces.append(([i, j, ci], mat))
+    for rings, mat in (extra or []):     # discos soltos (iris, pupila), em aneis para seguir a curva
+        ini = len(pts); nr, nm = len(rings), len(rings[0])
+        for ps in rings:
+            for p in ps: pts.append(p); pesos.append(PESO[kd.find(p)[1]]); uvv.append((.5, .5))
+        ci = len(pts); o = sum(rings[-1], Vector()) / nm; pts.append(o); pesos.append(PESO[kd.find(o)[1]]); uvv.append((.5, .5))
+        for a in range(nr - 1):
+            for j in range(nm): faces.append(([ini + a * nm + j, ini + a * nm + (j + 1) % nm, ini + (a + 1) * nm + (j + 1) % nm, ini + (a + 1) * nm + j], mat))
+        for j in range(nm): faces.append(([ini + (nr - 1) * nm + j, ini + (nr - 1) * nm + (j + 1) % nm, ci], mat))
+    n_base = len(faces) - sum(len(r_) * len(r_[0]) for r_, _ in (extra or []))
+    for rows, mat in (tiras or []):      # faixas abertas (cilio, dentes)
+        ini = len(pts); nc_ = len(rows[0])
+        for ps in rows:
+            for p in ps: pts.append(p); pesos.append(PESO[kd.find(p)[1]]); uvv.append((.5, .5))
+        for a in range(len(rows) - 1):
+            for j in range(nc_ - 1): faces.append(([ini + a * nc_ + j, ini + a * nc_ + j + 1, ini + (a + 1) * nc_ + j + 1, ini + (a + 1) * nc_ + j], mat))
+    # sentido das faces: a borda da peca deve seguir o mesmo sentido do encaixe
+    pos = {v: i for i, v in enumerate(seq)}
+    dirs = {(x, y) for f, _ in faces for x, y in zip(f, f[1:] + f[:1])}
+    if (pos[b[0]], pos[b[1]]) not in dirs: faces = [(f[::-1], m) for f, m in faces]
+    for k in range(n_base, len(faces)):      # partes soltas sempre viradas para a frente
+        f, m = faces[k]; n_ = sum(((pts[f[q]] - pts[f[0]]).cross(pts[f[q + 1]] - pts[f[0]]) for q in range(1, len(f) - 1)), Vector())
+        if n_.y > 0: faces[k] = (f[::-1], m)
+    uvs = []
+    for f, _ in faces:
+        us = [uvv[i] for i in f]
+        if max(u for u, _ in us) - min(u for u, _ in us) > .5: us = [(u + 1 if u < .5 else u, v) for u, v in us]
+        uvs.append(us)
+    ob = objeto(f'{slot}__{variante}', pts, faces, None, pesos, fixas, col_slot(slot), uvs)
+    for nome, (an2, ex2, ti2) in (chaves or {}).items():
+        alt = [POS[v].copy() for v in seq] + [p for ps, *_ in an2 for p in ps]
+        if grade: alt += [q for q, _ in grade_pts(alt)]
+        else: alt.append(sum(an2[-1][0], Vector()) / len(an2[-1][0]))
+        for rings, _ in (ex2 or []): alt += [p for ps in rings for p in ps] + [sum(rings[-1], Vector()) / len(rings[-1])]
+        for rows, _ in (ti2 or []): alt += [p for ps in rows for p in ps]
+        assert len(alt) == len(pts), (slot, variante, nome, len(alt), len(pts))
+        if not me_chaves(ob): ob.shape_key_add(name='Basis', from_mix=False)
+        kb = ob.shape_key_add(name=nome, from_mix=False); kb.data.foreach_set('co', [x for p in alt for x in p])
+    registrar(ob, slot, variante, False); return ob
+def me_chaves(ob): return ob.data.shape_keys
+
+def deformada(slot, variante, fn):
+    """Variante com a MESMA malha, empurrada; a borda fica parada (poderia ser shape key)."""
+    ob, mapa = extrair(f'{slot}__{variante}', [slot], col_slot(slot))
+    bset = {mapa[v] for v in ANEL[slot]}; me = ob.data
+    for v in me.vertices:
+        if v.index not in bset: v.co = fn(v.co.copy())
+    me.update(); inv = {i: v for v, i in mapa.items()}
+    me.normals_split_custom_set_from_vertices([(0, 0, 0)] * len(me.vertices))
+    ns = [v.normal.copy() for v in me.vertices]
+    for i in bset: ns[i] = NORMAL[inv[i]]
+    me.normals_split_custom_set_from_vertices(ns)
+    registrar(ob, slot, variante, False)
+
+for s in SLOTS:
+    nome = {'nariz': 'liso', 'olho': 'liso', 'boca': 'lisa'}.get(s.split('_')[0], 'padrao')
+    ob, _ = extrair(f'{s}__{nome}', [s], col_slot(s)); registrar(ob, s, nome, True)
+
+X, Y, ZZ = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+FRENTE = Vector((0, -1, 0))
+def rosto(p, prof):
+    """Projeta (x,z) na superficie do rosto e afasta `prof` para a frente."""
+    h = BVH.ray_cast(Vector((p.x, -1, p.z)), Y)[0]
+    return h + FRENTE * prof
+
+def pele(ps): return (ps, None, [normal_original(p) for p in ps])          # anel rente ao rosto, com a luz do rosto
+def raio(poli, c, a):
+    """Distancia de c ate o poligono (x, z) na direcao a."""
+    dx, dz = cos(a), sin(a); melhor = 0
+    for (x1, z1), (x2, z2) in zip(poli, poli[1:] + poli[:1]):
+        x1 -= c[0]; x2 -= c[0]; z1 -= c[1]; z2 -= c[1]; ex, ez = x2 - x1, z2 - z1; det = dx * ez - dz * ex
+        if abs(det) > 1e-12:
+            t = (x1 * ez - z1 * ex) / det; u = (x1 * dz - z1 * dx) / det
+            if t > 0 and -1e-6 <= u <= 1 + 1e-6: melhor = max(melhor, t)
+    return melhor
+def ate_borda(slot, c, ps, ts=(.25, .5, .75)):
+    """Aneis de pele entre a borda do encaixe e o contorno ps, sempre sobre o rosto."""
+    poli = [(POS[v].x, POS[v].z) for v in ANEL[slot]]; saida = []
+    for t in ts:
+        an_ = []
+        for p in ps:
+            a = atan2(p.z - c.z, p.x - c.x); d = raio(poli, (c.x, c.z), a); b_ = Vector((c.x + cos(a) * d, 0, c.z + sin(a) * d))
+            an_.append(rosto(b_.lerp(Vector((p.x, 0, p.z)), t), 0))
+        saida.append(pele(an_))
+    return saida
+
+# --- nariz ---
+cn = Vector((.001, 0, .755)); M = 32
+def an(rx, rz, dz, prof, n=2): return ([rosto(p, prof) for p in sup(cn + ZZ * dz, rx, rz, n, M, X, ZZ)], None)
+def solto(rx, rz, dz, prof, n=2):   # anel plano, fora do rosto
+    y = rosto(cn, 0).y - prof; return ([Vector((p.x, y, p.z)) for p in sup(cn + ZZ * dz, rx, rz, n, M, X, ZZ)], None)
+def nariz(nome, aneis): loft('nariz', nome, ate_borda('nariz', cn, aneis[0][0]) + [pele(aneis[0][0])] + aneis[1:], X, ZZ, None, centro=cn)
+nariz('anime', [an(.020, .017, 0, 0), an(.014, .013, -.001, .004), solto(.008, .009, -.004, .013), solto(.004, .005, -.006, .019), solto(.0015, .002, -.0065, .021)])
+nariz('longo_retangular', [an(.0185, .0185, 0, 0, 5), an(.0150, .0160, 0, .003, 8), solto(.0145, .0155, -.001, .012, 8), solto(.0135, .0145, -.003, .078, 8), solto(.0120, .0130, -.003, .081, 8)])
+# bola: comeca exatamente onde a esfera toca o rosto, com quina viva (duas normais no mesmo lugar)
+R = .036; Cb = Vector((cn.x, rosto(cn, 0).y - .0305, cn.z))
+def na_esfera(t, g): return Cb + Vector((R * cos(g) * cos(t), -R * sin(g), R * cos(g) * sin(t)))
+def toque(t):
+    a, b_ = math.radians(-85), 0.0
+    for _ in range(40):
+        m = (a + b_) / 2; p = na_esfera(t, m)
+        if p.y > rosto(p, 0).y: a = m
+        else: b_ = m
+    return b_
+TT = [2 * pi * i / M for i in range(M)]; GG = [toque(t) for t in TT]
+bola = [([na_esfera(t, g) for t, g in zip(TT, GG)], None)]
+for k in range(12):
+    ps = [na_esfera(t, g + .0004 + (math.radians(80) - g) * k / 11) for t, g in zip(TT, GG)]
+    bola.append((ps, None, [(p - Cb).normalized() for p in ps]))
+nariz('bola', bola)
+
+# --- olhos ---
+def forma(tipo, t, sx):
+    c, s = cos(t), sin(t); cx = c * sx          # cx: + = lado de fora do rosto
+    if tipo == 'redondo': return c * .031, s * .035
+    if tipo == 'anime': return c * .0325 * (1 - .10 * max(0, -s)), (s * .036 if s > 0 else s * .042)
+    if tipo == 'amendoado': return c * .035, (abs(s) ** 1.2) * copysign(.022 if s > 0 else .018, s) + cx * .005
+    if tipo == 'bravo': return c * .033, (s * .032 if s < 0 else s * .014 + cx * .010 * s)
+IRIS = {'redondo': (.021, .023, 0), 'anime': (.023, .031, -.003), 'amendoado': (.017, .019, .002), 'bravo': (.018, .020, -.005)}
+NR = 32      # pontos por anel: os mesmos da borda do encaixe (aneis de quadrados, como no rosto de estudo)
+TN = [2 * pi * i / NR for i in range(NR)]
+def borda_ord(slot, c, rx, rz):
+    return sorted((POS[v] for v in ANEL[slot]), key=lambda p: (atan2((p.z - c.z) / rz, (p.x - c.x) / rx) + .09) % (2 * pi))
+def pele_entre(bd, xz, ts=(.25, .5, .75), prof=lambda t, j: 0):
+    """Aneis de pele entre a borda do encaixe e o contorno xz, ponto a ponto, sobre o rosto."""
+    return [pele([rosto(Vector((b_.x + (x - b_.x) * t, 0, b_.z + (z - b_.z) * t)), prof(t, j)) for j, (b_, (x, z)) in enumerate(zip(bd, xz))]) for t in ts]
+def plana(q): return q, None
+for L, sx in (('E', 1), ('D', -1)):
+    ce = Vector((.0745 * sx + .0005, 0, .820)); slot = 'olho_' + L; bd = borda_ord(slot, ce, .042, .053)
+    for tipo, (rx, rz, dz) in IRIS.items():
+        def pt(x, z, prof): return rosto(ce + X * x + ZZ * z, prof)
+        def alvo(t):      # onde as palpebras se encontram: perto da palpebra de baixo
+            a = abs((t + pi) % (2 * pi) - pi); (xu, zu), (xl, zl) = forma(tipo, a, sx), forma(tipo, -a, sx)
+            zm = forma(tipo, -pi / 2, sx)[1] * .86 + forma(tipo, pi / 2, sx)[1] * .14; xa = (xu + xl) / 2
+            (x0, z0), (x1, z1) = forma(tipo, 0, sx), forma(tipo, pi, sx); u = (xa - x1) / (x0 - x1) * 2 - 1
+            canto_ = (z0 + z1) / 2 + (z0 - z1) / 2 * u      # reta entre os cantos do olho
+            return xa, canto_ + zm * .62 + (zm * .38) * (1 - u * u)      # curva suave, sem ponta em pe nos cantos
+        ABERTO = {1.07: 0, 1.01: .0012, .97: .0006, .93: -.0050}
+        CIMA = {1.07: .0014, 1.01: .0026, .97: .0018, .93: -.0030}; BAIXO = {1.07: 0, 1.01: -.0004, .97: -.0030, .93: -.0050}
+        def xz(esc, fecha):
+            r_ = []
+            for t in TN:
+                x, z = forma(tipo, t, sx)
+                if fecha:
+                    xa, za = alvo(t); s_ = sin(t); r_.append((xa * esc, za + copysign(1, s_) * (esc - 1) * .05 * min(1, abs(s_) * 2)))      # de fora para dentro: a de cima passa na frente
+                else: r_.append((x * esc, z * esc))
+            return r_
+        def anel_o(esc, fecha, mat=None):
+            def prof(s_):      # nos cantos as duas palpebras se juntam aos poucos
+                k_ = min(1, abs(s_) * 1.6); k_ = k_ * k_ * (3 - 2 * k_); m_ = (CIMA[esc] + BAIXO[esc]) / 2
+                return m_ + ((CIMA if s_ > 0 else BAIXO)[esc] - m_) * k_
+            return ([pt(x, z, prof(sin(t)) if fecha else ABERTO[esc]) for t, (x, z) in zip(TN, xz(esc, fecha))], mat)
+        def fundo(esc): return ([pt(x, z, -.0066) for x, z in xz(esc, False)], 'branco')
+        lim = [(x * .925, z * .925) for x, z in (forma(tipo, t, sx) for t in TN)]
+        def disco(rx, rz, prof, ox=0, oz=0):      # a palpebra corta a iris
+            an_ = []
+            for e in (1, .75, .5, .25):
+                ps = []
+                for a in (2 * pi * i / 28 for i in range(28)):
+                    d = min(1 / math.sqrt((cos(a) / rx) ** 2 + (sin(a) / rz) ** 2), raio(lim, (ox, oz), a)) * e
+                    ps.append(pt(ox + cos(a) * d, oz + sin(a) * d, prof))
+                an_.append(ps)
+            return an_
+        def cilio(fecha):      # faixa propria em cima da palpebra; no olho fechado vira a linha
+            K = 22; rows = [[], [], []]
+            for k in range(K + 1):
+                t = pi * (.015 + .97 * k / K); g = sin(t) ** .5; ext = max(0, cos(t) * sx); x, z = forma(tipo, t, sx); xa, za = alvo(t)
+                for r_, (e0, dz_, p0, p1) in enumerate(((.955, -.0016, .0024, .0034), (1.02 + .02 * g, .0002, .0044, .0052), (1.05 + (.06 + .06 * ext) * g, .0020 + .0010 * ext, .0020, .0030))):
+                    rows[r_].append(pt(xa * (1 + .035 * abs(cos(t)) ** 3), za + dz_ * (.35 + .65 * g), p1) if fecha else pt(x * e0, z * e0, p0))
+            return [(rows, 'cilio')]
+        def olho(fecha):
+            xf = [(ce.x + x, ce.z + z) for x, z in xz(1.07, fecha)]
+            ps = pele_entre(bd, xf, prof=lambda t, j: (.0014 * t * max(0, sin(TN[j])) if fecha else 0))
+            return (ps + [pele(anel_o(1.07, fecha)[0]), anel_o(1.01, fecha), anel_o(.97, fecha), anel_o(.93, fecha, 'cilio'), fundo(.80)],
+                    [(disco(rx, rz, -.0050, 0, dz), 'iris'), (disco(rx * .5, rz * .55, -.0043, 0, dz), 'pupila'), (disco(rx * .26, rx * .28, -.0036, -rx * .35, dz + rz * .38), 'branco')], cilio(fecha))
+        an_a, ex_a, ti_a = olho(False)
+        fim_o = lambda q: (pt(q.x - ce.x, q.z - ce.z, -.0066), None)
+        loft(slot, tipo, an_a, X, ZZ, None, centro=ce, extra=ex_a, tiras=ti_a, grade=fim_o, chaves={'piscar_' + L: olho(True)})
+
+# --- boca ---
+cb = Vector((.0005, 0, .6965)); bdb = borda_ord('boca', Vector((.0005, 0, .697)), .062, .0235)
+def fboca(tipo, t):
+    c, s = cos(t), sin(t)
+    return {'neutra': (c * .024, s * .0022), 'sorriso': (c * .040, s * (.0030 if s > 0 else .0150) + c * c * .0035), 'aberta_O': (c * .0135, s * .0145)}[tipo]
+FALA = {'boca_A': (.0270, .0065, .0165), 'boca_E': (.0310, .0050, .0100), 'boca_I': (.0340, .0040, .0052),      # meia largura, sobe, desce
+        'boca_O': (.0145, .0085, .0130), 'boca_U': (.0092, .0060, .0075), 'boca_fechada': (.0230, .0003, .0003)}
+for tipo in ('neutra', 'sorriso', 'aberta_O'):
+    def contorno(chave):
+        if chave is None: return [fboca(tipo, t) for t in TN]
+        w_, up_, dn_ = FALA[chave]; alto = .0025 if tipo == 'sorriso' else 0
+        return [(cos(t) * w_, sin(t) * (up_ if sin(t) > 0 else dn_) + cos(t) ** 2 * alto) for t in TN]
+    def pb(x, z, prof): return rosto(cb + X * x + ZZ * z, prof)
+    def boca(chave):
+        ct = contorno(chave)
+        fora_ = [(x * 1.08, z + sin(t) * .0030) for t, (x, z) in zip(TN, ct)]
+        ps = pele_entre(bdb, [(cb.x + x, cb.z + z) for x, z in fora_])
+        hd = {None: {'neutra': -.002, 'sorriso': .0048, 'aberta_O': .0035}[tipo], 'boca_A': .0050, 'boca_E': .0042, 'boca_I': .0030, 'boca_O': .0030, 'boca_U': .0005, 'boca_fechada': -.003}[chave]
+        wd = max(x for x, _ in ct) * .93; cima_ = sorted((x, z) for tt_, (x, z) in zip(TN, ct) if sin(tt_) > -1e-6)
+        def labio(x): return float(np.interp(x, [q for q, _ in cima_], [q for _, q in cima_]))
+        # do lado de dentro do labio de cima; as tres linhas nunca se cruzam, mesmo escondidas
+        dentes = [[pb(wd * u, labio(wd * u) + .0060 - (.0060 + (hd + .0015) * (1 - u * u) ** .6 - .0015) * k_, -.0062 - .0012 * u * u) for u in (-1 + k / 6 for k in range(13))] for k_ in (0, .5, 1)]
+        lingua = [[pb(cos(a) * .0150 * e, -.0145 + sin(a) * .0070 * e, -.0098 + .0030 * (1 - e * e)) for a in (2 * pi * i / 20 for i in range(20))] for e in (1, .75, .5, .25)]
+        return (ps + [pele([pb(x, z, 0) for x, z in fora_]), ([pb(x, z, .0010) for x, z in ct], None), ([pb(x * .95, z * .95, -.0040) for x, z in ct], 'boca_dentro'), ([pb(x * .90, z * .90, -.0120) for x, z in ct], 'boca_dentro')],
+                [(lingua, 'lingua')], [(dentes, 'dente')])
+    an_a, ex_a, ti_a = boca(None)
+    loft('boca', tipo, an_a, X, ZZ, None, centro=cb, extra=ex_a, tiras=ti_a, grade=plana, chaves={k: boca(k) for k in FALA})
+
+# --- orelhas ---
+for L, sx, s in (('E', 1, 'Left'), ('D', -1, 'Right')):
+    b = ANEL['orelha_' + L]; c = sum((POS[v] for v in b), Vector()) / len(b); n = ORELHA[s][1]
+    up = (ZZ - n * ZZ.dot(n)).normalized(); fr = n.cross(up).normalized()
+    ru = max(abs((POS[v] - c).dot(up)) for v in b); rf = max(abs((POS[v] - c).dot(fr)) for v in b)
+    tras = (Y - n * Y.dot(n)).normalized()
+    # aneis um a um com a borda; os angulos vao ficando iguais para dentro
+    a_ = lambda p: (atan2((p - c).dot(up), (p - c).dot(fr)) + .12) % (2 * pi) - .12
+    sq = sorted((POS[v] for v in b), key=a_); NB = len(sq); assert abs(a_(sq[0])) < .12
+    tt = [(atan2((q - c).dot(up) / ru, (q - c).dot(fr) / rf) + .12) % (2 * pi) - .12 for q in sq]
+    fase = sum(x - 2 * pi * i_ / NB for i_, x in enumerate(tt)) / NB
+    def angs(e): return [x + (fase + 2 * pi * i_ / NB - x) * e for i_, x in enumerate(tt)]
+    # sem orelha: chapa fina que passa pela borda e continua a curva da cabeca em volta
+    el_ = lambda p: math.hypot((p - c).dot(fr) / rf, (p - c).dot(up) / ru)
+    volta = [p for p in POS.values() if 1.02 < el_(p) < 1.7 and p.x * sx > .05 and abs((p - c).dot(n)) < .05]
+    D_ = sq + volta; yz = np.array([[q.y, q.z] for q in D_]); nd = len(D_)
+    phi = lambda r2: np.where(r2 > 1e-16, r2 * np.log(np.maximum(r2, 1e-16)), 0) / 2
+    A_ = np.zeros((nd + 3, nd + 3)); A_[:nd, :nd] = phi(((yz[:, None] - yz[None]) ** 2).sum(-1))
+    A_[range(len(sq), nd), range(len(sq), nd)] += 2e-4      # em volta so orienta; na borda e exato
+    A_[:nd, nd] = A_[nd, :nd] = 1; A_[:nd, nd + 1:] = yz; A_[nd + 1:, :nd] = yz.T
+    W_ = np.linalg.solve(A_, np.array([q.x * sx for q in D_] + [0, 0, 0]))
+    def lisa_(y, z): return float(phi(((yz - [y, z]) ** 2).sum(-1)) @ W_[:nd] + W_[nd] + W_[nd + 1] * y + W_[nd + 2] * z)
+    print('CHAPA', L, 'pontos em volta', len(volta), 'erro na borda', max(abs(lisa_(q.y, q.z) - q.x * sx) for q in sq))
+    def liso_p(q):
+        h_ = 1e-4
+        return Vector((lisa_(q.y, q.z) * sx, q.y, q.z)), Vector((sx, -(lisa_(q.y + h_, q.z) - lisa_(q.y - h_, q.z)) / (2 * h_), -(lisa_(q.y, q.z + h_) - lisa_(q.y, q.z - h_)) / (2 * h_))).normalized()
+    def liso_(e):
+        pn = [liso_p(c + (fr * cos(x) * rf + up * sin(x) * ru) * e) for x in angs(1)]
+        return ([x for x, _ in pn], None, [y for _, y in pn])
+    loft('orelha_' + L, 'sem_orelha', [liso_(.84), liso_(.68)], fr, up, None, centro=c, grade=liso_p)
+    # orelha padrao: os pontos que estao sobre a cabeca (nao na aba) recebem a luz da cabeca lisa
+    op = bpy.data.objects[f'orelha_{L}__padrao']; mo = op.data; chave = {tuple(POS[v]) for v in b}
+    ns = {}
+    for l_, c_n in zip(mo.loops, mo.corner_normals): ns[l_.vertex_index] = c_n.vector.copy()
+    muda = 0
+    for v in mo.vertices:
+        if tuple(v.co) in chave: continue
+        q_, nl = liso_p(v.co); dist_ = abs(v.co.x - q_.x); k_ = max(0, 1 - dist_ / .006)
+        if k_ > 0 and el_(v.co) > .45: ns[v.index] = ns[v.index].lerp(nl, k_).normalized(); muda += 1
+    mo.normals_split_custom_set_from_vertices([ns[i] for i in range(len(mo.vertices))]); print('LUZ ORELHA', L, 'pontos ajustados', muda)
+    def an_e(d, sobe, atras, eu, ef): return ([c + n * d + up * (sobe + sin(x) * ru * eu) + tras * atras + fr * (cos(x) * rf * ef) for x in angs(1)], None)
+    def domo(ult, eixo, alt):      # tampa arredondada
+        o_ = sum(ult[0], Vector()) / NB; rm = max((x - o_).length for x in ult[0])
+        return lambda q: (q + eixo.normalized() * alt * max(0, 1 - ((q - o_).length / rm) ** 2), None)
+    ae = [an_e(.010, .002, .004, .92, .80), an_e(.030, .012, .014, .68, .55), an_e(.055, .026, .028, .42, .35), an_e(.078, .040, .040, .16, .16)]
+    loft('orelha_' + L, 'elfo', ae, fr, up, None, centro=c, grade=domo(ae[-1], n * .023 + up * .014 + tras * .012, .009))
+    ar_ = [an_e(.004, 0, 0, .75, 1.0), an_e(.012, 0, 0, .75, 1.0), an_e(.013, 0, 0, 1.0, 1.3), an_e(.024, 0, 0, 1.0, 1.3), an_e(.025, 0, 0, .45, .6), an_e(.050, 0, 0, .25, .3)]
+    loft('orelha_' + L, 'robo', ar_, fr, up, None, centro=c, grade=domo(ar_[-1], n, .009))
+    # --- maos ---
+    slot = 'mao_' + L; b = ANEL[slot]; c = sum((POS[v] for v in b), Vector()) / len(b)
+    e = PL[s]['pulso'][1]; u = (Y - e * Y.dot(e)).normalized(); w = e.cross(u).normalized(); r = sum((POS[v] - c).length for v in b) / len(b)
+    topo = max((POS[v] - c).dot(e) for v in b)
+    def an_m(d, rr, off=0): return (sup(c + e * (d + topo) + w * off, rr, rr, 2, 20, u, w), None)
+    R = .036; bola = [an_m(.006, r * .95)]
+    for g in (-50, -25, 0, 25, 50, 72): bola.append(an_m(.036 + R * sin(math.radians(g)), R * cos(math.radians(g))))
+    loft(slot, 'bola', bola, u, w, s + 'Hand', centro=c)
+    gancho = [an_m(.005, r * 1.15), an_m(.018, r * 1.15), an_m(.020, r * .45)]
+    for i in range(9):                                # curva do gancho: ligeiramente mais de meia volta
+        a = math.radians(i * 26); rc = .022; eixo = -w if (-w).dot(X * sx) < 0 else w
+        cen = c + e * (.030 + topo + rc * sin(a)) + eixo * (rc * (1 - cos(a))); tang = (e * cos(a) + eixo * sin(a)).normalized()
+        w2 = u.cross(tang).normalized(); w2 = w2 if w2.dot(w * cos(a) - e * 0) > 0 or i > 3 else -w2
+        rr = r * .42 * (1 - i / 10)
+        ex = (eixo * cos(a) - e * sin(a)).normalized() * (1 if eixo.dot(w) > 0 else -1)
+        gancho.append((sup(cen, rr, rr, 2, 20, u, ex), None))
+    loft(slot, 'gancho', gancho, u, w, s + 'Hand', centro=c)
+    def grande(p, c=c, e=e):
+        k = min(max((p - c).dot(e) / .03, 0), 1); k = k * k * (3 - 2 * k); return c + (p - c) * (1 + .55 * k)
+    deformada(slot, 'grande', grande)
+    # --- pes ---
+    slot = 'pe_' + L; b = ANEL[slot]; c = sum((POS[v] for v in b), Vector()) / len(b)
+    zmin = min(POS[v].z for v in b); fz = min(zmin / .075, 1)
+    def an_p(z, rx, ry, dy=0, n=2): return (sup(Vector((c.x + .002 * sx, c.y + dy, z * fz)), rx, ry, n, 28, X, Y), None)
+    loft(slot, 'casco', [an_p(.066, .033, .034), an_p(.052, .041, .042), an_p(.045, .036, .037), an_p(.004, .047, .050, -.006), an_p(.0, .044, .047, -.006)], X, Y, s + 'Foot', centro=c)
+    loft(slot, 'bloco', [an_p(.068, .036, .038, 0, 3), an_p(.058, .043, .050, -.012, 5), an_p(.050, .047, .068, -.026, 7), an_p(.006, .049, .072, -.028, 7), an_p(.0, .046, .069, -.028, 7)], X, Y, s + 'Foot', centro=c)
+    def pezao(p, c=c, zmin=zmin):
+        k = min(max((zmin - p.z) / .03, 0), 1); k = k * k * (3 - 2 * k)
+        return Vector((c.x + (p.x - c.x) * (1 + .35 * k), c.y + (p.y - c.y) * (1 + .6 * k), p.z))
+    deformada(slot, 'grande', pezao)
+
+# ---------- 4. animacao de teste ----------
+bpy.context.scene.render.fps = 24; sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, 60
+def girar(osso, eixo, graus, quadro):
+    pb = arm.pose.bones['mixamorig:' + osso]; pb.rotation_mode = 'QUATERNION'
+    Rm = (arm.matrix_world @ pb.bone.matrix_local).to_quaternion()
+    pb.rotation_quaternion = Rm.inverted() @ Quaternion(eixo, math.radians(graus)) @ Rm
+    pb.keyframe_insert('rotation_quaternion', frame=quadro)
+for q, a in ((1, 0), (16, 1), (31, 0), (46, -1), (60, 0)):
+    for s, sx in LADOS.items():
+        k = a * sx
+        girar(s + 'UpLeg', X, 30 * k, q); girar(s + 'Leg', X, 45 * max(0, -k), q); girar(s + 'Foot', X, 30 * k, q)
+        girar(s + 'Arm', Y, -35 * sx * abs(a), q); girar(s + 'ForeArm', X, -45 * abs(a), q); girar(s + 'Hand', Y, -45 * sx * a, q)
+    girar('Head', ZZ, 25 * a, q); girar('Spine1', ZZ, -12 * a, q)
+if arm.animation_data and arm.animation_data.action: arm.animation_data.action.name = 'teste_juntas'
+
+# rosto: os controles moram num objeto vazio; as shape keys de qualquer peca seguem por driver
+rosto_ob = bpy.data.objects.new('Rosto', None); bpy.context.scene.collection.objects.link(rosto_ob); rosto_ob.empty_display_size = .05; rosto_ob.hide_viewport = True
+CTRL = ['piscar_E', 'piscar_D'] + list(FALA)
+for k in CTRL:
+    rosto_ob[k] = 0.0; rosto_ob.id_properties_ui(k).update(min=0, max=1, soft_min=0, soft_max=1)
+def pose_rosto(q, **v):
+    for k in CTRL:
+        if k in v: rosto_ob[k] = float(v[k]); rosto_ob.keyframe_insert(f'["{k}"]', frame=q)
+for q, v in ((1, 0), (6, 0), (8, 1), (9, 1), (12, 0), (38, 0), (40, 1), (41, 1), (44, 0), (60, 0)): pose_rosto(q, piscar_E=v, piscar_D=v)
+for q, f_ in ((1, None), (14, 'boca_fechada'), (18, 'boca_A'), (23, 'boca_E'), (28, 'boca_I'), (33, 'boca_O'), (38, 'boca_U'), (43, 'boca_A'), (47, 'boca_fechada'), (51, 'boca_O'), (56, None), (60, None)):
+    pose_rosto(q, **{k: (1 if k == f_ else 0) for k in FALA})
+rosto_ob.animation_data.action.name = 'teste_rosto'; rosto_ob.animation_data.action.use_fake_user = True
+for q in (16, 46):     # joelho deve apontar para a frente (-Y) e cotovelo para tras (+Y)
+    sc.frame_set(q)
+    for s in LADOS:
+        h = lambda n: arm.matrix_world @ arm.pose.bones['mixamorig:' + s + n].head
+        j = h('Leg') - (h('UpLeg') + h('Foot')) / 2; c_ = h('ForeArm') - (h('Arm') + h('Hand')) / 2
+        print('DOBRA', q, s, f'joelho_y={j.y:.4f} cotovelo_y={c_.y:.4f}')
+# ---------- 5. conferir emendas em todos os quadros e todas as pecas ----------
+pecas = [o for o in bpy.data.objects if 'slot' in o]; estado = {o: o.hide_viewport for o in pecas}
+for o in pecas: o.hide_viewport = False
+pior = defaultdict(float); dn = defaultdict(float)
+nref = [c.vector.copy() for c in corpo.data.corner_normals]
+ncorpo = {}
+for l, n in zip(corpo.data.loops, nref): ncorpo.setdefault(l.vertex_index, n)
+for o in pecas:
+    for l, cn_ in zip(o.data.loops, o.data.corner_normals):
+        p = o.data.vertices[l.vertex_index].co
+        for v in ANEL[o['slot']]:
+            if (POS[v] - p).length < 1e-6:
+                dn[o.name] = max(dn[o.name], math.degrees(cn_.vector.angle(ncorpo[mapa_corpo[v]], 0)))
+for q in range(1, 61):
+    sc.frame_set(q); dg = bpy.context.evaluated_depsgraph_get()
+    ce_ = corpo.evaluated_get(dg).data.vertices
+    for o in pecas:
+        ev = o.evaluated_get(dg).data.vertices
+        if o.name not in ncorpo:
+            ncorpo[o.name] = [(mapa_corpo[v], min(o.data.vertices, key=lambda t: (t.co - POS[v]).length).index) for v in ANEL[o['slot']]]
+        for a, b_ in ncorpo[o.name]: pior[o.name] = max(pior[o.name], (ce_[a].co - ev[b_].co).length)
+for o, h in estado.items(): o.hide_viewport = h
+sc.frame_set(1)
+print(f'EMENDAS pecas={len(pecas)} maior_fresta={max(pior.values()):.8f} maior_dif_normal={max(dn.values()):.3f} graus')
+for n in sorted(pior): print('  PECA', n, f'fresta={pior[n]:.8f}', f'normal={dn[n]:.3f}', 'v', len(bpy.data.objects[n].data.vertices))
+
+# ---------- 6. salvar ----------
+bpy.data.objects.remove(orig)
+sys.path.insert(0, AQUI); import painel_pecas
+for b_, v_ in (('nariz', 'anime'), ('olho', 'anime'), ('boca', 'neutra')):
+    for o in painel_pecas.pecas(b_): o['ativa'] = o['variante'] == v_
+painel_pecas.montar()
+for scr in bpy.data.screens:
+    for ar in scr.areas:
+        if ar.type == 'VIEW_3D':
+            sp = ar.spaces.active; sp.shading.type = 'SOLID'; sp.shading.color_type = 'MATERIAL'; sp.show_region_ui = True; sp.shading.show_object_outline = False
+            sp.overlay.show_bones = False; sp.overlay.show_relationship_lines = False
+            sp.region_3d.view_perspective = 'ORTHO'; sp.region_3d.view_rotation = Quaternion((.7071, .7071, 0, 0)); sp.region_3d.view_location = (0, 0, .5); sp.region_3d.view_distance = 1.6
+bpy.ops.wm.save_as_mainfile(filepath=SAIDA, compress=True)

@@ -1,0 +1,22 @@
+[package]
+name = "bevy-teste"
+version = "0.1.0"
+edition = "2024"
+description = "Teste: o personagem modular do frand2 no Bevy"
+publish = false
+
+[dependencies]
+bevy = { version = "0.20.1", default-features = false, features = [
+    "default_app", "std", "bevy_winit", "3d_bevy_render", "scene",
+    "bevy_gltf", "gltf_animation", "bevy_animation", "morph", "morph_animation",
+    "png", "jpeg",
+] }
+bevy_egui = { version = "0.43.1", default-features = false, features = ["render", "default_fonts", "manage_clipboard"] }
+
+[profile.dev]
+opt-level = 1
+debug = false
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

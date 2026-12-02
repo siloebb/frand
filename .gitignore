@@ -1,0 +1,10 @@
+# compilados
+target/
+
+# copias automaticas do Blender
+*.blend1
+*.blend2
+
+# Python e macOS
+__pycache__/
+.DS_Store

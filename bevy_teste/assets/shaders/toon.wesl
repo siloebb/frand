@@ -1,0 +1,82 @@
+// Cel shading: luz em faixas, sombra tingida, brilho na borda.
+import bevy_pbr::render::{
+    mesh_bindings::mesh,
+    mesh_functions,
+    skinning,
+    morph::{layer_count, weight_at, morph_position},
+    forward_io::{Vertex, UncompressedVertex, VertexOutput, decompress_vertex},
+    view_transformations::position_world_to_clip,
+    mesh_view_bindings::view,
+};
+
+struct Toon {
+    cor: vec4<f32>,
+    sombra: vec4<f32>,  // multiplica a cor na sombra
+    luz: vec4<f32>,     // xyz = direcao ate a luz, w = 1 sem sombra nenhuma (olho, boca)
+    ajuste: vec4<f32>,  // x = onde a sombra comeca, y = maciez, z = faixas (2 ou 3), w = brilho da borda
+};
+@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> m: Toon;
+
+@if(MORPH_TARGETS)
+fn deforma(entra: UncompressedVertex, inst: u32) -> UncompressedVertex {
+    var v = entra;
+    let i = v.index - mesh[inst].first_vertex_index;
+    let d = mesh[inst].morph_descriptor_index;
+    let n = layer_count(d);
+    for (var k: u32 = 0u; k < n; k++) {
+        let w = weight_at(k, d);
+        if w == 0.0 { continue; }
+        v.position += w * morph_position(i, k, d);
+    }
+    return v;
+}
+
+// Igual ao do Bevy, mas a shape key move o ponto e NAO a normal: a sombra do rosto nao treme ao piscar e falar.
+@vertex
+fn vertex(entra: Vertex) -> VertexOutput {
+    var out: VertexOutput;
+    let base = decompress_vertex(entra, entra.instance_index);
+@if(MORPH_TARGETS)
+    let v = deforma(base, entra.instance_index);
+@else
+    let v = base;
+
+@if(SKINNED)
+    let mundo = skinning::skin_model(v.joint_indices, v.joint_weights, entra.instance_index);
+@else
+    let mundo = mesh_functions::get_world_from_local(entra.instance_index);
+
+@if(SKINNED)
+    let normal = normalize(skinning::skin_normals(mundo, v.normal));
+@else
+    let normal = normalize(mesh_functions::mesh_normal_local_to_world(v.normal, entra.instance_index));
+
+    out.world_position = mesh_functions::mesh_position_local_to_world(mundo, vec4(v.position, 1.0));
+    out.world_normal = normal;
+    out.position = position_world_to_clip(out.world_position.xyz);
+@if(VERTEX_OUTPUT_INSTANCE_INDEX)
+    out.instance_index = entra.instance_index;
+    return out;
+}
+
+@fragment
+fn fragment(in: VertexOutput, @builtin(front_facing) frente: bool) -> @location(0) vec4<f32> {
+    if m.luz.w > 0.5 { return m.cor; }
+    var n = normalize(in.world_normal);
+    if !frente { n = -n; }
+    let l = normalize(m.luz.xyz);
+    let v = normalize(view.world_position.xyz - in.world_position.xyz);
+    let nl = dot(n, l) * 0.5 + 0.5;
+    let s = max(m.ajuste.y, fwidth(nl)); // nunca serrilha
+    let claro = smoothstep(m.ajuste.x - s, m.ajuste.x + s, nl);
+    var tom = mix(m.sombra.rgb, vec3(1.0), claro);
+    if m.ajuste.z > 2.5 { // terceira faixa: sombra mais funda
+        let x = m.ajuste.x - 0.24;
+        tom = mix(tom * mix(m.sombra.rgb, vec3(1.0), 0.45), tom, smoothstep(x - s, x + s, nl));
+    }
+    // brilho na borda, so do lado da luz
+    let nv = 1.0 - max(dot(n, v), 0.0);
+    let f = max(fwidth(nv), 0.02);
+    let borda = smoothstep(0.72 - f, 0.72 + f, nv) * claro * m.ajuste.w;
+    return vec4(mix(m.cor.rgb * tom, vec3(1.0), borda), m.cor.a);
+}

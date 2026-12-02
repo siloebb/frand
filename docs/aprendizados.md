@@ -1,0 +1,211 @@
+# Aprendizados do criador de personagem
+
+O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
+
+## Objetivos e situação
+
+| # | Objetivo | Situação |
+|---|---|---|
+| 1 | Trocar partes do corpo por malha | ✅ provado no Blender (teste 1) e no Bevy (teste 3) |
+| 2 | UV modular (cada peça traz a sua) | 🟡 cada peça tem UV própria; falta testar com textura |
+| 3 | Shape keys (olho e boca) | ✅ piscar e falar, no Blender (teste 2) e no Bevy (teste 3) |
+| 4 | Sliders | ⬜ |
+| 5 | Ossos/animação reutilizáveis | 🟡 todas as peças seguem o mesmo esqueleto; no Bevy a animação do corpo toca; falta trocar animação entre corpos |
+| 6 | Trocar roupas | ⬜ |
+| 7 | Spring bones (roupa e cabelo) | ⬜ facilitadores pesquisados (abaixo) |
+| 8 | Cor de pele | 🟡 uma cor para todas as peças de pele, no Blender e no Bevy |
+| 9 | Animação com textura | ⬜ |
+
+## Decisões
+- Um corpo só por enquanto: o **masculino** (malha mais simétrica e linhas retas no rosto).
+- Os `.blend` originais em `assets/` não são alterados; tudo é gerado por script em `blender/`.
+- Runtime previsto: Bevy. Primeiro provamos tudo no Blender.
+- No Bevy as peças ficam **separadas** (não precisa colar). No Blender elas são coladas só para a luz bater certo.
+- Visual: **cel shading com contorno** está em teste; o modo normal continua disponível no painel.
+- Versões usadas: Blender 5.3.0, Bevy 0.20.1, bevy_egui 0.43.1.
+
+## Teste 4: cel shading no Bevy (02/12/2026)
+
+Funcionou. Liga/desliga no painel. Nada baixado.
+
+**Como é feito**
+- **Luz em faixas** (`toon.wesl`): 2 ou 3 tons, sombra tingida (quente), brilho na borda do lado da luz. Olho e dentro da boca sem sombra.
+- **Contorno** (`contorno.wesl`): a mesma malha desenhada de novo, engordada pela normal e mostrando só o avesso. Espessura em pixels, com limite no mundo. Só na pele (`parte_*`).
+- O contorno é um "gêmeo" filho do mesmo nó da peça, com os mesmos ossos e shape keys: segue troca, animação e fala sozinho.
+
+**Aprendizados**
+- Emenda com posição e normal iguais também serve para o contorno: peças separadas x colado, 1 pixel de diferença em 3 poses.
+- Sombra dura mostra todo defeito de normal. Ao piscar/falar, a sombra ganhava dentinhos. Conserto: no cel, a shape key move o ponto e **não** a normal.
+- Onde a shape key mexe, o contorno some (pálpebra e lábio), senão fura a pele.
+- **Pegadinha do Bevy 0.20:** malha com shape key criada por código (o contorno) ficou parada na boca neutra. Causa provável, lida no código do Bevy: o índice da shape key só é gravado quando a malha muda depois do primeiro quadro visível. Conserto testado: `set_changed()` no `Mesh3d` (sistema `acorda_chaves`). As peças do arquivo não sofrem disso, nem ao trocar.
+- Shader no Bevy 0.20 é `.wesl` (não `.wgsl`); importa com `bevy_pbr::render::...`.
+- `NoFrustumCulling` no gêmeo, para não sumir na borda da tela.
+
+**Conferido:** 125 fotos sem erro; modo normal igual ao de antes (71 fotos, diferença 0); piscar e falar depois de trocar de olho/boca nos dois modos.
+
+**Limites conhecidos**
+- A cabeça de poucos polígonos aparece no contorno (borda meio facetada) e na linha da sombra. Melhora com mais polígonos na base.
+- Dobra forte do cotovelo e da axila gera risquinhos.
+- O brilho de borda pega a face chata inteira em ângulo rasante (orelha de elfo, bico do pé).
+- O contorno desenha a pele duas vezes. Desempenho não medido.
+
+## Teste 3: no Bevy 0.20.1 (02/12/2026)
+
+**Resposta: funciona.** Corpo, 42 peças, 65 ossos, shape keys e a animação do corpo vão num arquivo só (`personagem.glb`, 1,5 MB).
+
+| Pergunta | Resultado |
+|---|---|
+| Emenda aparece com peças separadas? | **Não.** Iguais ao boneco colado: 0 pixels com diferença visível (mais de 10 níveis; o máximo foi 1) em 20 fotos (5 momentos da animação × 4 câmeras). No controle, trocar de pose muda de 55 mil a 121 mil pixels |
+| Então precisa colar as peças? | **Não no Bevy.** Só no Blender, que recalcula a luz por objeto |
+| Shape keys | As 8 funcionam; diferença para o colado: 0 pixels em 10 caras |
+| Trocar peça | Só mostrar uma e esconder as outras (`Visibility`) |
+| Cor de pele | Muda a cor dos materiais `parte_*` |
+
+**Como funciona**
+1. `exportar_glb.py` exporta tudo sem drivers: no jogo quem manda nas shape keys é o código.
+2. O nome do nó diz o que ele é: `olho_E__anime` = encaixe `olho_E`, variante `anime`.
+3. O código põe cada controle (`piscar_E`, `boca_A`...) em toda malha que tem a shape key com esse nome.
+4. Ao parar a animação, o Bevy deixa os ossos onde estavam: é preciso guardar e devolver a posição parada.
+
+**Limites**
+- São 21 materiais e 91 pedaços de malha no arquivo. Para o jogo, juntar os materiais de pele num só e usar textura.
+- De muito perto, o olho fechado ainda mostra uma marca fraca no canto de fora.
+- Sombras desligadas no teste. Desempenho não medido.
+- O painel foi aberto e carregou sem erro; os cliques, só o usuário pode conferir.
+
+**Arquivos:** `bevy_teste/` (programa, fotos), `blender/scripts/exportar_glb.py`. A pasta `bevy_teste/target` (1,8 GB) pode ser apagada; é só compilar de novo.
+
+```bash
+cd bevy_teste
+cargo run --offline                        # janela com painel
+cargo run --offline -- --teste /tmp/fotos  # fotos de conferencia, sem janela
+```
+
+## Teste 2: piscar e boca falando (02/12/2026)
+
+**O que tem**
+- Piscar: olho esquerdo e direito separados (dá piscadela), nos 4 tipos de olho.
+- Boca: A, E, I, O, U e fechada, nas 3 bocas. Com dentes e língua.
+- Painel: um botão por animação (só piscar, só falar, piscar e falar, só corpo, tudo, parar). Os sliders do que não está tocando ficam livres.
+
+**Como funciona**
+1. Cada peça traz as suas shape keys, sempre com os **mesmos nomes** (`piscar_E`, `boca_A`...).
+2. Os controles ficam num objeto vazio, `Rosto`. A shape key de qualquer peça segue o controle de mesmo nome. Trocou o olho, o piscar continua.
+3. Ao colar as peças, o painel passa as shape keys para a malha única.
+4. A borda do encaixe nunca mexe; por isso a emenda não abre.
+
+**O que aprendemos com o rosto de estudo** (`assets/estudo/anime_head...glb`, de LessaB3D, licença CC-BY 4.0: se usar a malha dele, tem que dar crédito. Só estudamos, nada foi copiado)
+| Ele faz | Usamos? |
+|---|---|
+| Anéis de quadrados em volta do olho | Sim: 32 pontos por anel, iguais aos da borda. A pálpebra fecha sem amassar |
+| Olho em camadas: buraco, branco atrás, íris, brilho | Sim, com a íris um pouco mais funda para a pálpebra passar na frente |
+| Cílio como peça própria | Sim; no olho fechado ele vira a linha |
+| Sobrancelha como peça própria | Ainda não; boa ideia para expressões |
+| Contorno preto (cópia inflada da malha) | Ainda não; opção de estilo para depois |
+| Boca e nariz são só um risco | Não serve para falar; a boca foi feita do zero |
+| Shape keys e ossos | Ele não tem |
+
+**Testes**
+- Olho vazando pela pálpebra: 0 em 20 casos (4 olhos, 5 pontos do piscar).
+- Luz quebrada: 0 pontos, com 12 combinações de olho e boca, 6 sons e 3 poses do corpo.
+- Furo na emenda: 0 nas 25 opções (rosto parado).
+- glTF: exportado e lido de volta no Blender, com as 8 shape keys e a animação do rosto.
+
+**O que deu errado e o conserto**
+| Problema | Conserto |
+|---|---|
+| Dobrinha no canto do olho fechado | Curva mais suave, sem subir em pé nos cantos |
+| Dentes cortados reto no sorriso | A faixa de dentes segue o lábio de cima |
+| Luz invertida nos dentes escondidos | A faixa dobrava sobre si mesma; as linhas agora nunca se cruzam |
+| Tocar mexia o corpo e o rosto juntos (o usuário notou) | O botão de tocar do Blender toca tudo. O painel agora desliga as animações que você não escolheu |
+| Teste acusou vazamento que não existia | O teste confundia a borda de baixo com a pálpebra. Conferir o teste antes de mexer na malha |
+
+**Limites**
+- A boca abre só dentro do encaixe; o queixo não desce.
+- Colado com todas as cores, o glTF sai com 21 materiais. No jogo, juntar em poucos.
+
+Fotos: `blender/fotos/8_piscar.png`, `9_boca.png`, `10_rosto_falando.mp4`, `11_estudo_anime_head.png`.
+
+## Teste 1: partes coloridas e troca de peças (02/12/2026)
+
+**O que tem:** 14 tipos de parte coloridos; 6 encaixes trocáveis (nariz, olho, boca, orelha, mão, pé), com 3 ou 4 opções cada; animação de 60 quadros.
+
+**Resultado (5ª rodada, 02/12/2026: malha da orelha sem rodopio):** 25 opções, 240 combinações conjunto × quadro.
+- Fresta 0 e nenhum furo na emenda.
+- Mãos e pés, com o corpo dobrado: **idênticos** ao original (0 pixels diferentes acima de 10 níveis, nas 3 poses).
+- Cabeça, parada e em 4 poses fortes, 4 vistas cada: no pior caso, 748 de 202.500 pixels diferem do original (0,4%). Vem dos cortes e do ajuste de luz em volta da orelha padrão; a olho não vi marca.
+- A luz só muda de verdade (mais de 5°) em 50 dos 4.187 pontos originais, todos na base da orelha padrão. Foi de propósito: tira a mancha clara em cima da orelha.
+- O teste mede mesmo: trocando os pesos da borda de propósito, aparece fresta de 0,009.
+
+**Como funciona**
+1. As peças ficam guardadas numa biblioteca; o corpo tem um buraco em cada encaixe.
+2. Mão e pé: a borda segue **arestas que a malha já tem**. Nada é cortado, porque ali a malha dobra muito.
+   Rosto e orelhas: a borda é um **corte em elipse**. Pode cortar porque a cabeça quase não dobra.
+3. Na borda, a peça copia do corpo **posição, pesos e normal**. Dali para dentro é livre.
+4. Ao trocar, o painel **cola tudo numa malha só** (`Personagem`), soldando as bordas.
+5. Os pesos do interior vêm do ponto mais próximo do corpo, ou de um osso só (mão e pé novos).
+
+**Dois tipos de troca**
+- *Malha diferente* (nariz bola, gancho, casco): peça nova.
+- *Mesma malha deformada* (mão grande, pé grande): no futuro pode ser um slider/shape key.
+
+**O que deu errado e o conserto**
+| Problema | Conserto |
+|---|---|
+| Furinhos de fábrica nos polegares confundiam o encaixe | Só conta borda que encosta em outra parte |
+| Quadrado visível em volta dos olhos na cor de pele | Primeiro anel da peça rente ao rosto, com a normal do rosto original |
+| Cor do braço vazava para o tronco | Limitar pela distância ao eixo do braço |
+| Corte reto da orelha pegava pedaço da cabeça | Elipse rente à cabeça, do tamanho da base da orelha |
+| Borda do rosto em escadinha | Corte em elipse, com a normal copiada do rosto original |
+| **Malha rodopiando em volta da orelha** (o usuário viu no modo de linhas) | Cada plano de corte passava do ponto e deixava um risco; juntos, giravam como cata-vento. Os riscos são apagados depois do corte (em todos os encaixes da cabeça) |
+| Borda da orelha com pontos amontoados | Os cruzamentos deslizam para os 24 pontos da elipse; as peças novas começam com os mesmos 24 pontos (só quadrados) |
+| Miolo da orelha com tudo num ponto só | Grade de 6 × 6 quadrados; no elfo e no robô, ponta arredondada |
+| "Sem orelha" com sombra/calombo | Chapa que passa pela borda e segue a curva da cabeça em volta |
+| Orelha nova saía da base da orelha velha | A peça leva a base inteira; o lado da cabeça é reconstruído liso |
+| Linhas nas emendas (modo Solid) | Contorno que o Blender desenha em volta de cada objeto. Desligado na cena |
+| **Cor diferente na emenda quando o corpo dobra** (até 66° no pulso) | O Blender recalcula a luz de cada objeto sem ver o vizinho. Colar numa malha só resolve |
+| Linha fraca no tornozelo mesmo colado | Vinha dos pontos extras do corte por plano. Agora não há corte |
+| Furinhos nas orelhas elfo/robô | A borda era ordenada por ângulo; agora segue a ordem real do contorno |
+| Malha colada solta dos ossos depois de uma troca | Os nomes dos grupos de peso moram na malha: malha nova exige recriá-los |
+| Degrau claro atrás do nariz bola | A esfera começa onde toca o rosto, com quina viva |
+| Joelho e cotovelo ao contrário | Sinal do giro; o script imprime `DOBRA` para conferir |
+| Aviso de segurança ao abrir | O painel só vem pelo `--python`, não fica dentro do `.blend` |
+
+**Lições de teste**
+- Testar sempre **com o corpo dobrado**: parado, a emenda parecia perfeita.
+- Conferir que o objeto testado **se mexeu**: um "0 de diferença" veio de uma malha parada.
+- Olhar também a **malha em linhas**: a foto com cor ou pele escondia o rodopio da orelha.
+- Comparar pontos não basta para achar furo; é preciso comparar as **arestas**.
+
+**Para o Bevy:** não precisa colar; as peças separadas saem iguais (teste 3).
+
+**Botão Separar:** serve para olhar com o corpo parado; com a animação andando, as peças afastadas deformam errado.
+
+**Limites conhecidos**
+- Tamanho dos encaixes (altura do corpo = 1): olho 0,084 × 0,106; nariz 0,066; boca 0,124 × 0,047; orelha 0,080 × 0,110. Peça maior que isso pede outro encaixe.
+- O nariz e os discos da íris ainda fecham num ponto só no centro.
+- Orelha: o usuário achou "mais ou menos, melhor"; fica assim por enquanto.
+- Mudar um encaixe depois obriga a refazer as peças dele. Fechar os encaixes antes de produzir muitas.
+
+**Arquivos**
+- `blender/partes_teste.blend`: a cena (gerada)
+- `blender/scripts/montar_partes.py`: gera a cena e confere as emendas
+- `blender/scripts/painel_pecas.py`: painel de troca (tecla N, aba "Pecas")
+- `blender/scripts/fotos.py`: gera `blender/fotos/`
+
+```bash
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B -b --factory-startup assets/chibi/3d/male_base_no_animations.blend -P blender/scripts/montar_partes.py -- "$PWD/blender/partes_teste.blend"
+$B -b --factory-startup blender/partes_teste.blend -P blender/scripts/fotos.py
+$B blender/partes_teste.blend --python blender/scripts/painel_pecas.py   # abrir com o painel
+```
+
+## Facilitadores (pesquisa de 02/12/2026, nada instalado ainda)
+
+| Ferramenta | Serve para | Observação |
+|---|---|---|
+| [Wiggle Bones](https://extensions.blender.org/add-ons/wiggle-bones/) | Ver cabelo/roupa balançando no Blender | Refeito a partir do Wiggle 2, voltado ao Blender 5; compatibilidade com o 5.3 daqui não testada |
+| [Wiggle 2 original](https://github.com/shteeve3d/blender-wiggle-2) | O mesmo | Evitar: notas só citam teste até o Blender 3.2 |
+| [bevy_vrm1](https://docs.rs/crate/bevy_vrm1/0.7.0/source/README.md) | Spring bones no Bevy | Feito para modelos VRM; a tabela liga a 0.5+ ao Bevy 0.18 |
+
+A física do Wiggle roda **dentro do Blender**: não vai no arquivo exportado. Dá para gravar (bake) o balanço numa animação, mas aí ele não reage ao movimento no Bevy. O que se aproveita são os **ossos**; a mola é refeita no Bevy.
