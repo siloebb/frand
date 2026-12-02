@@ -1,0 +1,442 @@
+{
+ "controles": {
+  "altura": {
+   "min": 0.7,
+   "max": 1.3
+  },
+  "cabeca": {
+   "min": 0.7,
+   "max": 1.4
+  },
+  "pescoco": {
+   "min": 0.6,
+   "max": 1.6
+  },
+  "ombro": {
+   "min": 0.8,
+   "max": 1.3
+  },
+  "tronco": {
+   "min": 0.8,
+   "max": 1.3
+  },
+  "barriga": {
+   "min": 0.75,
+   "max": 1.4
+  },
+  "quadril": {
+   "min": 0.8,
+   "max": 1.3
+  },
+  "braco_comp": {
+   "min": 0.7,
+   "max": 1.4
+  },
+  "braco_gross": {
+   "min": 0.7,
+   "max": 1.4
+  },
+  "mao": {
+   "min": 0.7,
+   "max": 1.5
+  },
+  "perna_comp": {
+   "min": 0.7,
+   "max": 1.4
+  },
+  "perna_gross": {
+   "min": 0.75,
+   "max": 1.35
+  },
+  "pe": {
+   "min": 0.75,
+   "max": 1.5
+  }
+ },
+ "escala": {
+  "mixamorig:Head": [
+   [
+    "cabeca"
+   ],
+   [
+    "cabeca"
+   ],
+   [
+    "cabeca"
+   ]
+  ],
+  "mixamorig:Neck_forma": [
+   [],
+   [
+    "pescoco"
+   ],
+   []
+  ],
+  "mixamorig:Hips_forma": [
+   [
+    "quadril"
+   ],
+   [],
+   [
+    "quadril"
+   ]
+  ],
+  "mixamorig:Spine_forma": [
+   [
+    "barriga"
+   ],
+   [
+    "tronco"
+   ],
+   [
+    "barriga"
+   ]
+  ],
+  "mixamorig:Spine1_forma": [
+   [
+    "barriga"
+   ],
+   [
+    "tronco"
+   ],
+   [
+    "barriga"
+   ]
+  ],
+  "mixamorig:Spine2_forma": [
+   [],
+   [
+    "tronco"
+   ],
+   [
+    "ombro"
+   ]
+  ],
+  "mixamorig:LeftShoulder_forma": [
+   [],
+   [
+    "ombro"
+   ],
+   []
+  ],
+  "mixamorig:LeftArm_forma": [
+   [
+    "braco_gross"
+   ],
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_gross"
+   ]
+  ],
+  "mixamorig:LeftForeArm_forma": [
+   [
+    "braco_gross"
+   ],
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_gross"
+   ]
+  ],
+  "mixamorig:LeftHand": [
+   [
+    "mao"
+   ],
+   [
+    "mao"
+   ],
+   [
+    "mao"
+   ]
+  ],
+  "mixamorig:LeftUpLeg_forma": [
+   [
+    "perna_gross"
+   ],
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_gross"
+   ]
+  ],
+  "mixamorig:LeftLeg_forma": [
+   [
+    "perna_gross"
+   ],
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_gross"
+   ]
+  ],
+  "mixamorig:LeftFoot": [
+   [
+    "pe"
+   ],
+   [
+    "pe"
+   ],
+   [
+    "pe"
+   ]
+  ],
+  "mixamorig:RightShoulder_forma": [
+   [],
+   [
+    "ombro"
+   ],
+   []
+  ],
+  "mixamorig:RightArm_forma": [
+   [
+    "braco_gross"
+   ],
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_gross"
+   ]
+  ],
+  "mixamorig:RightForeArm_forma": [
+   [
+    "braco_gross"
+   ],
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_gross"
+   ]
+  ],
+  "mixamorig:RightHand": [
+   [
+    "mao"
+   ],
+   [
+    "mao"
+   ],
+   [
+    "mao"
+   ]
+  ],
+  "mixamorig:RightUpLeg_forma": [
+   [
+    "perna_gross"
+   ],
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_gross"
+   ]
+  ],
+  "mixamorig:RightLeg_forma": [
+   [
+    "perna_gross"
+   ],
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_gross"
+   ]
+  ],
+  "mixamorig:RightFoot": [
+   [
+    "pe"
+   ],
+   [
+    "pe"
+   ],
+   [
+    "pe"
+   ]
+  ]
+ },
+ "desloca": {
+  "mixamorig:Head": [
+   [],
+   [
+    "pescoco"
+   ],
+   []
+  ],
+  "mixamorig:Spine1": [
+   [],
+   [
+    "tronco"
+   ],
+   []
+  ],
+  "mixamorig:Spine2": [
+   [],
+   [
+    "tronco"
+   ],
+   []
+  ],
+  "mixamorig:Neck": [
+   [],
+   [
+    "tronco"
+   ],
+   []
+  ],
+  "mixamorig:LeftShoulder": [
+   [],
+   [
+    "tronco"
+   ],
+   [
+    "ombro"
+   ]
+  ],
+  "mixamorig:LeftArm": [
+   [
+    "ombro"
+   ],
+   [
+    "ombro"
+   ],
+   [
+    "ombro"
+   ]
+  ],
+  "mixamorig:LeftForeArm": [
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_comp"
+   ]
+  ],
+  "mixamorig:LeftHand": [
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_comp"
+   ]
+  ],
+  "mixamorig:LeftUpLeg": [
+   [],
+   [],
+   [
+    "quadril"
+   ]
+  ],
+  "mixamorig:LeftLeg": [
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_comp"
+   ]
+  ],
+  "mixamorig:LeftFoot": [
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_comp"
+   ]
+  ],
+  "mixamorig:RightShoulder": [
+   [],
+   [
+    "tronco"
+   ],
+   [
+    "ombro"
+   ]
+  ],
+  "mixamorig:RightArm": [
+   [
+    "ombro"
+   ],
+   [
+    "ombro"
+   ],
+   [
+    "ombro"
+   ]
+  ],
+  "mixamorig:RightForeArm": [
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_comp"
+   ]
+  ],
+  "mixamorig:RightHand": [
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_comp"
+   ],
+   [
+    "braco_comp"
+   ]
+  ],
+  "mixamorig:RightUpLeg": [
+   [],
+   [],
+   [
+    "quadril"
+   ]
+  ],
+  "mixamorig:RightLeg": [
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_comp"
+   ]
+  ],
+  "mixamorig:RightFoot": [
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_comp"
+   ],
+   [
+    "perna_comp"
+   ]
+  ]
+ },
+ "raiz": {
+  "osso": "raiz",
+  "quadril": "mixamorig:Hips",
+  "total": 0.4113045036792755,
+  "fixo": 0.0233917236328125,
+  "perna": 0.3313826844096184,
+  "pe": 0.056530095636844635
+ }
+}

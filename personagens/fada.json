@@ -1,0 +1,18 @@
+{
+  "corpo": "feminino",
+  "medidas": {
+    "altura": 0.9,
+    "braco_gross": 0.85,
+    "perna_gross": 0.85
+  },
+  "pecas": {
+    "boca": "sorriso",
+    "mao": "padrao",
+    "nariz": "anime",
+    "olho": "amendoado",
+    "orelha": "elfo",
+    "pe": "padrao"
+  },
+  "pele": "#CEBCE7",
+  "versao": 1
+}

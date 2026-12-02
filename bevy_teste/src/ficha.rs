@@ -4,7 +4,6 @@ use bevy::prelude::*;
 use serde_json::{json, Map, Value};
 use std::{fs, path::PathBuf};
 
-pub const CORPO: &str = "masculino";
 pub fn pasta() -> PathBuf { PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../personagens")) }
 /// So letras, numeros, espaco, - e _ : o nome vira nome de arquivo.
 pub fn nome_limpo(n: &str) -> String { n.trim().chars().filter(|c| c.is_alphanumeric() || " -_".contains(*c)).take(40).collect::<String>().trim().to_string() }
@@ -17,7 +16,7 @@ fn arredonda(x: f32) -> f64 { (x as f64 * 1000.0).round() / 1000.0 }
 pub fn escreve(est: &Estado, med: &Medidas) -> String {
     let medidas: Map<String, Value> = med.valor.iter().filter(|(_, v)| (**v - 1.0).abs() > 0.0005).map(|(k, v)| (k.clone(), json!(arredonda(*v)))).collect();
     let pele = Srgba::from(LinearRgba::rgb(est.pele[0], est.pele[1], est.pele[2])).to_hex();
-    let j = json!({ "versao": 1, "corpo": CORPO, "pele": &pele[..7], "pecas": est.escolha, "medidas": medidas });
+    let j = json!({ "versao": 1, "corpo": est.corpo, "pele": &pele[..7], "pecas": est.escolha, "medidas": medidas });
     serde_json::to_string_pretty(&j).unwrap() + "\n"
 }
 /// Le a ficha. O que faltar fica no padrao; o que nao existir e ignorado e volta na lista de avisos.
@@ -25,7 +24,9 @@ pub fn le(txt: &str, est: &mut Estado, med: &mut Medidas) -> Result<Vec<String>,
     let j: Value = serde_json::from_str(txt).map_err(|e| format!("arquivo com erro: {e}"))?;
     let o = j.as_object().ok_or("arquivo nao e uma ficha")?;
     if o.get("versao").and_then(Value::as_u64) != Some(1) { return Err("versao desconhecida".into()) }
-    if let Some(c) = o.get("corpo").and_then(Value::as_str) && c != CORPO { return Err(format!("corpo '{c}' ainda nao existe aqui")) }
+    let c = o.get("corpo").and_then(Value::as_str).unwrap_or(crate::CORPOS[0].0);
+    let Some(c) = crate::CORPOS.iter().find(|x| x.0 == c) else { return Err(format!("corpo '{c}' ainda nao existe aqui")) };
+    est.corpo = c.0.into();
     let mut avisos = vec![];
     let pecas = o.get("pecas").and_then(Value::as_object).cloned().unwrap_or_default();
     for k in pecas.keys() { if !crate::ORDEM.contains(&k.as_str()) { avisos.push(format!("encaixe '{k}' nao existe")) } }
@@ -73,12 +74,12 @@ mod tests {
         for (b, v) in [("nariz", &["anime", "bola"][..]), ("olho", &["anime", "bravo"]), ("boca", &["neutra", "sorriso"]), ("orelha", &["padrao", "elfo"]), ("mao", &["padrao", "gancho"]), ("pe", &["padrao", "casco"])] {
             e.variantes.insert(b.into(), v.iter().map(|x| x.to_string()).collect());
         }
-        (e, Medidas::ler(include_str!("../assets/medidas.json")))
+        (e, Medidas::ler(&crate::CORPOS))
     }
     #[test] fn vai_e_volta_igual() {
-        let (mut e, mut m) = novo(); e.escolha.insert("olho".into(), "bravo".into()); e.pele = [0.2, 0.1, 0.05]; m.medir(&[("cabeca", 1.234), ("perna_comp", 0.85)]);
+        let (mut e, mut m) = novo(); e.corpo = "feminino".into(); e.escolha.insert("olho".into(), "bravo".into()); e.pele = [0.2, 0.1, 0.05]; m.medir(&[("cabeca", 1.234), ("perna_comp", 0.85)]);
         let t = escreve(&e, &m); let (mut e2, mut m2) = novo();
-        assert_eq!(le(&t, &mut e2, &mut m2), Ok(vec![])); assert_eq!(escreve(&e2, &m2), t); assert_eq!(e2.escolha, e.escolha); assert_eq!(m2.valor, m.valor);
+        assert_eq!(le(&t, &mut e2, &mut m2), Ok(vec![])); assert_eq!(escreve(&e2, &m2), t); assert_eq!(e2.escolha, e.escolha); assert_eq!(m2.valor, m.valor); assert_eq!(e2.corpo, "feminino");
     }
     #[test] fn ruim_nao_quebra() {
         let (mut e, mut m) = novo();

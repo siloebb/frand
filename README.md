@@ -14,7 +14,8 @@ Situação: **fase de testes**. O que já funciona, o que falta e o que aprendem
 |---|---|
 | `assets/` | Modelos e imagens originais. **Não mexer**: os scripts só leem daqui |
 | `blender/scripts/` | Scripts que montam as peças, o painel de troca, as fotos e a exportação |
-| `blender/partes_teste.blend` | A cena pronta. É gerada por script: mudança feita à mão se perde |
+| `blender/corpos/` | Um arquivo por corpo: malha base, divisões e encaixes |
+| `blender/partes_*.blend` | As cenas prontas, uma por corpo. São geradas por script: mudança feita à mão se perde |
 | `bevy_teste/` | O teste no Bevy, com painel e cel shading |
 | `personagens/` | Fichas salvas: um arquivo por personagem, lido pelo Blender e pelo Bevy |
 | `docs/` | Aprendizados |
@@ -41,12 +42,15 @@ cargo run --offline -- --teste /tmp/fotos
 B=/Applications/Blender.app/Contents/MacOS/Blender
 
 # abrir com o painel de peças (tecla N, aba "Pecas")
-$B blender/partes_teste.blend --python blender/scripts/painel_pecas.py
+$B blender/partes_teste.blend --python blender/scripts/painel_pecas.py       # masculino
+$B blender/partes_feminino.blend --python blender/scripts/painel_pecas.py    # feminino
 
-# gerar tudo de novo: cena, fotos e arquivos do Bevy
-$B -b --factory-startup assets/chibi/3d/male_base_no_animations.blend -P blender/scripts/montar_partes.py -- "$PWD/blender/partes_teste.blend"
+# gerar tudo de novo: cenas, fotos e arquivos do Bevy
+$B -b --factory-startup -P blender/scripts/montar_partes.py -- blender/corpos/masculino.json
+$B -b --factory-startup -P blender/scripts/montar_partes.py -- blender/corpos/feminino.json
 $B -b --factory-startup blender/partes_teste.blend -P blender/scripts/fotos.py
-$B -b --factory-startup blender/partes_teste.blend -P blender/scripts/exportar_glb.py -- "$PWD/bevy_teste/assets"
+$B -b --factory-startup blender/partes_teste.blend -P blender/scripts/exportar_glb.py -- "$PWD/bevy_teste/assets" --colado
+$B -b --factory-startup blender/partes_feminino.blend -P blender/scripts/exportar_glb.py -- "$PWD/bevy_teste/assets"
 ```
 
 ## Créditos

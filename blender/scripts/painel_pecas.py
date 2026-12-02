@@ -126,7 +126,7 @@ def separar(sim):
         b, _, lado = o['slot'].partition('_'); d = Vector(DIR[b]); d.x *= -1 if lado == 'D' else 1
         o.location = d if sim else (0, 0, 0)
 # ---------- ficha: o personagem num arquivo (o Bevy le e escreve o mesmo formato, ver ficha.rs) ----------
-CORPO = 'masculino'
+def corpo_atual(): return bpy.context.scene.get('corpo', 'masculino')
 PECAS_PADRAO = dict(nariz='anime', olho='anime', boca='neutra', orelha='padrao', mao='padrao', pe='padrao')
 def pasta(): return os.environ.get('PERSONAGENS') or os.path.normpath(os.path.join(os.path.dirname(bpy.data.filepath), '..', 'personagens'))
 def nome_limpo(n): return ''.join(c for c in n.strip() if c.isalnum() or c in ' -_')[:40].strip()
@@ -140,7 +140,7 @@ def faixa(k):
 def escreve_ficha():
     m, controles = bpy.data.objects['Medidas'], [k for _, ks in GRUPOS_CORPO for k in ks]
     cor = bpy.context.scene.get('pele', PELE_PADRAO)
-    j = dict(versao=1, corpo=CORPO, pele='#' + ''.join('%02X' % round(min(max(srgb(c), 0), 1) * 255) for c in cor),
+    j = dict(versao=1, corpo=corpo_atual(), pele='#' + ''.join('%02X' % round(min(max(srgb(c), 0), 1) * 255) for c in cor),
              pecas={b: next(o['variante'] for o in pecas(b) if o.get('ativa')) for b in ORDEM},
              medidas={k: round(m[k], 3) for k in controles if abs(m[k] - 1) > .0005})
     return json.dumps(j, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
@@ -149,7 +149,8 @@ def le_ficha(txt):
     try: j = json.loads(txt)
     except ValueError as e: raise ValueError(f'arquivo com erro: {e}')
     if not isinstance(j, dict) or j.get('versao') != 1: raise ValueError('versao desconhecida')
-    if j.get('corpo', CORPO) != CORPO: raise ValueError(f"corpo '{j['corpo']}' ainda nao existe aqui")
+    c_ = j.get('corpo', 'masculino')
+    if c_ != corpo_atual(): raise ValueError(f"esta ficha usa o corpo '{c_}'; esta cena e do corpo '{corpo_atual()}'")
     avisos, quer, med = [], j.get('pecas', {}), j.get('medidas', {})
     avisos += [f"encaixe '{k}' nao existe" for k in quer if k not in ORDEM]
     for b in ORDEM:

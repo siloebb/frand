@@ -1,4 +1,4 @@
-//! Controles de corpo. So le medidas.json (feito no Blender, ver blender/scripts/medidas.py) e mexe nos ossos.
+//! Controles de corpo. So le <corpo>.json (feito no Blender, ver blender/scripts/medidas.py) e mexe nos ossos.
 use bevy::prelude::*;
 use std::collections::BTreeMap;
 
@@ -9,14 +9,24 @@ pub struct Medidas {
     pub valor: BTreeMap<String, f32>,
     escala: BTreeMap<String, Eixos>,
     desloca: BTreeMap<String, Eixos>,
-    raiz: String, quadril: String, altura: [f32; 4], // total, fixo, perna, pe
+    raiz: String, quadril: String,
+    altura: BTreeMap<String, [f32; 4]>, // por corpo: total, fixo, perna, pe
 }
 /// Osso que os controles mexem, com a posicao de fabrica.
-#[derive(Component)] pub struct Osso { nome: String, escala: Vec3, lugar: Vec3 }
+#[derive(Component)] pub struct Osso { nome: String, escala: Vec3, lugar: Vec3, altura: [f32; 4] }
 
 impl Medidas {
-    pub fn ler(txt: &str) -> Self {
-        let j: serde_json::Value = serde_json::from_str(txt).expect("medidas.json");
+    /// Os corpos usam os mesmos controles; so a altura do quadril e propria de cada um.
+    pub fn ler(corpos: &[(&str, &str)]) -> Self {
+        let mut m = Self::um(corpos[0].1);
+        for (nome, txt) in corpos {
+            let o = Self::um(txt); assert!(o.escala == m.escala && o.desloca == m.desloca && o.faixa == m.faixa, "controles diferentes no corpo {nome}");
+            m.altura.insert(nome.to_string(), o.altura[""]);
+        }
+        m
+    }
+    fn um(txt: &str) -> Self {
+        let j: serde_json::Value = serde_json::from_str(txt).expect("arquivo de medidas");
         let mapa = |k: &str| j[k].as_object().unwrap().iter().map(|(n, e)| {
             let eixo = |i: usize| e[i].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
             (n.clone(), [eixo(0), eixo(1), eixo(2)])
@@ -25,12 +35,12 @@ impl Medidas {
         let r = &j["raiz"]; let n = |k: &str| r[k].as_f64().unwrap() as f32; let t = |k: &str| r[k].as_str().unwrap().to_string();
         Self {
             valor: faixa.iter().map(|x| (x.0.clone(), 1.0)).collect(), faixa, escala: mapa("escala"), desloca: mapa("desloca"),
-            raiz: t("osso"), quadril: t("quadril"), altura: [n("total"), n("fixo"), n("perna"), n("pe")],
+            raiz: t("osso"), quadril: t("quadril"), altura: [(String::new(), [n("total"), n("fixo"), n("perna"), n("pe")])].into(),
         }
     }
-    pub fn osso(&self, nome: &str, t: &Transform) -> Option<Osso> {
+    pub fn osso(&self, corpo: &str, nome: &str, t: &Transform) -> Option<Osso> {
         let usa = nome == self.raiz || nome == self.quadril || self.escala.contains_key(nome) || self.desloca.contains_key(nome);
-        usa.then(|| Osso { nome: nome.into(), escala: t.scale, lugar: t.translation })
+        usa.then(|| Osso { nome: nome.into(), escala: t.scale, lugar: t.translation, altura: self.altura[corpo] })
     }
     pub fn medir(&mut self, v: &[(&str, f32)]) {
         for x in self.valor.values_mut() { *x = 1.0 }
@@ -39,9 +49,9 @@ impl Medidas {
     fn fator(&self, e: &Eixos) -> Vec3 { Vec3::from_array(std::array::from_fn(|i| e[i].iter().map(|k| self.valor[k]).product())) }
 }
 pub fn aplica(m: Res<Medidas>, mut q: Query<(&Osso, &mut Transform)>) {
-    let [total, fixo, perna, pe] = m.altura;
-    let f = (fixo + perna * m.valor["perna_comp"] + pe * m.valor["pe"]) / total; // quanto o quadril sobe
     for (o, mut t) in &mut q {
+        let [total, fixo, perna, pe] = o.altura;
+        let f = (fixo + perna * m.valor["perna_comp"] + pe * m.valor["pe"]) / total; // quanto o quadril sobe
         let mut e = o.escala;
         if o.nome == m.raiz { e *= f * m.valor["altura"] }
         if o.nome == m.quadril { e /= f }

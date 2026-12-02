@@ -1,8 +1,8 @@
 """Exporta para o Bevy. Nao salva nem altera o .blend.
-Blender -b partes_teste.blend --python exportar_glb.py -- <pasta de saida>
-  personagem.glb  corpo + TODAS as pecas separadas, um esqueleto, shape keys e a animacao do corpo
-  medidas.json    tabela dos controles de corpo (ver medidas.py), para o motor ler
-  colado.glb      uma combinacao colada numa malha so (para comparar a emenda)
+Blender -b <cena do corpo>.blend --python exportar_glb.py -- <pasta de saida> [--colado]
+  <corpo>.glb   corpo + TODAS as pecas separadas, um esqueleto, shape keys e a animacao do corpo
+  <corpo>.json  tabela dos controles de corpo (ver medidas.py), para o motor ler
+  colado.glb    so com --colado: uma combinacao colada numa malha so (para comparar a emenda)
 """
 import bpy, json, os, struct, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI); import painel_pecas as pp, medidas
@@ -35,7 +35,8 @@ def exporta(nome, objs):
         export_skins=True, export_morph=True, export_morph_normal=True, export_animations=True, export_animation_mode='ACTIVE_ACTIONS', export_apply=False)
     so_giros(os.path.join(SAIDA, nome))
     print('EXPORTOU', nome, len(objs), 'objetos', os.path.getsize(os.path.join(SAIDA, nome)) // 1024, 'KB')
-exporta('colado.glb', [colado])
-exporta('personagem.glb', [corpo] + pp.pecas())
+nome = pp.corpo_atual()
+if '--colado' in sys.argv: exporta('colado.glb', [colado])
+exporta(nome + '.glb', [corpo] + pp.pecas())
 
-json.dump(medidas.tabela(esq), open(os.path.join(SAIDA, 'medidas.json'), 'w'), indent=1)
+json.dump(medidas.tabela(esq), open(os.path.join(SAIDA, nome + '.json'), 'w'), indent=1)

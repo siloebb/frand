@@ -1,0 +1,19 @@
+{
+  "corpo": "feminino",
+  "medidas": {
+    "altura": 1.1,
+    "braco_gross": 1.2,
+    "ombro": 1.2,
+    "perna_comp": 1.1
+  },
+  "pecas": {
+    "boca": "neutra",
+    "mao": "padrao",
+    "nariz": "anime",
+    "olho": "bravo",
+    "orelha": "padrao",
+    "pe": "padrao"
+  },
+  "pele": "#AD7C5D",
+  "versao": 1
+}
