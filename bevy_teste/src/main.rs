@@ -1,6 +1,6 @@
 //! Teste do personagem modular do frand2 no Bevy.
 //!   cargo run --offline                  janela com painel
-//!   cargo run --offline -- --peca X     abre mostrando so uma peca (mao/padrao, chapeu/palha, corpo...)
+//!   cargo run --offline -- --peca X     abre mostrando so uma peca (mao/padrao, chapeu/palha, corpo...). Com |feminino no fim, nesse corpo
 //!   cargo run --offline -- --juntas      ignora as pecas em arquivo proprio: tudo vem do .glb do corpo (para comparar; vale junto com as outras opcoes)
 //!   cargo run --offline -- --teste DIR   sem janela: tira as fotos de conferencia em DIR e sai
 mod avulsas; mod camera;
@@ -103,7 +103,12 @@ fn main() {
     let av = if args.iter().any(|a| a == "--juntas") { Avulsas::default() } else { Avulsas::ler() };
     let mut med = Medidas::ler(&CORPOS); let juntas = av.juntas(&med.cat); av.completa(&mut med.cat);
     if let Some(i) = args.iter().position(|a| a == "--peca") {
-        let mut v = ver::Ver::default(); if let Err(e) = v.abre(&med.cat, args.get(i + 1).map_or("", |x| x)) { eprintln!("--peca: {e}"); std::process::exit(1) }
+        let sai = |e: String| -> ! { eprintln!("--peca: {e}"); std::process::exit(1) }; let quem = args.get(i + 1).map_or("", |x| x); let (quem, pedido) = quem.split_once('|').map_or((quem, None), |(a, b)| (a, Some(b)));
+        let mut v = ver::Ver::default(); if let Err(e) = v.abre(&med.cat, quem) { sai(e) }
+        // sem dizer o corpo: o primeiro em que ela serve
+        let vai = |c: &str| v.parte == ver::CORPO || av.vai(c, &v.parte, &v.peca); let nomes: Vec<&str> = CORPOS.iter().map(|c| c.0).filter(|c| vai(c)).collect();
+        let Some(corpo) = (match pedido { Some(p) => nomes.iter().find(|c| **c == p), None => nomes.first() }) else { sai(format!("'{quem}' não serve no corpo '{}'. Serve em: {}", pedido.unwrap_or(""), nomes.join(", "))) };
+        app.insert_resource(Estado { corpo: corpo.to_string(), ..default() });
         let mut t = painel::Tela::default(); t.aba = ver::ABA.into(); app.insert_resource(v).insert_resource(t);
     }
     app.insert_resource(Juntas(juntas)).insert_resource(av).insert_resource(med);

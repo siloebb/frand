@@ -8,7 +8,7 @@ Aba **Peça** do app. Mostra uma peça sozinha, com os campos, as informações 
 cargo run -- --peca mao/padrao
 ```
 
-Também vale `--peca corpo`.
+Também vale `--peca corpo`. Para escolher o corpo: `--peca "mao/padrao|feminino"`. Sem escolher, abre no primeiro corpo em que a peça serve.
 
 ## As cores
 | Cor | O que é |
