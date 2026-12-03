@@ -224,11 +224,12 @@ fn aba_visual(ui: &mut egui::Ui, est: &mut Estado, fundos: &mut Vec<String>) {
         ui.checkbox(&mut k.tres, "Sombra em 3 tons");
         ui.add_space(4.0);
         let mut l = vec![("Contorno".to_string(), k.contorno, 0.0, 6.0, true), ("Tamanho da sombra".into(), k.corte, 0.2, 0.9, true), ("Maciez da sombra".into(), k.maciez, 0.0, 0.25, true), ("Brilho na borda".into(), k.borda, 0.0, 1.0, true)];
-        if k.propria { l.push(("Força da sombra".into(), k.forca, 0.0, 2.0, true)) }
-        deslizes(ui, "cel", &mut l); (k.contorno, k.corte, k.maciez, k.borda) = (l[0].1, l[1].1, l[2].1, l[3].1);
-        if let Some(x) = l.get(4) { k.forca = x.1 }
+        for (n, v, z, livre) in [("Força da sombra", k.forca, 2.0, k.propria), ("Contorno claro", k.linha_clara, 0.8, k.linha_propria)] { l.push((n.into(), v, 0.0, z, livre)) }
+        deslizes(ui, "cel", &mut l); (k.contorno, k.corte, k.maciez, k.borda, k.forca, k.linha_clara) = (l[0].1, l[1].1, l[2].1, l[3].1, l[4].1, l[5].1);
         ui.add_space(4.0);
         ui.checkbox(&mut k.propria, "Sombra da cor de cada peça");
+        ui.checkbox(&mut k.linha_propria, "Contorno da cor de cada peça");
+        if !k.linha_propria { let mut c = k.linha; if titulo_cor(ui, "Cor do contorno", &mut c) { k.linha = c } }
         if !k.propria { let mut c = k.sombra; if titulo_cor(ui, "Cor da sombra", &mut c) { k.sombra = c } }
     });
     if k != est.cel { est.cel = k }
@@ -253,10 +254,12 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
             for (n, _) in CORPOS { if ui.add_sized([w.floor(), 30.0], egui::Button::new(format!("Corpo {n}")).selected(est.corpo == n)).clicked() { est.corpo = n.into() } }
         });
         ui.add_space(4.0); ui.separator();
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 3.0; ui.spacing_mut().button_padding.x = 2.0; let w = ((ui.available_width() - 3.0 * (abas.len() - 1) as f32) / abas.len() as f32).floor();
-            for a in &abas { if ui.add_sized([w, 30.0], egui::Button::new(RichText::new(a).size(13.5)).selected(tela.aba == *a)).clicked() { tela.aba = a.clone() } }
-        });
+        // ate 6 abas cabem numa linha; depois disso, 4 por linha
+        let cada = if abas.len() > 6 { 4 } else { abas.len() };
+        for fila in abas.chunks(cada) { ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 3.0; ui.spacing_mut().button_padding.x = 2.0; let w = ((ui.available_width() - 3.0 * (cada - 1) as f32) / cada as f32).floor();
+            for a in fila { if ui.add_sized([w, 28.0], egui::Button::new(RichText::new(a).size(13.5)).selected(tela.aba == *a)).clicked() { tela.aba = a.clone() } }
+        }); }
         ui.separator();
         egui::ScrollArea::vertical().id_salt(tela.aba.clone()).auto_shrink([false, false]).show(ui, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 2, right: 12, top: 0, bottom: 12 }).show(ui, |ui| {
@@ -294,8 +297,9 @@ pub fn fotografa(mut n: Local<usize>, mut tela: ResMut<Tela>, mut c: Commands, m
     use bevy::render::view::screenshot::{save_to_disk, Screenshot};
     let (aba, q, abas) = (*n / 60, *n % 60, abas(&med.cat)); *n += 1;
     if *n == 1 && let Ok(l) = std::env::var("FOTO_LADOS") { for b in l.split(',') { tela.lado.insert(b.into(), Lado::D); } }
+    if *n == 1 && let Ok(l) = std::env::var("FOTO_PECAS") { for (b, v) in l.split(',').filter_map(|x| x.split_once('/')) { med.cat.veste(&mut est.partes, b, v) } }
     if let Ok(p) = std::env::var("FOTO_PENTE") { for (b, v) in &med.penteados[&p] { med.cat.veste(&mut est.partes, b, v) } }
-    if *n == 1 && let Ok(i) = std::env::var("FOTO_FUNDO") { est.fundo = fundo::prontos().into_iter().find(|x| x.0 == i).map(|x| x.1).unwrap_or(fundo::Fundo { imagem: Some(i), ..default() }) }
+    if *n == 5 && let Ok(i) = std::env::var("FOTO_FUNDO") { est.fundo = fundo::prontos().into_iter().find(|x| x.0 == i).map(|x| x.1).unwrap_or(fundo::Fundo { imagem: Some(i), ..default() }) }
     if aba < abas.len() {
         tela.aba = abas[aba].clone();
         if q == 50 { c.spawn(Screenshot::primary_window()).observe(save_to_disk(format!("{dir}/aba_{aba}.png"))); }
@@ -306,7 +310,7 @@ pub fn fotografa(mut n: Local<usize>, mut tela: ResMut<Tela>, mut c: Commands, m
 }
 #[cfg(test)]
 mod tests {
-    #[test] fn abas_vem_das_partes() { assert_eq!(super::abas(&crate::Medidas::ler(&crate::CORPOS).cat), ["Ficha", "Corpo", "Rosto", "Cabelo", "Roupa", "Visual"]); }
+    #[test] fn abas_vem_das_partes() { assert_eq!(super::abas(&crate::Medidas::ler(&crate::CORPOS).cat), ["Ficha", "Corpo", "Rosto", "Cabelo", "Roupa", "Acessórios", "Visual"]); }
     #[test] fn nomes() { assert_eq!(super::nome("manga_longa"), "Manga longa"); assert_eq!(super::nome("pe"), "Pé"); assert_eq!(super::nome(""), ""); }
     #[test] fn toda_medida_aparece() { let m = crate::Medidas::ler(&crate::CORPOS); for (k, _, _) in &m.faixa { assert!(super::GRUPOS.iter().any(|g| g.1.contains(&k.as_str())), "{k} sem lugar no painel") } assert_eq!(super::GRUPOS.iter().map(|g| g.1.len()).sum::<usize>(), m.faixa.len()); }
 }

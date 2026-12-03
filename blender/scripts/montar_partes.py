@@ -33,7 +33,7 @@ CORES = {
 sys.path.insert(0, AQUI); import partes
 PADROES, PARTES = partes.carregar(os.path.join(AQUI, '..', 'partes'))      # um arquivo por parte: pecas e campos que da para mudar
 hexa = lambda h: tuple((lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
-MATS = {}
+MATS, TEXTURAS = {}, {}      # TEXTURAS: imagens que as pecas importadas trouxeram
 def novo_mat(nome, cor):
     m = bpy.data.materials.new(nome); m.diffuse_color = (*cor, 1); m.use_nodes = True
     b = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
@@ -59,13 +59,17 @@ def com_paleta(slot):
     for nome, entra in (('brilho_', 'Emission Color'), ('paleta_', 'Base Color')):
         t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.new(nome + slot, *[LADO_P[slot.split('_')[0]]] * 2); t.interpolation = 'Linear'; t.extension = 'EXTEND'; nt.links.new(t.outputs['Color'], b.inputs[entra])
     nt.nodes.active = t; t.select = True; return m
+def com_textura(m, im):
+    nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.name = 'tinta'
+    x.inputs['Factor'].default_value = 1; cores_ = [i for i in x.inputs if i.type == 'RGBA']; nt.links.new(t.outputs['Color'], cores_[0]); cores_[1].default_value = (1, 1, 1, 1); nt.links.new(next(o for o in x.outputs if o.type == 'RGBA'), b.inputs['Base Color'])
+    nt.nodes.active = t; t.select = True
 def material(nome, m):
     """Material de uma face e o quadradinho dela na paleta. Pele: o da parte. "tecido": recebe luz e contorno. O resto: cor chapada, na paleta."""
     if m in CORES: return MATS[m], None
     slot = nome.split('__')[0]; b = slot.split('_')[0]
     if m.startswith('tecido'):
         n, usa, cel = 'tecido_' + slot + ('+' + m.split('+')[1] if '+' in m else ''), m.split('+')[1] if '+' in m else 'tecido', None
-        if n not in MATS: MATS[n] = novo_mat(n, (.5, .5, .5))
+        if n not in MATS: MATS[n] = novo_mat(n, (.5, .5, .5)); com_textura(MATS[n], TEXTURAS[usa]) if usa in TEXTURAS else None
     else:
         n, usa, cel = 'paleta_' + slot, m, celula(b, m)
         if n not in MATS: MATS[n] = com_paleta(slot)
@@ -765,6 +769,19 @@ for L, sx, s in (('E', 1, 'Left'), ('D', -1, 'Right')):
         return Vector((c.x + (p.x - c.x) * (1 + .35 * k), c.y + (p.y - c.y) * (1 + .6 * k), p.z))
     deformada(slot, 'grande', pezao)
 
+# pecas importadas que se costuram no corpo
+import importadas
+CAB_ = [POS[v] for vs, _ in FACES['cabeca'] for v in vs]
+def perto(p): h_, n_, *_ = BVH.find_nearest(p); return h_, n_
+CTX = dict(bm=bm, cabeca=cabeca, normal=normal_original, afasta=lambda c_: PADROES['camadas'][str(c_)], G=G, corpo=K['nome'], perto=perto, texturas=TEXTURAS, caixa_da_cabeca=(Vector([min(p[i] for p in CAB_) for i in range(3)]), Vector([max(p[i] for p in CAB_) for i in range(3)])))
+for b_, p_ in PARTES.items():
+    if p_.get('tipo') == 'roupa': continue
+    for var_, rec in p_['variantes'].items():
+        if 'importada' not in rec: continue
+        for slot_ in ([b_ + '_E', b_ + '_D'] if p_.get('lados') else [b_]):
+            an_ = ANEL[slot_]; pts_, faces_, uvs_, pesos_, nor_ = importadas.encaixe(CTX, slot_, rec, an_, POS, [PESO[v] for v in an_], lambda p: PESO[kd.find(p)[1]], [NORMAL[v] for v in an_])
+            ob = objeto(f'{slot_}__{var_}', pts_, faces_, None, pesos_, nor_, col_slot(slot_), uvs_); registrar(ob, slot_, var_, False); print('IMPORTADA', ob.name, 'v', len(pts_))
+
 # ---------- 3b. roupas, cabelo e sobrancelha (receitas em blender/partes) ----------
 import roupas, cabelos, sobrancelhas
 ROUPAS_P = {b: p for b, p in PARTES.items() if p.get('tipo') == 'roupa'}; SB = dict(EXPR['sobrancelha'], **{k: PARTES['sobrancelha'][k] for k in ('altura', 'variantes')})
@@ -781,7 +798,7 @@ for n_, x_ in EXPR['prontas'].items():
 bpy.context.scene['expressoes'] = json.dumps(dict(controles=CONTROLES, fala=list(EXPR['fala']), prontas=PRONTAS))
 CLS = sorted(set(cl.values())); camada_cl = bm.faces.layers.int.new('classe')
 for i_, f in enumerate(bm.faces): f[camada_cl] = CLS.index(CLASSE_FINAL[i_])
-MOLAS, COBERTA = {}, {}; C_ROUPA = colecao('Roupas'); CTX = dict(bm=bm, nomes=CLS, cabeca=cabeca, normal=normal_original, afasta=lambda c_: PADROES['camadas'][str(c_)], G=G)
+MOLAS, COBERTA = {}, {}; C_ROUPA = colecao('Roupas'); CTX['nomes'] = CLS
 def so_de_um_lado(sx, pts, faces, pesos, uvs, chaves):
     """Metade da peca: as faces do lado esquerdo (sx 1) ou direito (-1). Chave que nao mexe nesse lado fica de fora."""
     fs = [(f, u) for f, u in zip(faces, uvs) if sum(pts[i].x for i in f[0]) * sx > 0]; ids = sorted({i for (f, _), _ in fs for i in f}); ix = {i: k for k, i in enumerate(ids)}
@@ -791,7 +808,7 @@ for b_, R_ in ROUPAS_P.items():
     for var_, rec in R_['variantes'].items():
         ch_sb = {}
         if b_ == 'sobrancelha': pts_, faces_, pesos_, uvs_, ch_sb = sobrancelhas.fazer(rosto, lambda p: PESO[kd.find(p)[1]], {'E': (ox_ + OL['meio'], oz_), 'D': (-ox_ + OL['meio'], oz_)}, SB, rec); mola_, cob_ = None, set()
-        else: pts_, faces_, pesos_, uvs_, mola_, cob_ = (cabelos if b_.startswith('cabelo-') else roupas).fazer(CTX, b_, var_, rec); COBERTA[f'{b_}__{var_}'] = cob_
+        else: pts_, faces_, pesos_, uvs_, mola_, cob_ = (importadas if 'importada' in rec else cabelos if b_.startswith('cabelo-') else roupas).fazer(CTX, b_, var_, rec); COBERTA[f'{b_}__{var_}'] = cob_
         assert not (R_.get('lados') and (mola_ or cob_ or rec.get('cobre'))), f'{b_}: peca com lados nao pode ter mola nem esconder pele'
         # uma peca pode ter grupos com balanco diferente: cada um vira uma entrada
         ms_ = mola_ if isinstance(mola_, list) else [mola_] if mola_ else []
@@ -809,7 +826,7 @@ for b_, R_ in ROUPAS_P.items():
 def usa(b, v): return lambda d: '*mola' in USOU[b, v] if d['canal'] == 'movimento' else bool((set(partes.materiais(d)) | {m for m, x in partes.pintam(PARTES[b]).items() if d['id'] in x}) & USOU[b, v])
 INFO = {}
 for b_, p_ in PARTES.items():
-    INFO[b_] = {k: p_.get(k, x) for k, x in (('nome', b_), ('aba', ''), ('ordem', 0), ('lados', False), ('padrao', ''))} | dict(roupa=p_.get('tipo') == 'roupa', variantes={})
+    INFO[b_] = {k: p_.get(k, x) for k, x in (('nome', b_), ('aba', ''), ('ordem', 0), ('lados', False), ('padrao', ''))} | dict(roupa=p_.get('tipo') == 'roupa', opcional=p_.get('opcional', False), variantes={})
     for v_, r_ in p_['variantes'].items():
         cs_ = partes.campos(PADROES, p_, v_, usa(b_, v_))
         for d in cs_: d['alvos'] = [m for m in partes.materiais(d) if m in USOU[b_, v_]]; d.pop('material', None); d.update(canal='pintura', alvos=[m for m, x in partes.pintam(p_).items() if d['id'] in x]) if not d['alvos'] and d['canal'] == 'cor' else None; d['paleta'] = bool(d['alvos']) and d['alvos'][0] in CELAS[b_]
@@ -830,6 +847,7 @@ for p_ in corpo.data.polygons:
     k_ = sum(1 << i for i, n in enumerate(MASCARA) if all(ch_[v] in COBERTA[n] for v in p_.vertices))
     for l_ in p_.loop_indices: uv_c.data[l_].uv = (k_, 0)
 corpo.data.uv_layers.active_index = 0
+assert len(MASCARA) <= 24, 'o mapa cobre so guarda 24 roupas'
 print('MASCARA', {n: sum(1 for p_ in corpo.data.polygons if int(uv_c.data[p_.loop_start].uv[0]) >> i & 1) for i, n in enumerate(MASCARA)}, 'de', len(corpo.data.polygons))
 bpy.context.scene['mascara'] = ','.join(MASCARA)
 

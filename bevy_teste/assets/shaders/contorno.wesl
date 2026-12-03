@@ -12,9 +12,11 @@ import bevy_pbr::render::{
 
 struct Contorno {
     cor: vec4<f32>,
-    medida: vec4<f32>, // x = pixels, y = maximo no mundo
+    medida: vec4<f32>, // x = pixels, y = maximo no mundo, z = 1 se tem textura
 };
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> m: Contorno;
+@group(constants::MATERIAL_BIND_GROUP) @binding(1) var textura: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(2) var textura_s: sampler;
 
 @if(MORPH_TARGETS)
 fn deforma(entra: UncompressedVertex, inst: u32) -> UncompressedVertex {
@@ -59,6 +61,8 @@ fn vertex(entra: Vertex) -> VertexOutput {
     out.world_position = p;
     out.world_normal = normal;
     out.position = position_world_to_clip(p.xyz);
+@if(VERTEX_UVS_A)
+    out.uv = v.uv;
 @if(VERTEX_OUTPUT_INSTANCE_INDEX)
     out.instance_index = entra.instance_index;
     return out;
@@ -66,5 +70,7 @@ fn vertex(entra: Vertex) -> VertexOutput {
 
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
+@if(VERTEX_UVS_A)
+    if m.medida.z > 0.5 { let t = textureSample(textura, textura_s, in.uv); if t.a < 0.5 { discard; } return vec4(m.cor.rgb * t.rgb, 1.0); }
     return m.cor;
 }

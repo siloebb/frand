@@ -1,0 +1,15 @@
+{
+  "nome": "Chapéu",
+  "aba": "Acessórios",
+  "ordem": 100,
+  "tipo": "roupa",
+  "opcional": true,
+  "padrao": "nenhuma",
+  "campos": {
+    "cor": {
+      "usa": "cor",
+      "padrao": "#B08A4A"
+    }
+  },
+  "variantes": {}
+}

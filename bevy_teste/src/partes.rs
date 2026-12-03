@@ -10,7 +10,7 @@ use std::{collections::{BTreeMap, BTreeSet}, sync::LazyLock};
 #[derive(Clone, PartialEq)]
 pub struct Campo { pub id: String, pub grupo: Vec<String>, pub nome: String, pub tipo: String, pub padrao: Valor, pub liga: [f32; 3], pub faixa: (f32, f32), pub opcoes: Vec<String>, pasta: String, alvos: Vec<String>, paleta: bool, pub canal: String, segue: String }
 #[derive(Clone, PartialEq)] pub struct Variante { pub id: String, pub nome: String, pub cobre: Vec<String>, pub campos: Vec<Campo> }
-#[derive(Clone, PartialEq)] pub struct Parte { pub base: String, pub nome: String, pub aba: String, pub lados: bool, pub roupa: bool, pub padrao: String, pub variantes: Vec<Variante> }
+#[derive(Clone, PartialEq)] pub struct Parte { pub base: String, pub nome: String, pub aba: String, pub lados: bool, pub roupa: bool, pub opcional: bool, pub padrao: String, pub variantes: Vec<Variante> }
 #[derive(Clone, PartialEq, Default)] pub struct Catalogo { pub partes: Vec<Parte>, paletas: BTreeMap<String, Paleta> }
 /// A imagem de um encaixe: tamanho, lugar de cada cor e as camadas das areas pintadas.
 #[derive(Clone, PartialEq)] struct Paleta { lado: usize, celas: BTreeMap<String, [usize; 4]>, pinturas: BTreeMap<String, Vec<Value>> }
@@ -35,7 +35,7 @@ impl Parte {
     pub fn slots(&self) -> Vec<String> { if self.lados { vec![format!("{}_E", self.base), format!("{}_D", self.base)] } else { vec![self.base.clone()] } }
     /// Os campos da peca. Sem peca ("nenhuma"), a cor continua guardada.
     pub fn campos(&self, peca: &str) -> Vec<&Campo> {
-        match self.variantes.iter().find(|v| v.id == peca) { Some(v) => v.campos.iter().collect(), None => self.variantes[0].campos.iter().filter(|d| d.id == "cor").collect() }
+        match self.variantes.iter().find(|v| v.id == peca) { Some(v) => v.campos.iter().collect(), None => self.variantes.first().into_iter().flat_map(|v| &v.campos).filter(|d| d.id == "cor").collect() }
     }
     pub fn tem(&self, peca: &str) -> bool { self.roupa && peca == "nenhuma" || self.variantes.iter().any(|v| v.id == peca) }
 }
@@ -43,7 +43,7 @@ impl Catalogo {
     pub fn ler(partes: &Value, paletas: &Value) -> Self {
         let t = |d: &Value, k: &str| d[k].as_str().unwrap_or("").to_string();
         let variante = |v: &Value| Variante { id: t(v, "id"), nome: t(v, "nome"), cobre: v["cobre"].as_array().into_iter().flatten().map(|x| x.as_str().unwrap().to_string()).collect(), campos: v["campos"].as_array().unwrap().iter().map(campo).collect() };
-        Self { partes: partes.as_array().expect("partes").iter().map(|p| Parte { base: t(p, "base"), nome: t(p, "nome"), aba: t(p, "aba"), lados: p["lados"] == json!(true), roupa: p["roupa"] == json!(true), padrao: t(p, "padrao"), variantes: p["variantes"].as_array().unwrap().iter().map(variante).collect() }).collect(), paletas: paletas.as_object().expect("paletas").iter().map(|(b, p)| (b.clone(), Paleta { lado: p["lado"].as_u64().unwrap() as usize, celas: serde_json::from_value(p["celas"].clone()).unwrap(), pinturas: serde_json::from_value(p["pinturas"].clone()).unwrap() })).collect() }
+        Self { partes: partes.as_array().expect("partes").iter().map(|p| Parte { base: t(p, "base"), nome: t(p, "nome"), aba: t(p, "aba"), lados: p["lados"] == json!(true), roupa: p["roupa"] == json!(true), opcional: p["opcional"] == json!(true), padrao: t(p, "padrao"), variantes: p["variantes"].as_array().unwrap().iter().map(variante).collect() }).collect(), paletas: paletas.as_object().expect("paletas").iter().map(|(b, p)| (b.clone(), Paleta { lado: p["lado"].as_u64().unwrap() as usize, celas: serde_json::from_value(p["celas"].clone()).unwrap(), pinturas: serde_json::from_value(p["pinturas"].clone()).unwrap() })).collect() }
     }
     pub fn parte(&self, b: &str) -> Option<&Parte> { self.partes.iter().find(|p| p.base == b) }
     pub fn de_fabrica(&self) -> Usos { self.partes.iter().flat_map(|p| p.slots().into_iter().map(|s| (s, Uso { peca: p.padrao.clone(), valores: default() }))).collect() }
@@ -149,12 +149,18 @@ pub fn paleta(lado: usize, cs: &[Cel]) -> (Image, Image) {
             if br > 0.0 { let l = LinearRgba::from(Srgba::rgb(k[0], k[1], k[2])) * br; let l = s([l.red, l.green, l.blue]); for n in 0..3 { luz[o + n] = b(l[n]) } }
         } }
     }
-    (imagem(lado, cor), imagem(lado, luz))
+    (imagem(lado, cor, 8), imagem(lado, luz, 8))
 }
-/// Com versoes menores (de longe nao cintila). Para quando um quadradinho da paleta teria menos de 4 pontos.
-fn imagem(lado: usize, px: Vec<u8>) -> Image {
+/// A textura de uma peca com versoes menores. So quadrada e de lado 2, 4, 8... (o importador deixa assim).
+pub fn com_menores(im: &Image) -> Option<Image> {
+    let t = im.size(); let px = im.data.clone()?;
+    if t.x != t.y || !t.x.is_power_of_two() || im.texture_descriptor.format != TextureFormat::Rgba8UnormSrgb || px.len() != (t.x * t.y * 4) as usize { return None }
+    let mut r = imagem(t.x as usize, px, 1); let mut s = bevy::image::ImageSamplerDescriptor::linear(); s.set_address_mode(bevy::image::ImageAddressMode::Repeat); r.sampler = bevy::image::ImageSampler::Descriptor(s); Some(r)
+}
+/// Com versoes menores (de longe nao cintila). Para quando um pedaco (na paleta, um quadradinho: 1/8 do lado) teria menos de 4 pontos.
+fn imagem(lado: usize, px: Vec<u8>, pedacos: usize) -> Image {
     let (mut todos, mut nivel, mut l, mut n) = (px.clone(), px, lado, 1u32);
-    while l / 2 / 8 >= 4 {
+    while l / 2 / pedacos >= 4 {
         let m = l / 2; let mut v = vec![0u8; m * m * 4];
         for j in 0..m { for i in 0..m { for q in 0..4 { let p = |a: usize, b: usize| nivel[((j * 2 + b) * l + i * 2 + a) * 4 + q] as u32; v[(j * m + i) * 4 + q] = ((p(0, 0) + p(1, 0) + p(0, 1) + p(1, 1) + 2) / 4) as u8 } } }
         todos.extend(&v); nivel = v; l = m; n += 1;
@@ -179,6 +185,7 @@ fn escreve_um(cat: &Catalogo, u: &Usos, s: &str) -> Value {
 pub fn escreve(cat: &Catalogo, u: &Usos) -> Value {
     let mut r = Map::new();
     for p in &cat.partes {
+        if p.opcional && u[&p.base].peca == "nenhuma" { continue }
         let ss = p.slots(); let js: Vec<Value> = ss.iter().map(|s| escreve_um(cat, u, s)).collect();
         if js.iter().all(|x| *x == js[0]) { r.insert(p.base.clone(), js[0].clone()); } else { for (s, x) in ss.into_iter().zip(js) { r.insert(s, x); } }
     }

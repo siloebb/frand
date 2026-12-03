@@ -6,7 +6,7 @@ Tem sobrancelhas e expressões: feliz, bravo, triste, susto e outras.
 As peças são montadas no Blender e testadas no Bevy (motor de jogo em Rust).
 
 Situação: **fase de testes**. O que já funciona, o que falta e o que aprendemos está em
-[docs/aprendizados.md](docs/aprendizados.md).
+[docs/aprendizados](docs/aprendizados/README.md).
 
 ![Normal e cel shading](bevy_teste/fotos/5_cel_normal_x_cel.png)
 
@@ -24,7 +24,9 @@ Situação: **fase de testes**. O que já funciona, o que falta e o que aprendem
 | `blender/partes_*.blend` | As cenas prontas, uma por corpo. São geradas por script: mudança feita à mão se perde |
 | `bevy_teste/` | O teste no Bevy, com painel e cel shading |
 | `personagens/` | Fichas salvas: um arquivo por personagem, lido pelo Blender e pelo Bevy |
-| `docs/` | Aprendizados |
+| `blender/pecas/` | Peças importadas ([como fazer](docs/aprendizados/importar-peca.md)) |
+| `blender/atualizar.sh` | Refaz os dois corpos e manda para o Bevy |
+| `docs/` | Aprendizados, uma página por assunto |
 
 ## Como rodar
 

@@ -447,6 +447,7 @@
    "lados": true,
    "padrao": "normal",
    "roupa": true,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -668,6 +669,7 @@
    "lados": true,
    "padrao": "anime",
    "roupa": false,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -1601,6 +1603,7 @@
    "lados": false,
    "padrao": "neutra",
    "roupa": false,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -1747,6 +1750,7 @@
    "lados": false,
    "padrao": "anime",
    "roupa": false,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -1786,6 +1790,25 @@
      "cobre": [],
      "campos": [],
      "id": "longo_retangular"
+    },
+    {
+     "nome": "Focinho",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Ponta",
+       "tipo": "cor",
+       "padrao": "#E79595",
+       "id": "ponta",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "porco-ponta"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "porco"
     }
    ],
    "base": "nariz"
@@ -1797,6 +1820,7 @@
    "lados": true,
    "padrao": "padrao",
    "roupa": false,
+   "opcional": false,
    "variantes": [
     {
      "nome": "Padrão",
@@ -1836,6 +1860,25 @@
      "cobre": [],
      "campos": [],
      "id": "sem_orelha"
+    },
+    {
+     "nome": "Gato",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Pelo",
+       "tipo": "cor",
+       "padrao": "#594B45",
+       "id": "pelo",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "gato-pelo"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "gato"
     }
    ],
    "base": "orelha"
@@ -1847,6 +1890,7 @@
    "lados": true,
    "padrao": "padrao",
    "roupa": false,
+   "opcional": false,
    "variantes": [
     {
      "nome": "Padrão",
@@ -1940,6 +1984,7 @@
    "lados": true,
    "padrao": "padrao",
    "roupa": false,
+   "opcional": false,
    "variantes": [
     {
      "nome": "Padrão",
@@ -2005,6 +2050,7 @@
    "lados": false,
    "padrao": "normal",
    "roupa": true,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -2073,6 +2119,7 @@
    "lados": false,
    "padrao": "lado",
    "roupa": true,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -2168,6 +2215,7 @@
    "lados": false,
    "padrao": "curto",
    "roupa": true,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -2308,6 +2356,7 @@
    "lados": false,
    "padrao": "curto",
    "roupa": true,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -2507,6 +2556,7 @@
    "lados": false,
    "padrao": "camiseta",
    "roupa": true,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -2564,6 +2614,25 @@
       }
      ],
      "id": "regata"
+    },
+    {
+     "nome": "Listrada",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Tinta",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tx-listrada-malha"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "listrada"
     }
    ],
    "base": "camisa"
@@ -2575,6 +2644,7 @@
    "lados": false,
    "padrao": "calca",
    "roupa": true,
+   "opcional": false,
    "variantes": [
     {
      "nome": "Calça",
@@ -2657,6 +2727,7 @@
    "lados": false,
    "padrao": "sapato",
    "roupa": true,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -2710,6 +2781,7 @@
    "lados": false,
    "padrao": "nenhuma",
    "roupa": true,
+   "opcional": false,
    "variantes": [
     {
      "nome": "",
@@ -2734,6 +2806,111 @@
     }
    ],
    "base": "luva"
+  },
+  {
+   "nome": "Chapéu",
+   "aba": "Acessórios",
+   "ordem": 100,
+   "lados": false,
+   "padrao": "nenhuma",
+   "roupa": true,
+   "opcional": true,
+   "variantes": [
+    {
+     "nome": "Palha",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#E1BF76",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Fita",
+       "tipo": "cor",
+       "padrao": "#C43038",
+       "id": "fita",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "palha-fita"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "palha"
+    }
+   ],
+   "base": "chapeu"
+  },
+  {
+   "nome": "Óculos e máscara",
+   "aba": "Acessórios",
+   "ordem": 101,
+   "lados": false,
+   "padrao": "nenhuma",
+   "roupa": true,
+   "opcional": true,
+   "variantes": [
+    {
+     "nome": "Redondo",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#272730",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "redondo"
+    }
+   ],
+   "base": "oculos"
+  },
+  {
+   "nome": "Nas costas",
+   "aba": "Acessórios",
+   "ordem": 102,
+   "lados": false,
+   "padrao": "nenhuma",
+   "roupa": true,
+   "opcional": true,
+   "variantes": [
+    {
+     "nome": "Mochila",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Tinta",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tx-mochila-lona"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "mochila"
+    }
+   ],
+   "base": "costas"
   }
  ],
  "paletas": {
@@ -2919,6 +3096,21 @@
    "lado": 64,
    "celas": {},
    "pinturas": {}
+  },
+  "chapeu": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "oculos": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "costas": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
   }
  },
  "penteados": {
@@ -3071,6 +3263,7 @@
   "camisa__camiseta",
   "camisa__manga_longa",
   "camisa__regata",
+  "camisa__listrada",
   "calca__calca",
   "calca__bermuda",
   "calcado__sapato",

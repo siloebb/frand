@@ -4,7 +4,7 @@
 mod camera;
 mod cel;
 mod expressao;
-mod ficha; mod fundo;
+mod ficha; mod fundo; mod visual;
 mod medidas; mod mola; mod painel; mod partes; mod recorte;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,
@@ -25,8 +25,8 @@ const CORPOS: [(&str, &str); 2] = [("masculino", include_str!("../assets/masculi
 const PELE: [f32; 3] = [0.90, 0.50, 0.32];
 
 #[derive(Clone, PartialEq)]
-struct Cel { liga: bool, contorno: f32, corte: f32, maciez: f32, tres: bool, borda: f32, propria: bool, forca: f32, sombra: [f32; 3] } // propria: a sombra sai da cor de cada peca; sombra: a cor unica, quando nao
-impl Default for Cel { fn default() -> Self { Self { liga: true, contorno: 2.5, corte: 0.52, maciez: 0.01, tres: false, borda: 0.35, propria: true, forca: 1.0, sombra: [0.72, 0.42, 0.45] } } }
+struct Cel { liga: bool, contorno: f32, corte: f32, maciez: f32, tres: bool, borda: f32, propria: bool, forca: f32, sombra: [f32; 3], linha_propria: bool, linha_clara: f32, linha: [f32; 3] } // propria: a sombra sai da cor de cada peca; sombra: a cor unica, quando nao
+impl Default for Cel { fn default() -> Self { Self { liga: true, contorno: 2.5, corte: 0.52, maciez: 0.01, tres: false, borda: 0.35, propria: true, forca: 1.0, sombra: [0.72, 0.42, 0.45], linha_propria: true, linha_clara: 0.22, linha: [0.020, 0.006, 0.008] } } }
 
 #[derive(Resource)]
 struct Estado {
@@ -59,11 +59,12 @@ impl Default for Estado {
 #[derive(Component)] struct Opcional(String);
 #[derive(Component)] struct PosParada(Transform);
 #[derive(Component)] struct Toca(AnimationNodeIndex);
-#[derive(Resource, Default)] struct Cores(BTreeMap<String, (Handle<StandardMaterial>, Handle<Toon>, Color)>, u32); // o numero sobe a cada arquivo carregado
+#[derive(Resource, Default)] struct Cores(BTreeMap<String, Tintas>, u32); // o numero sobe a cada arquivo carregado
+/// O que pinta um material do arquivo: normal, cel, contorno, cor de origem e textura propria.
+struct Tintas { normal: Handle<StandardMaterial>, cel: Handle<Toon>, linha: Handle<Contorno>, cor: Color, textura: Option<Handle<Image>> }
 /// Os dois jeitos de pintar o mesmo pedaco.
 #[derive(Component)] struct Dois(Handle<StandardMaterial>, Handle<Toon>);
 #[derive(Component)] struct Linha;
-#[derive(Resource)] struct Tinta(Handle<Contorno>);
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -90,7 +91,7 @@ fn main() {
     } else {
         app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: Some(Window { title: "frand2: teste no Bevy".into(), resolution: (1280, 800).into(), ..default() }), ..default() }))
             .add_plugins(EguiPlugin::default()).init_resource::<painel::Tela>()
-            .add_systems(Startup, (abre_janela, painel::abre)).add_systems(EguiPrimaryContextPass, painel::painel).add_systems(Update, (camera::mexe.before(camera), painel::fotografa));
+            .add_systems(Startup, (abre_janela, painel::abre, visual::abre)).add_systems(Last, visual::guarda).add_systems(EguiPrimaryContextPass, painel::painel).add_systems(Update, (camera::mexe.before(camera), painel::fotografa));
     }
     app.add_plugins((MaterialPlugin::<Toon>::default(), MaterialPlugin::<Contorno>::default(), MaterialPlugin::<fundo::Pintura>::default()));
     app.insert_resource(Medidas::ler(&CORPOS));
@@ -103,8 +104,7 @@ fn main() {
         .run();
 }
 
-fn luz(mut c: Commands, mut tintas: ResMut<Assets<Contorno>>) {
-    c.insert_resource(Tinta(tintas.add(Contorno { cor: LinearRgba::rgb(0.020, 0.006, 0.008), medida: Vec4::new(2.5, 0.006, 0.0, 0.0) })));
+fn luz(mut c: Commands) {
     // principal, de enchimento e de tras: nenhum lado fica chapado
     for (lux, de) in [(3800.0, Vec3::new(-1.5, 2.5, 3.0)), (1300.0, Vec3::new(3.0, 1.0, 1.5)), (2200.0, Vec3::new(0.8, 2.0, -3.0))] {
         c.spawn((DirectionalLight { illuminance: lux, shadow_maps_enabled: false, ..default() }, Transform::from_translation(de).looking_at(Vec3::ZERO, Vec3::Y)));
@@ -124,8 +124,8 @@ fn abre_janela(mut c: Commands) {
 fn pronto(
     ev: On<WorldInstanceReady>, mut c: Commands, filhos: Query<&Children>, nomes: Query<&Name>, tr: Query<&Transform>,
     raiz: Query<(&AnimationGraphHandle, &Toca, &Boneco)>, tocadores: Query<Entity, With<AnimationPlayer>>,
-    mats: Query<(&GltfMaterialName, &MeshMaterial3d<StandardMaterial>)>, std: Res<Assets<StandardMaterial>>,
-    malhas: Query<(&Mesh3d, &ChildOf, Option<&SkinnedMesh>, Option<&MeshMorphWeights>)>, mut toons: ResMut<Assets<Toon>>, tinta: Res<Tinta>,
+    mats: Query<(&GltfMaterialName, &MeshMaterial3d<StandardMaterial>)>, mut std: ResMut<Assets<StandardMaterial>>, mut imgs: ResMut<Assets<Image>>,
+    malhas: Query<(&Mesh3d, &ChildOf, Option<&SkinnedMesh>, Option<&MeshMorphWeights>)>, mut toons: ResMut<Assets<Toon>>, mut linhas: ResMut<Assets<Contorno>>,
     mut cores: ResMut<Cores>, med: Res<Medidas>, pais: Query<&ChildOf>,
 ) {
     let Ok((g, t, b)) = raiz.get(ev.entity) else { return };
@@ -139,18 +139,23 @@ fn pronto(
             let do_corpo = malhas.get(e).ok().and_then(|x| nomes.get(x.1.0).ok()).is_some_and(|x| x.as_str() == "Corpo");
             let pedaco = n.0.strip_prefix("parte_").filter(|_| do_corpo).map(str::to_string);
             if let Some(p) = &pedaco && let Ok(x) = malhas.get(e) { c.entity(e).insert(Parte::nova(p, &x.0.0)); }
-            let toon = cores.0.entry(format!("{}|{}", b.0, n.0)).or_insert_with(|| {
-                let t = Toon { cor: cor.into(), sombra: cor.into(), luz: if parte { Vec4::new(-1.5, 2.5, 3.0, 0.0) } else { Vec4::W }, ajuste: Vec4::ZERO, brilho: Vec4::ZERO, paleta: None };
-                (m.0.clone(), toons.add(t), cor)
+            let chave = format!("{}|{}", b.0, n.0);
+            // textura que a peca trouxe: ganha versoes menores, para nao cintilar de longe
+            if parte && !cores.0.contains_key(&chave) && let Some(x) = std.get(&m.0).and_then(|s| s.base_color_texture.clone()).and_then(|t| imgs.get(&t).and_then(partes::com_menores)) && let Some(mut s) = std.get_mut(&m.0) { s.base_color_texture = Some(imgs.add(x)) }
+            let textura = std.get(&m.0).and_then(|s| s.base_color_texture.clone()).filter(|_| parte);
+            let toon = cores.0.entry(chave).or_insert_with(|| {
+                let t = Toon { cor: cor.into(), sombra: cor.into(), luz: if parte { Vec4::new(-1.5, 2.5, 3.0, 0.0) } else { Vec4::W }, ajuste: Vec4::ZERO, brilho: Vec4::new(textura.is_some() as u8 as f32, 0.0, 0.0, 0.0), paleta: textura.clone(), sombras: None };
+                let l = Contorno { cor: LinearRgba::BLACK, medida: Vec4::new(2.5, 0.006, textura.is_some() as u8 as f32, 0.0), textura: textura.clone() };
+                Tintas { normal: m.0.clone(), cel: toons.add(t), linha: linhas.add(l), cor, textura: textura.clone() }
             });
-            if toon.0 != m.0 { toon.0 = m.0.clone() } // corpo carregado de novo: o material do arquivo e outro
-            let toon = toon.1.clone();
+            if toon.normal != m.0 { toon.normal = m.0.clone() } // corpo carregado de novo: o material do arquivo e outro
+            let (toon, linha) = (toon.cel.clone(), toon.linha.clone());
             c.entity(e).insert(Dois(m.0.clone(), toon));
             let solto = n.0.contains('+').then(|| n.0.clone());
             if let Some(x) = &solto { c.entity(e).insert(Opcional(x.clone())); }
             // contorno: gemeo da pele, no mesmo no, com os mesmos ossos e shape keys
             if parte && let Ok((malha, pai, pele, chaves)) = malhas.get(e) {
-                let mut g = c.spawn((Linha, malha.clone(), MeshMaterial3d(tinta.0.clone()), NoFrustumCulling, ChildOf(pai.0), Visibility::Hidden));
+                let mut g = c.spawn((Linha, malha.clone(), MeshMaterial3d(linha.clone()), NoFrustumCulling, ChildOf(pai.0), Visibility::Hidden));
                 if let Some(p) = &pedaco { g.insert(Parte::nova(p, &malha.0)); }
                 if let Some(x) = solto { g.insert(Opcional(x)); }
                 if let Some(x) = pele { g.insert(x.clone()); }
@@ -226,18 +231,20 @@ fn anima_corpo(est: Res<Estado>, mut q: Query<(&mut AnimationPlayer, &Toca)>, mu
 type Pintado = (bool, [f32; 3], usize, Cel, partes::Usos);
 /// Imagens de cada paleta (cor e brilho) e o que esta pintado nelas.
 type Paletas = BTreeMap<String, (Handle<Image>, Handle<Image>, Pinta)>;
-fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMaterial>>, mut toons: ResMut<Assets<Toon>>, mut tintas: ResMut<Assets<Contorno>>, tinta: Res<Tinta>, med: Res<Medidas>, mut imgs: ResMut<Assets<Image>>, mut pals: Local<Paletas>, mut antes: Local<Option<Pintado>>) {
+fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMaterial>>, mut toons: ResMut<Assets<Toon>>, mut linhas: ResMut<Assets<Contorno>>, med: Res<Medidas>, mut imgs: ResMut<Assets<Image>>, mut pals: Local<Paletas>, mut tab: Local<Option<(Cel, Handle<Image>)>>, mut antes: Local<Option<Pintado>>) {
     let agora = (est.por_parte, est.pele, cs.1 as usize, est.cel.clone(), est.partes.clone());
     if antes.as_ref() == Some(&agora) { return }
     *antes = Some(agora);
     let k = &est.cel;
+    // a tabela de sombras so e refeita quando a regra da sombra muda, e so se ha peca com textura
+    if cs.0.values().any(|x| x.textura.is_some()) && !tab.as_ref().is_some_and(|x| (x.0.propria, x.0.forca, x.0.sombra) == (k.propria, k.forca, k.sombra)) { *tab = Some((k.clone(), imgs.add(cel::tabela(k)))) }
     let pinturas = med.cat.pinturas(&est.partes, est.pele);
     for (m, p) in &pinturas { if let Pinta::Paleta(lado, c) = p {
         if pals.get(m).is_some_and(|x| x.2 == *p) { continue }
         let (a, b) = partes::paleta(*lado, c);
         pals.insert(m.clone(), (imgs.add(a), imgs.add(b), p.clone())); // imagem nova: trocar os pontos de uma que ja existe so atualiza o tamanho maior, e de longe fica a cor velha
     } }
-    for (n, (h, t, orig)) in &cs.0 {
+    for (n, Tintas { normal: h, cel: t, linha, cor: orig, textura }) in &cs.0 {
         let (corpo, n) = n.split_once('|').unwrap();
         if let Some((a, b, c)) = pals.get(n).filter(|_| pinturas.contains_key(n)) {
             let brilha = c.brilha();
@@ -245,17 +252,17 @@ fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMater
             if let Some(mut m) = toons.get_mut(t) { m.cor = LinearRgba::WHITE; m.brilho = Vec4::new(0.0, 1.0, 0.0, 0.0); m.paleta = Some(a.clone()); }
             continue;
         }
-        let cor = if let Some(x) = n.split_once('+').filter(|_| est.por_parte && pinturas.get(n) == Some(&Pinta::Cor(est.pele))).and_then(|x| cs.0.get(&format!("{corpo}|parte_{}", partes::base(x.0.trim_start_matches("tecido_"))))) { x.2 } // segue a pele
+        let cor = if let Some(x) = n.split_once('+').filter(|_| est.por_parte && pinturas.get(n) == Some(&Pinta::Cor(est.pele))).and_then(|x| cs.0.get(&format!("{corpo}|parte_{}", partes::base(x.0.trim_start_matches("tecido_"))))) { x.cor } // segue a pele
             else if let Some(Pinta::Cor(c)) = pinturas.get(n) { Color::linear_rgb(c[0], c[1], c[2]) }
             else if !n.starts_with("parte_") { continue }
             else if est.por_parte { *orig } else { Color::linear_rgb(est.pele[0], est.pele[1], est.pele[2]) };
         if let Some(mut m) = mats.get_mut(h) { m.base_color = cor; }
         if let Some(mut m) = toons.get_mut(t) {
-            m.cor = cor.into(); m.sombra = cel::sombra(m.cor, k);
+            m.cor = cor.into(); m.sombra = cel::sombra(m.cor, k); m.sombras = tab.as_ref().filter(|_| textura.is_some()).map(|x| x.1.clone());
             m.ajuste = Vec4::new(k.corte, k.maciez, if k.tres { 3.0 } else { 2.0 }, k.borda);
         }
+        if let Some(mut m) = linhas.get_mut(linha) { m.medida.x = k.contorno; let c = LinearRgba::from(cor); m.cor = if textura.is_some() && k.linha_propria { LinearRgba::rgb(c.red, c.green, c.blue) * (0.10 + k.linha_clara).powi(3) } else { cel::linha(c, k) }; m.medida.z = (textura.is_some() && k.linha_propria) as u8 as f32; }
     }
-    if let Some(mut m) = tintas.get_mut(&tinta.0) { m.medida.x = k.contorno; }
 }
 /// Troca o material de cada pedaco e mostra/esconde o contorno.
 fn liga_cel(est: Res<Estado>, mut c: Commands, q: Query<(Entity, &Dois, Has<MeshMaterial3d<Toon>>)>, mut linhas: Query<(&mut Visibility, Option<&Parte>, Option<&Opcional>), With<Linha>>, med: Res<Medidas>) {
@@ -432,6 +439,12 @@ impl Roteiro {
         // 18. sombra da cor da peca e fundos
         for n in SOMBRAS { for k in [1u8, 3] { f.push(Foto { nome: format!("sombra_{}_{k}", n.0), arq: eu, escolha: vec![], tempo: 0.0, rosto: vec![], cam: (0.6, 1.25, 0.5), por_parte: false, cel: k, corpo: &[] }); } }
         for i in 0..fundo::prontos().len() + fundo::imagens().len() { f.push(Foto { nome: format!("fundo_{i}"), arq: eu, escolha: vec![], tempo: 0.0, rosto: vec![], cam: (0.35, 1.25, 0.5), por_parte: false, cel: 1, corpo: &[] }); }
+        // 19. pecas importadas (as de exemplo): nos dois corpos, paradas, andando e com outras medidas
+        for (arq, b) in [(eu, "m"), ("feminino", "f")] {
+            for (n, cam) in [("frente", (0.35, 1.45, 0.52)), ("lado", (1.5, 1.45, 0.52)), ("costas", (2.7, 1.45, 0.52)), ("rosto", (0.45, 0.6, 0.85))] { for k in [0u8, 1] { f.push(Foto { nome: format!("import_{b}_{n}_{k}"), arq, escolha: vec![], tempo: 0.0, rosto: vec![], cam, por_parte: false, cel: k, corpo: &[] }); } }
+            for (n, cam) in [("frente", (0.35, 1.45, 0.52)), ("costas", (2.7, 1.45, 0.52))] { f.push(Foto { nome: format!("import_{b}_anda_{n}"), arq, escolha: vec![], tempo: 0.625, rosto: vec![], cam, por_parte: false, cel: 1, corpo: &[] }); }
+            for (n, c) in TIPOS { if arq == eu || n != "crianca" { f.push(Foto { nome: format!("import_{b}_tipo_{n}"), arq, escolha: vec![], tempo: 0.0, rosto: vec![], cam: (0.6, 1.7, 0.52), por_parte: false, cel: 1, corpo: c }); } }
+        }
         // 5. shape key depois de trocar de peca
         for k in [0u8, 1] { for (o, b) in [("bravo", "sorriso"), ("redondo", "aberta_O"), ("anime", "neutra")] { for v in [0.0f32, 1.0] {
             f.push(Foto { nome: format!("troca_rosto_{k}_{o}_{}", v as u8), arq: eu, escolha: vec![("olho", o), ("boca", b)], tempo: 0.0, rosto: vec![("piscar_E", v), ("piscar_D", v), ("boca_I", v)], cam: (0.25, 0.55, 0.78), por_parte: false, cel: k, corpo: &[] });
@@ -493,7 +506,8 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
         for k in ["esq", "dir", "cima", "baixo"] { if x.ends_with(k) { est.rosto.insert(format!("olhar_{k}"), 1.0); } }
     }
     if let Some(x) = f.nome.strip_prefix("par_").or(f.nome.strip_prefix("iris_")) { let r = x.split('-').next().unwrap(); let mut a = vec![]; est.partes = partes::le(&cat, Some(&serde_json::from_str(PARES.iter().chain(&IRIS).find(|p| p.0 == r).unwrap().1).unwrap()), &mut a); assert!(a.is_empty(), "{a:?}") }
-    est.cel.propria = std::env::var("SOMBRA_UNICA").is_err(); est.fundo = default();
+    est.cel.propria = std::env::var("SOMBRA_UNICA").is_err(); est.cel.linha_propria = std::env::var("LINHA_UNICA").is_err(); est.fundo = default();
+    if f.nome.starts_with("import_") { est.partes = cat.de_fabrica(); let l = std::env::var("PECAS_FOTO").unwrap_or("chapeu/palha,oculos/redondo,costas/mochila,camisa/listrada,nariz/porco,orelha/gato".into()); for (b, v) in l.split(',').filter_map(|x| x.split_once('/')) { assert!(cat.parte(b).is_some_and(|p| p.tem(v)), "{b}/{v}"); cat.veste(&mut est.partes, b, v) } }
     if let Some(x) = f.nome.strip_prefix("sombra_") { let s = SOMBRAS.iter().find(|s| x.starts_with(s.0)).unwrap(); let c = LinearRgba::from(Srgba::hex(s.1).unwrap()); est.pele = [c.red, c.green, c.blue]; let mut a = vec![]; est.partes = partes::le(&cat, Some(&serde_json::from_str(s.2).unwrap()), &mut a); assert!(a.is_empty(), "{a:?}") }
     if let Some(i) = f.nome.strip_prefix("fundo_").and_then(|x| x.parse::<usize>().ok()) { let p = fundo::prontos(); est.partes = cat.de_fabrica(); est.fundo = if i < p.len() { p[i].1.clone() } else { fundo::Fundo { imagem: Some(fundo::imagens()[i - p.len()].clone()), ..default() } } }
     est.corpo = f.arq.into();
@@ -552,7 +566,7 @@ fn roda_trocas(mut n: Local<(usize, usize)>, mut est: ResMut<Estado>, med: Res<M
     if !ok { n.1 = 0; return }
     n.1 += 1; if n.1 < 60 { return }
     n.1 = 0;
-    let cor = cs.0.iter().filter(|(k, _)| k.ends_with("|parte_torso")).filter_map(|(_, x)| mats.get(&x.0)).map(|m| m.base_color.to_linear().red).collect::<Vec<_>>();
+    let cor = cs.0.iter().filter(|(k, _)| k.ends_with("|parte_torso")).filter_map(|(_, x)| mats.get(&x.normal)).map(|m| m.base_color.to_linear().red).collect::<Vec<_>>();
     println!("TROCA {} {} entidades={} malhas={} materiais={} toons={} visiveis={} cor={cor:?}", n.0, est.corpo, ent.iter().count(), meshes.len(), mats.len(), toons.len(), vis.iter().filter(|v| v.get()).count());
     n.0 += 1; if n.0 == 12 { sair.write(AppExit::Success); return }
     est.partes = med.cat.de_fabrica(); if n.0 % 3 == 1 { est.partes.get_mut("calca").unwrap().peca = "saia".into() }

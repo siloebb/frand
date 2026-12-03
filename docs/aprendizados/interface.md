@@ -1,0 +1,14 @@
+# Interface do Bevy (02/12/2026)
+
+| Lugar | O que tem |
+|---|---|
+| Esquerda | corpo base e 7 abas: Ficha, Corpo, Rosto, Cabelo, Roupa, Acessórios, Visual |
+| Embaixo | movimentos (andar, piscar, falar, virar, balanço) e câmera |
+| Centro | só o boneco, sem nada por cima |
+
+- Código em `bevy_teste/src/painel.rs`.
+- O boneco tem a própria câmera, que ocupa só o meio. A interface usa outra câmera, por cima.
+- Aba, parte, peça e campo novos aparecem no painel sozinhos. O nome com acento vai no JSON da parte (`nome`).
+- Para conferir o layout: `FOTO_UI=/tmp cargo run --offline` fotografa cada aba e fecha.
+
+Foto: `bevy_teste/fotos/14_interface.png`.

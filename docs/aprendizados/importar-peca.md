@@ -1,0 +1,54 @@
+# Importar peça
+
+Serve para `.glb`, `.gltf`, `.fbx`, `.obj` e `.blend`. A peça é feita em cima de **um** corpo; no outro ela se ajusta sozinha.
+
+## Pelo Blender
+1. Abra a cena do corpo:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender blender/partes_teste.blend --python blender/scripts/painel_pecas.py
+```
+
+2. Aperte `N`, abra a aba **Pecas** e vá até **Importar peca**.
+3. **Trazer arquivo** (ou modele ali mesmo). Ponha a peça no lugar, em cima do corpo parado.
+4. Escolha a parte, escreva o nome, selecione as malhas e clique em **Guardar como peca**.
+5. Feche o Blender e refaça os corpos (uns 15 segundos):
+
+```bash
+./blender/atualizar.sh
+```
+
+6. Abra o Bevy de novo. A peça já aparece no painel.
+
+**Cuidado:** o passo 5 refaz a cena do corpo. Guarde o seu modelo original em outro arquivo.
+
+## Pelo terminal
+Quando o modelo já está no lugar:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup blender/partes_teste.blend -P blender/scripts/importar_peca.py -- arquivo.glb chapeu meu_chapeu --titulo "Meu chapéu"
+```
+
+As opções (escala, giro, lugar, osso...) estão no começo de [importar_peca.py](../../blender/scripts/importar_peca.py).
+
+## O que cada tipo pede
+
+| Parte | Como gruda | O que a malha precisa |
+|---|---|---|
+| Camisa, calça, calçado, luva | dobra junto com a pele | ficar por fora do corpo |
+| Cabelo, chapéu, óculos | presa na cabeça | nada |
+| Costas | presa no osso `Spine2` | nada |
+| Nariz, orelha, mão, pé | costurada no corpo | um buraco virado para o corpo; orelha, mão e pé: só o lado esquerdo dele (x > 0) |
+| Olho, boca, sobrancelha | ainda não dá | precisam das formas de piscar, falar e expressão |
+
+- O campo **Osso** troca o jeito de grudar: `corpo` (dobra com a pele) ou um osso, como `LeftHand`.
+- Os dois pares: luva e calçado vêm com os dois lados na mesma malha.
+
+## Cores e imagens
+- Cada **material** vira um campo de cor no painel. O de maior área é a cor principal.
+- Material com **imagem** leva a imagem junto, até 1024 × 1024. A cor passa a **tingir** a imagem; branco deixa como é.
+- Em nariz, orelha, mão e pé, material com nome `pele` acompanha a cor da pele.
+- Cabelo sem imagem segue a cor do cabelo.
+
+## Tirar uma peça
+Apague os dois arquivos dela (`.blend` e `.json`) em `blender/pecas/<parte>/` e rode `./blender/atualizar.sh`. A ficha que usava a peça abre com a de fábrica e mostra um aviso.

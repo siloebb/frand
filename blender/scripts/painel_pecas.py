@@ -80,6 +80,7 @@ def pinta_mat(m, c):
     m.diffuse_color = (*c, 1)
     for n in (m.node_tree.nodes if m.node_tree else []):
         if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = (*c, 1)
+        if n.name == 'tinta': [i for i in n.inputs if i.type == 'RGBA'][1].default_value = (*c, 1)      # peca com imagem: a cor tinge
 def pintar():
     pals = _json(bpy.context.scene.get('paletas', '{}'))
     for s in todos_slots():
@@ -147,7 +148,8 @@ def escreve_parte(s):
     return j
 def escreve_partes():
     r = {}
-    for b in info():
+    for b, p in info().items():
+        if p['opcional'] and peca(b) == 'nenhuma': continue
         js = [escreve_parte(s) for s in slots(b)]
         if all(x == js[0] for x in js): r[b] = js[0]
         else: r.update(zip(slots(b), js))
@@ -438,6 +440,33 @@ class FRAND_OT_props(bpy.types.Operator):
         for s in mexe(self.base):
             for d in campos(self.base, peca(s)): por_valor(s, d['id'], de_fabrica_de(d))
         pintar(); montar(); return {'FINISHED'}
+# ---------- importar peca (ver importar_peca.py) ----------
+def importador():
+    import sys; d = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, d) if d not in sys.path else None
+    import importar_peca; return importar_peca
+class FRAND_OT_abrir_modelo(bpy.types.Operator):
+    bl_idname = 'frand.abrir_modelo'; bl_label = 'Trazer arquivo'; bl_description = 'Traz um .glb, .fbx, .obj ou .blend para a cena'; bl_options = {'REGISTER', 'UNDO'}
+    filepath: bpy.props.StringProperty(subtype='FILE_PATH'); filter_glob: bpy.props.StringProperty(default='*.glb;*.gltf;*.fbx;*.obj;*.blend', options={'HIDDEN'})
+    def invoke(self, c, e): c.window_manager.fileselect_add(self); return {'RUNNING_MODAL'}
+    def execute(self, c):
+        imp = importador()
+        try: novos = imp.abrir(self.filepath)
+        except (imp.Erro, RuntimeError) as e: self.report({'ERROR'}, str(e)); return {'CANCELLED'}
+        for o in c.selected_objects: o.select_set(False)
+        for o in novos: o.select_set(True)
+        c.view_layer.objects.active = next(o for o in novos if o.type == 'MESH'); self.report({'INFO'}, 'Ponha a peca no lugar e clique em Guardar'); return {'FINISHED'}
+class FRAND_OT_guardar_peca(bpy.types.Operator):
+    bl_idname = 'frand.guardar_peca'; bl_label = 'Guardar como peca'; bl_description = 'Guarda as malhas selecionadas como uma peca do personagem'
+    def execute(self, c):
+        imp, sc = importador(), c.scene; meus = {'Corpo', 'Personagem', 'Rosto', 'Medidas', 'Esqueleto'}
+        objs = [o for o in c.selected_objects if o.type == 'MESH' and o.name not in meus and 'slot' not in o]
+        if not objs: self.report({'ERROR'}, 'Selecione as malhas da peca'); return {'CANCELLED'}
+        if c.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+        try: av = imp.guardar(objs, sc.frand_imp_parte, nome_da_peca(sc.frand_imp_nome), sc.frand_imp_nome, sc.frand_imp_osso.strip() or None, None, sc.frand_imp_esconde, sc.frand_imp_troca)
+        except imp.Erro as e: self.report({'ERROR'}, str(e)); return {'CANCELLED'}
+        for a in av: self.report({'WARNING'}, a)
+        self.report({'INFO'}, 'Guardada. Agora rode blender/atualizar.sh'); return {'FINISHED'}
+def nome_da_peca(t): return importador().limpo(t).replace('-', '_')
 # ---------- o painel se monta sozinho com o que cada parte e cada peca tem ----------
 def rna_lado(b): return 'frand_lado_' + b.replace('-', '_')
 def lado_da_tela(b):      # None = os dois lados juntos
@@ -494,6 +523,11 @@ class FRAND_PT_pecas(bpy.types.Panel):
                 col = bx.column(align=True); col.label(text=nome)
                 for k in ks: col.prop(m, f'["{k}"]', text=NOMES_CORPO.get(k, k), slider=True)
             bx.operator('frand.medir', icon='LOOP_BACK')
+        bx = l.box(); bx.label(text='Importar peca', icon='IMPORT'); sc = c.scene
+        bx.operator('frand.abrir_modelo', icon='FILE_FOLDER'); col = bx.column(align=True)
+        for k in ('parte', 'nome', 'osso', 'esconde', 'troca'): col.prop(sc, 'frand_imp_' + k)
+        bx.operator('frand.guardar_peca', icon='FILE_TICK')
+        for tx in ('Depois: rode blender/atualizar.sh', 'Esta cena e refeita: guarde o modelo', 'original em outro arquivo'): bx.label(text=tx)
         for aba in dict.fromkeys(p['aba'] for p in info().values()):
             l.label(text=aba)
             if any(b in pr for b in info() if info()[b]['aba'] == aba for pr in penteados().values()):
@@ -501,7 +535,7 @@ class FRAND_PT_pecas(bpy.types.Panel):
                 for n, pr in penteados().items(): g.operator('frand.pentear', text=n, depress=all(vestida(b) == v for b, v in pr.items())).nome = n
             for b, p in info().items():
                 if p['aba'] == aba: desenha_parte(l, c.scene, b)
-CLASSES = (FRAND_OT_props, FRAND_OT_expressar, FRAND_OT_pentear, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
+CLASSES = (FRAND_OT_abrir_modelo, FRAND_OT_guardar_peca, FRAND_OT_props, FRAND_OT_expressar, FRAND_OT_pentear, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
 def ao_mudar(slot, k):      # o Blender so aceita funcao de 2 argumentos e que nao devolve nada
     def f(sc, c):
         if TRAVA[0]: return
@@ -521,6 +555,9 @@ def register():
                 elif d['tipo'] == 'desenho': setattr(S, rna(s, k), P.EnumProperty(name=d['nome'], items=[(x, x.replace('_', ' '), '') for x in d['opcoes']], default=d['padrao'], update=ao_mudar(s, k)))
                 else: setattr(S, rna(s, k), P.FloatVectorProperty(name=d['nome'], subtype='COLOR', min=0, max=1, default=de_hexa(d['padrao'] or d['liga']), update=ao_mudar(s, k)))
                 if d['tipo'] == 'cor_opcional': setattr(S, rna(s, k) + '_liga', P.BoolProperty(name=d['nome'], default=d['padrao'] is not None, update=ao_mudar(s, k)))
+    S.frand_imp_parte = P.EnumProperty(name='Parte', items=[(b, p['nome'], '') for b, p in importador().partes_do_projeto().items() if b not in ('olho', 'boca', 'sobrancelha')])
+    S.frand_imp_nome = P.StringProperty(name='Nome', description='Nome da peca'); S.frand_imp_osso = P.StringProperty(name='Osso', description='Vazio: o normal da parte. "corpo": veste o corpo. Ou um osso: Head, Spine2, LeftHand')
+    S.frand_imp_esconde = P.BoolProperty(name='Esconder a pele de baixo', default=True, description='Desligue em saia larga ou roupa transparente'); S.frand_imp_troca = P.BoolProperty(name='Trocar, se ja existir')
     bpy.types.Scene.frand_nome = bpy.props.StringProperty(name='Nome', description='Nome da ficha')
     bpy.types.Scene.frand_pele = bpy.props.FloatVectorProperty(name='Cor da pele', subtype='COLOR', min=0, max=1, default=PELE_PADRAO, update=mudou_pele)
     for k in CLASSES:

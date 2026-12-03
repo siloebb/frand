@@ -12,13 +12,34 @@ Pintura: "pinturas": {"iris": [camadas]} pinta uma area inteira, de tras para a 
   {"degrade": [cor de baixo, cor de cima]}   {"elipse": [x, y, largura, altura], "cor"}   {"fora": [...], "cor"} = tudo em volta da elipse
   {"desenho": campo, "cor", "em": [x, y, largura, altura], "escala"}   "brilho": numero que faz a camada brilhar. Medidas de -1 a 1
   segue     desligada, copia outra cor: "cabelo-base.cor", ".cor" (da mesma parte) ou "pele". Sem "segue", o pedaco some quando desligado
+Pecas importadas (blender/pecas, ver importar_peca.py) entram como variantes sozinhas.
+opcional: true na parte = so vai na ficha quando esta em uso.
 Campo que a peca nao tem como usar (sem aquele material, sem mola) nao aparece."""
 import json, os
 TIPOS, CANAIS = ('cor', 'cor_opcional', 'numero', 'desenho'), ('cor', 'movimento')
-def carregar(pasta):
+def importadas(pasta, ps):
+    """Soma as pecas de blender/pecas (importar_peca.py). Cada material vira um campo de cor; com imagem, a cor tinge a imagem (branco = original)."""
+    raiz = os.environ.get('PECAS') or os.path.join(pasta, '..', 'pecas')
+    for b in sorted(os.listdir(raiz)) if os.path.isdir(raiz) else []:
+        if b not in ps: continue
+        for f in sorted(os.listdir(os.path.join(raiz, b))):
+            if not f.endswith('.json') or f.startswith('.'): continue
+            with open(os.path.join(raiz, b, f), encoding='utf-8') as a: cfg = json.load(a)
+            n = f[:-5]; assert n not in ps[b]['variantes'], f'{b}/{n}: ja existe uma peca de fabrica com esse nome'; cs, alvos = {}, []
+            for i, m in enumerate(cfg['materiais']):
+                alvo = m.get('textura') or f"{n.replace('_', '-')}-{m['id']}"; principal = i == 0 and 'cor' in ps[b].get('campos', {}); alvos.append(dict(alvo=alvo, principal=principal))
+                if m.get('pele'): continue
+                if principal and 'textura' in m: cs['cor'] = {'nome': 'Tinta', 'material': alvo, 'padrao': '#FFFFFF'}
+                elif principal: cs['cor'] = {} if b.startswith('cabelo-') else {'padrao': m['cor']}      # cabelo importado segue a cor do cabelo
+                else: cs[m['id']] = {'nome': m['nome'], 'tipo': 'cor', 'padrao': '#FFFFFF' if 'textura' in m else m['cor'], 'material': alvo}
+            ps[b]['variantes'][n] = dict(nome=cfg['nome'], cobre=cfg.get('cobre', []), campos=cs, importada=os.path.join(raiz, b, n), alvos=alvos)
+def carregar(pasta, vazias=False):
+    """vazias: devolve tambem as partes que ainda nao tem nenhuma peca."""
     def le(f):
         with open(os.path.join(pasta, f), encoding='utf-8') as a: return json.load(a)
     ps = {f[:-5]: le(f) for f in sorted(os.listdir(pasta)) if f.endswith('.json') and not f.startswith('_')}
+    importadas(pasta, ps)
+    if not vazias: ps = {b: p for b, p in ps.items() if p['variantes']}
     for b, p in ps.items(): assert '_' not in b and '.' not in b, f'nome de parte sem _ nem ponto: {b}'; assert p['padrao'] == 'nenhuma' or p['padrao'] in p['variantes'], b
     p = le('_padroes.json'); d = os.path.join(pasta, '..', 'desenhos'); p['desenhos'] = {x: sorted(f[:-4] for f in os.listdir(os.path.join(d, x)) if f.endswith('.png')) for x in sorted(os.listdir(d)) if os.path.isdir(os.path.join(d, x))}
     return p, dict(sorted(ps.items(), key=lambda x: x[1]['ordem']))

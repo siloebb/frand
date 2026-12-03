@@ -8,3 +8,6 @@ target/
 # Python e macOS
 __pycache__/
 .DS_Store
+
+# gostos de quem usa (aba Visual)
+bevy_teste/visual.json

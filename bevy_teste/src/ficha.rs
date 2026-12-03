@@ -85,5 +85,11 @@ mod tests {
         let a = le(r##"{"versao":2,"pele":"xx","partes":{"nariz":{"peca":"laser"},"asa":{},"calca":{"peca":"armadura","cor":"zz"}},"rosto":{"olho_sono_E":7,"boca_A":1,"bigode":1},"medidas":{"cabeca":99,"rabo":1,"pe":"a"}}"##, &mut e, &mut m).unwrap();
         assert_eq!(e.partes["calca"].peca, "calca"); assert_eq!(e.rosto["olho_sono_E"], 1.0); assert_eq!(a.len(), 11, "{a:?}"); assert_eq!(e.partes["nariz"].peca, "anime"); assert_eq!(m.valor["cabeca"], 1.4); assert_eq!(m.valor["pe"], 1.0);
     }
+    #[test] fn peca_importada_vai_e_volta() {
+        let (mut e, mut m) = novo(); let limpa = escreve(&e, &m); assert!(!limpa.contains("chapeu")); // acessorio so entra na ficha quando usado
+        let j = r##"{"versao":2,"partes":{"chapeu":{"peca":"palha","fita":"#00FF00"},"camisa":{"peca":"listrada","cor":"#FFDDAA"},"nariz":{"peca":"porco"},"orelha_E":{"peca":"gato","pelo":"#102030"}}}"##;
+        assert_eq!(le(j, &mut e, &mut m), Ok(vec![])); let t = escreve(&e, &m); assert!(t.contains("#00FF00") && t.contains("#FFDDAA") && t.contains("#102030"), "{t}");
+        let (mut e2, mut m2) = novo(); assert_eq!(le(&t, &mut e2, &mut m2), Ok(vec![])); assert_eq!(escreve(&e2, &m2), t);
+    }
     #[test] fn nome_de_arquivo_seguro() { assert_eq!(nome_limpo(" ../../Zé do Pé*1 "), "Zé do Pé1"); assert_eq!(nome_limpo("../"), ""); }
 }

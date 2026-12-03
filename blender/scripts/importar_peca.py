@@ -1,0 +1,207 @@
+"""Transforma um modelo 3D numa peca do personagem. A peca fica guardada em blender/pecas/<parte>/<nome>.blend + .json.
+No painel do Blender: aba "Pecas" > "Importar peca". Pelo terminal, com o modelo ja no lugar em cima do corpo:
+
+  Blender -b --factory-startup blender/partes_teste.blend -P blender/scripts/importar_peca.py -- arquivo.glb chapeu meu_chapeu
+    --titulo "Meu chapeu"     nome que aparece no painel
+    --prende corpo            veste o corpo (dobra junto com a pele). Ou o nome de um osso: Head, Spine2, LeftHand... Sem isso, o normal da parte
+    --escala 0.01  --gira 0 0 180  --move 0 0 0.1      arruma tamanho, giro (graus) e lugar, nesta ordem
+    --cobre pe                partes do corpo que somem com a peca vestida; "nada" para nenhuma. Sem isso, o normal da parte
+    --mostra-pele             nao esconde a pele de baixo (saia larga, roupa transparente)
+    --troca                   pode por por cima de uma peca importada com o mesmo nome
+
+Parte de roupa, cabelo ou acessorio: qualquer malha serve.
+Nariz, orelha, mao e pe: a malha precisa ter UM buraco, virado para o corpo; a emenda e costurada sozinha. Orelha, mao e pe: so a do lado esquerdo dele (x > 0).
+Cada material vira um campo de cor. Material com imagem leva a imagem junto. Nas pecas do corpo, material com nome "pele" acompanha a pele."""
+import bpy, bmesh, json, math, os, re, sys
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+AQUI = os.path.dirname(os.path.abspath(__file__)); PASTA = os.environ.get('PECAS') or os.path.normpath(os.path.join(AQUI, '..', 'pecas'))
+if AQUI not in sys.path: sys.path.insert(0, AQUI)
+import importadas
+ENCAIXES, LIMITE = ('nariz', 'orelha', 'mao', 'pe'), 20000
+NORMAL_DA_PARTE = {'chapeu': 'Head', 'oculos': 'Head', 'costas': 'Spine2'}      # cabelo: Head; o resto veste o corpo
+class Erro(Exception): pass
+def osso(n): return n.split(':')[-1].replace('_forma', '')
+def partes_do_projeto():
+    import partes; return partes.carregar(os.path.join(AQUI, '..', 'partes'), vazias=True)[1]
+def limpo(t): return re.sub(r'-+', '-', re.sub(r'[^a-z0-9]+', '-', t.lower().translate(str.maketrans('áàâãéêíóôõúüç', 'aaaaeeiooouuc')))).strip('-')[:20]
+def hexa(c): return '#' + ''.join('%02X' % round(255 * min(max(12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055, 0), 1)) for x in c[:3])
+
+def abrir(arq):
+    """Traz um arquivo para a cena. Devolve os objetos novos."""
+    antes = set(bpy.data.objects); e = os.path.splitext(arq)[1].lower()
+    if not os.path.isfile(arq): raise Erro(f'nao achei o arquivo {arq}')
+    try: traz(arq, e)
+    except (RuntimeError, OSError) as x: raise Erro(f'o arquivo nao abriu: {str(x).strip().splitlines()[0].removeprefix("Error: ")}')
+    novos = [o for o in bpy.data.objects if o not in antes]
+    if not any(o.type == 'MESH' for o in novos): raise Erro('o arquivo nao tem malha')
+    return novos
+def traz(arq, e):
+    if e in ('.glb', '.gltf'): bpy.ops.import_scene.gltf(filepath=arq)
+    elif e == '.fbx': bpy.ops.import_scene.fbx(filepath=arq)
+    elif e == '.obj': bpy.ops.wm.obj_import(filepath=arq)
+    elif e == '.blend':
+        with bpy.data.libraries.load(arq) as (de, para): para.objects = list(de.objects)
+        for o in para.objects:
+            if o and o.name not in bpy.context.scene.collection.all_objects: bpy.context.scene.collection.objects.link(o)
+    else: raise Erro(f'nao sei abrir {e}: use .glb, .gltf, .fbx, .obj ou .blend')
+def pele():
+    """O corpo inteiro parado, com as pecas padrao: pontos, faces e pesos."""
+    pts, faces, pesos = [], [], []
+    for o in bpy.data.objects:
+        if o.name != 'Corpo' and not ('slot' in o and 'roupa' not in o and o.get('ativa')): continue
+        n, g = len(pts), {x.index: x.name for x in o.vertex_groups if x.name.startswith('mixamorig:')}
+        pts += [v.co.copy() for v in o.data.vertices]; faces += [[n + i for i in p.vertices] for p in o.data.polygons]
+        for v in o.data.vertices:
+            w = {}
+            for x in v.groups:
+                if x.group in g and x.weight > 0: k = osso(g[x.group]); w[k] = w.get(k, 0) + x.weight
+            pesos.append(w)
+    return pts, faces, pesos
+def imagem_de(m):
+    """Imagem ligada na cor do material (se houver) e se a transparencia dela vale."""
+    b = next((n for n in (m.node_tree.nodes if m and m.node_tree else []) if n.type == 'BSDF_PRINCIPLED'), None)
+    if not b: return None, False
+    fila, vistos = [l.from_node for l in b.inputs['Base Color'].links], set()
+    while fila:
+        n = fila.pop()
+        if n in vistos: continue
+        vistos.add(n)
+        if n.type == 'TEX_IMAGE' and n.image: return n.image, bool(b.inputs['Alpha'].links)
+        fila += [l.from_node for s in n.inputs for l in s.links]
+    return None, False
+def textura(im, nome, alfa):
+    """Copia quadrada, de lado 2, 4, 8... ate 1024, guardada dentro do arquivo da peca."""
+    import numpy as np
+    if not im.has_data and not im.size[0]: raise Erro(f'a imagem {im.name} nao abriu')
+    c = im.copy(); L = min(1024, 2 ** math.ceil(math.log2(max(c.size[0], c.size[1], 4)))); c.scale(L, L)
+    a = np.empty(L * L * 4, 'f4'); c.pixels.foreach_get(a); a = a.reshape(-1, 4)
+    if not alfa: a[:, 3] = 1
+    if nome in bpy.data.images: bpy.data.images[nome].name = 'velha-' + nome      # a peca antiga, que esta sendo trocada
+    n = bpy.data.images.new(nome, L, L, alpha=True); n.pixels.foreach_set(a.ravel()); n.update(); n.pack(); bpy.data.images.remove(c); return n
+def cor_de(m):
+    if not m: return (.5, .5, .5)
+    b = next((n for n in (m.node_tree.nodes if m.node_tree else []) if n.type == 'BSDF_PRINCIPLED'), None)
+    return tuple(b.inputs['Base Color'].default_value)[:3] if b else tuple(m.diffuse_color)[:3]
+
+def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True, troca=False, antes=Matrix()):
+    """objs: malhas da cena, ja no lugar. Devolve a lista de avisos."""
+    avisos, P = [], partes_do_projeto(); malhas = [o for o in objs if o.type == 'MESH']
+    if parte not in P: raise Erro(f"a parte '{parte}' nao existe. As que existem: {', '.join(P)}")
+    if parte in ('olho', 'boca', 'sobrancelha'): raise Erro(f"'{parte}' ainda nao da para importar: precisa das formas de piscar, falar e expressao")
+    if not re.fullmatch(r'[a-z][a-z0-9]*(_[a-z0-9]+)*', nome) or len(nome) > 24 or nome == 'nenhuma': raise Erro('nome da peca: letras minusculas sem acento, numeros e _ (ate 24), comecando por letra')
+    dest = os.path.join(PASTA, parte); arq = os.path.join(dest, nome)
+    if nome in P[parte]['variantes'] and 'importada' not in P[parte]['variantes'][nome]: raise Erro(f"'{nome}' ja e uma peca de fabrica de {parte}")
+    if os.path.exists(arq + '.json') and not troca: raise Erro(f"ja existe uma peca importada '{nome}' em {parte} (para por por cima, marque trocar)")
+    if not malhas: raise Erro('nenhuma malha escolhida')
+    encaixe = parte in ENCAIXES; sc = bpy.context.scene; esq = bpy.data.objects.get('Esqueleto')
+    if not esq or 'corpo' not in sc: raise Erro('abra a cena de um corpo (blender/partes_teste.blend)')
+    ossos = {osso(b.name): [round(x, 4) for x in esq.matrix_world @ b.head_local] for b in esq.data.bones if b.name.startswith('mixamorig:') and not b.name.endswith('_forma')}
+    prende = prende or ('corpo' if encaixe else 'Head' if parte.startswith('cabelo-') else NORMAL_DA_PARTE.get(parte, 'corpo'))
+    if prende != 'corpo' and prende not in ossos: raise Erro(f"o osso '{prende}' nao existe")
+    # 1. uma malha so, parada, no lugar em que aparece
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); mats = []; dg = bpy.context.evaluated_depsgraph_get(); sem_uv = False
+    for o in malhas:
+        tira = [x for x in o.modifiers if x.type == 'ARMATURE' and x.show_viewport]
+        for x in tira: x.show_viewport = False
+        dg.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); M = antes @ o.matrix_world; vira = M.determinant() < 0
+        for x in tira: x.show_viewport = True
+        vs = [bm.verts.new(M @ v.co) for v in me.vertices]; uv = me.uv_layers.active; sem_uv |= uv is None
+        for p in me.polygons:
+            m = me.materials[p.material_index] if p.material_index < len(me.materials) else None
+            if m not in mats: mats.append(m)
+            ids = list(p.vertices); ls = list(p.loop_indices)
+            if vira: ids.reverse(); ls.reverse()
+            if len(set(ids)) < 3: continue
+            try: f = bm.faces.new([vs[i] for i in ids])
+            except ValueError: continue      # face repetida
+            f.material_index = mats.index(m)
+            for l, li in zip(f.loops, ls): l[uvl].uv = uv.data[li].uv if uv else (0, 0)
+        bpy.data.meshes.remove(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)      # o .glb separa os pontos nas emendas de cor
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    if not bm.faces: raise Erro('a malha nao tem nenhuma face')
+    bm.verts.index_update(); bm.verts.ensure_lookup_table(); tam = [max(v.co[i] for v in bm.verts) - min(v.co[i] for v in bm.verts) for i in range(3)]
+    if max(tam) > 2.5 or max(tam) < .01: raise Erro(f'tamanho estranho: {max(tam):.3f} (o corpo inteiro mede 1). Arrume a escala')
+    if len(bm.faces) > LIMITE: raise Erro(f'{len(bm.faces)} faces e demais (limite {LIMITE}). Diminua a malha')
+    if len(bm.faces) > LIMITE // 4: avisos.append(f'{len(bm.faces)} faces: pesado para um boneco que tem umas 5 mil')
+    # 2. um buraco so, nas pecas do corpo
+    anel = None
+    if encaixe:
+        s = parte if parte == 'nariz' else parte + '_E'; cx = sum(v.co.x for v in bm.verts) / len(bm.verts)
+        if s != parte and cx < 0: raise Erro('modele a peca do lado esquerdo dele (x > 0); a do outro lado sai espelhada')
+        c = bpy.data.objects['Corpo']; g = c.vertex_groups['borda_' + s].index; b = [v for v in c.data.vertices if any(x.group == g and x.weight > 0 for x in v.groups)]
+        cen = sum((v.co for v in b), Vector()) / len(b); raio = sum((v.co - cen).length for v in b) / len(b); g_ = {v.index for v in b}; no_corpo = next(a for a in importadas.aneis([list(p.vertices) for p in c.data.polygons]) if len(set(a) & g_) > len(a) / 2)
+        anel = dict(centro=[round(x, 5) for x in cen], raio=round(raio, 5), pontos=[[round(x, 5) for x in c.data.vertices[i].co] for i in reversed(no_corpo)])
+        n_ = importadas.aneis([[v.index for v in f.verts] for f in bm.faces]); bm.verts.ensure_lookup_table(); co = [v.co for v in bm.verts]
+        if not n_: raise Erro('a peca e fechada: ela precisa ter um buraco, virado para o corpo')
+        k = importadas.o_anel(n_, co, cen, raio)
+        if k is None: raise Erro('nenhum buraco da peca esta perto do encaixe, com tamanho parecido. Ponha a peca no lugar, com o buraco virado para o corpo')
+        if len(n_) > 1: avisos.append(f'a peca tem {len(n_)} buracos: usei o que combina com o corpo, os outros ficam abertos')
+    # 3. o que cada ponto tem da pele: pesos e distancia
+    pts, faces, pesos = pele(); bvh = BVHTree.FromPolygons(pts, faces); W, folga = [], []
+    for v in bm.verts:
+        h, n, fi, d = bvh.find_nearest(v.co); folga.append(d if (v.co - h).dot(n) >= 0 else -d); w = {}
+        if prende != 'corpo': W.append({prende: 1.0}); continue
+        ks = [1 / ((pts[i] - h).length + 1e-5) for i in faces[fi]]
+        for i, k in zip(faces[fi], ks):
+            for b, x in pesos[i].items(): w[b] = w.get(b, 0) + x * k
+        w4 = sorted(w.items(), key=lambda x: -x[1])[:4]; t = sum(x for _, x in w4); W.append({b: x / t for b, x in w4})
+    dentro = sum(x < -.002 for x in folga) / len(folga)
+    if prende == 'corpo' and not encaixe and dentro > .1: avisos.append(f'{dentro:.0%} dos pontos estao dentro da pele: ela vai aparecer por cima da roupa')
+    # 4. materiais: o de maior area e o principal
+    area = {i: 0 for i in range(len(mats))}
+    for f in bm.faces: area[f.material_index] += f.calc_area()
+    ordem = sorted(area, key=lambda i: -area[i]); lista, usados, imgs = [], set(), []; proibidos = set(P[parte].get('campos', {})) | {'peca', 'cor'}
+    for i in ordem:
+        m = mats[i]; rot = re.sub(r'\.\d+$', '', m.name) if m else 'Cor'; k = limpo(rot) or 'cor'
+        while k in usados or (k in proibidos and i != ordem[0]) or (encaixe and k in proibidos): k = (k[:17] + '-x') if not k.endswith('-x') else k + 'x'
+        usados.add(k); im, alfa = imagem_de(m) if m else (None, False)
+        if im and sem_uv: raise Erro(f'o material {rot} tem imagem, mas a malha nao tem UV')
+        d = dict(id=k, nome=rot[:1].upper() + rot[1:], cor=hexa(cor_de(m)))
+        if encaixe and (m is None or limpo(rot).startswith('pele') or limpo(rot).startswith('skin')): d['pele'] = True
+        elif im: d['textura'] = f'tx-{limpo(nome)}-{k}'; imgs.append(textura(im, d['textura'], alfa))
+        lista.append(d)
+    for f in bm.faces: f.material_index = ordem.index(f.material_index)
+    # 5. grava
+    me = bpy.data.meshes.new('peca_importada'); bm.to_mesh(me); bm.free()
+    for _ in lista: me.materials.append(None)
+    me.attributes.new('folga', 'FLOAT', 'POINT').data.foreach_set('value', folga)
+    ob = bpy.data.objects.new('peca', me)
+    if ob.name != 'peca': bpy.data.objects.remove(ob); raise Erro('ja existe um objeto chamado "peca" na cena: mude o nome dele')
+    for b in sorted({b for w in W for b in w}): ob.vertex_groups.new(name=b)
+    for i, w in enumerate(W):
+        for b, x in w.items(): ob.vertex_groups[b].add([i], x, 'REPLACE')
+    cab = pontos_da_cabeca(); comum = None
+    for v in P[parte]['variantes'].values():
+        if 'importada' not in v: comum = set(v.get('cobre', [])) if comum is None else comum & set(v.get('cobre', []))
+    if cobre is None: cobre = sorted(comum or [])
+    cfg = dict(nome=titulo or nome.replace('_', ' ').capitalize(), corpo=sc['corpo'], prende=prende, cobre=cobre, esconde=bool(esconde and prende == 'corpo' and not encaixe), materiais=lista, ossos=ossos,
+        cabeca=[[round(f_(v[i] for v in cab), 4) for i in range(3)] for f_ in (min, max)], **({'anel': anel} if anel else {}))
+    os.makedirs(dest, exist_ok=True); tmp = os.path.join(dest, f'.{nome}.tmp.blend')
+    for i in imgs: i.use_fake_user = True
+    bpy.data.libraries.write(tmp, {ob, *imgs}, fake_user=True, compress=True); os.replace(tmp, arq + '.blend')
+    with open(arq + '.json', 'w', encoding='utf-8') as f: f.write('{\n' + ',\n'.join(f' {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in cfg.items()) + '\n}'); f.write('\n')
+    bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
+    for i in imgs: bpy.data.images.remove(i)
+    print('GUARDOU', parte, nome, 'pontos', len(folga), 'prende', prende, 'cobre', cobre, 'materiais', [(m['id'], m.get('textura') or m['cor']) for m in lista]); return avisos
+def pontos_da_cabeca():
+    c = bpy.data.objects['Corpo'].data; k = next(i for i, m in enumerate(c.materials) if m.name == 'parte_cabeca'); return [c.vertices[i].co for i in {i for p in c.polygons if p.material_index == k for i in p.vertices}]
+def linha_de_comando(a):
+    if len(a) < 3: raise Erro('faltou: arquivo parte nome')
+    arq, parte, nome, *resto = a; op, k = {}, 0
+    while k < len(resto):
+        n = resto[k]
+        if n in ('--mostra-pele', '--troca'): op[n] = True; k += 1
+        elif n in ('--titulo', '--prende', '--escala', '--cobre'): op[n] = resto[k + 1]; k += 2
+        elif n in ('--gira', '--move'): op[n] = [float(x) for x in resto[k + 1:k + 4]]; k += 4
+        else: raise Erro(f'nao conheco {n}')
+    M = Matrix.Translation(op.get('--move', (0, 0, 0)))
+    for e, g in zip('ZYX', reversed(op.get('--gira', (0, 0, 0)))): M = M @ Matrix.Rotation(math.radians(g), 4, e)
+    M = M @ Matrix.Scale(float(op.get('--escala', 1)), 4)
+    cobre = None if '--cobre' not in op else [] if op['--cobre'] == 'nada' else op['--cobre'].split(',')
+    return guardar(abrir(arq), parte, nome, op.get('--titulo', ''), op.get('--prende'), cobre, '--mostra-pele' not in op, '--troca' in op, M)
+if __name__ == '__main__' and '--' in sys.argv:
+    try:
+        for x in linha_de_comando(sys.argv[sys.argv.index('--') + 1:]): print('AVISO', x)
+    except (Erro, IndexError, ValueError) as e: print('NAO IMPORTOU:', e); sys.exit(1)

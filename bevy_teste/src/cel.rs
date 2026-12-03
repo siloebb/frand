@@ -1,7 +1,7 @@
 //! Cel shading: material em faixas (Toon) e contorno por malha virada do avesso (Contorno).
-use bevy::{
+use bevy::{asset::RenderAssetUsages,
     mesh::MeshVertexBufferLayoutRef, pbr::{MaterialPipeline, MaterialPipelineKey}, prelude::*,
-    render::render_resource::{AsBindGroup, Face, RenderPipelineDescriptor, SpecializedMeshPipelineError},
+    render::render_resource::{AsBindGroup, Extent3d, Face, TextureDimension, TextureFormat, RenderPipelineDescriptor, SpecializedMeshPipelineError},
     shader::ShaderRef,
 };
 
@@ -11,8 +11,9 @@ pub struct Toon {
     #[uniform(0)] pub sombra: LinearRgba,
     #[uniform(0)] pub luz: Vec4,
     #[uniform(0)] pub ajuste: Vec4,
-    #[uniform(0)] pub brilho: Vec4, // y = 1 se a cor vem da paleta
+    #[uniform(0)] pub brilho: Vec4, // x = 1 se tem textura propria, y = 1 se a cor vem da paleta
     #[texture(1)] #[sampler(2)] pub paleta: Option<Handle<Image>>,
+    #[texture(3, dimension = "3d")] #[sampler(4)] pub sombras: Option<Handle<Image>>,
 }
 impl Material for Toon {
     fn vertex_shader() -> ShaderRef { "shaders/toon.wesl".into() }
@@ -22,6 +23,19 @@ impl Material for Toon {
     }
 }
 
+/// Tabela com a sombra de qualquer cor, para as pecas com textura (o shader procura nela).
+pub fn tabela(k: &crate::Cel) -> Image {
+    let n = 33; let de = |i: usize| (i as f32 / (n - 1) as f32).powf(2.2); let mut px = Vec::with_capacity(n * n * n * 4);
+    for b in 0..n { for g in 0..n { for r in 0..n { let s = Srgba::from(sombra(LinearRgba::rgb(de(r), de(g), de(b)), k)); px.extend([s.red, s.green, s.blue, 1.0].map(|x| (x.clamp(0.0, 1.0) * 255.0).round() as u8)) } } }
+    let mut im = Image::new(Extent3d { width: n as u32, height: n as u32, depth_or_array_layers: n as u32 }, TextureDimension::D3, px, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD);
+    im.sampler = bevy::image::ImageSampler::linear(); im
+}
+/// Cor do contorno: a da peca bem escura, ou a cor unica.
+pub fn linha(cor: LinearRgba, k: &crate::Cel) -> LinearRgba {
+    if !k.linha_propria { return LinearRgba::rgb(k.linha[0], k.linha[1], k.linha[2]) }
+    let c = Oklcha::from(cor); let x = LinearRgba::from(Oklcha::new(0.10 + k.linha_clara * c.lightness, c.chroma * 0.7, c.hue, 1.0)); let v = |x: f32| x.clamp(0.0, 1.0);
+    LinearRgba::rgb(v(x.red), v(x.green), v(x.blue))
+}
 /// Cor da parte na sombra. Propria: mais escura e um pouco mais viva. Pele e amarelo puxam para o rosado/laranja, verde e azul para o violeta,
 /// quase nada nas cores escuras; branco e cinza ganham um azulado leve. Senao, a cor unica multiplicada.
 pub fn sombra(cor: LinearRgba, k: &crate::Cel) -> LinearRgba {
@@ -46,7 +60,8 @@ pub fn sombra(cor: LinearRgba, k: &crate::Cel) -> LinearRgba {
 #[derive(Asset, TypePath, AsBindGroup, Clone)]
 pub struct Contorno {
     #[uniform(0)] pub cor: LinearRgba,
-    #[uniform(0)] pub medida: Vec4,
+    #[uniform(0)] pub medida: Vec4, // x = pixels, y = maximo no mundo, z = 1 se tem textura
+    #[texture(1)] #[sampler(2)] pub textura: Option<Handle<Image>>,
 }
 impl Material for Contorno {
     fn vertex_shader() -> ShaderRef { "shaders/contorno.wesl".into() }
