@@ -54,7 +54,7 @@ impl Standalones {
     /// Does the piece go on this body? "none" always does.
     pub fn fits(&self, model: &str, slot: &str, piece: &str) -> bool { !self.has(base(slot), piece) || self.file(model, slot, piece).is_some() }
     /// The piece's slot and the body's code, if it fits that body.
-    fn file(&self, model: &str, slot: &str, piece: &str) -> Option<String> {
+    pub fn file(&self, model: &str, slot: &str, piece: &str) -> Option<String> {
         let slot = base(slot); // ear_L and ear_R come from the same file; each keeps only its side
         let (id, c) = self.bodies.get(model)?; let j = self.pieces.get(&(slot.to_string(), piece.to_string()))?;
         let serve: Vec<String> = j["fits"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect();

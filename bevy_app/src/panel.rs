@@ -124,7 +124,9 @@ fn tab_sheet(ui: &mut egui::Ui, est: &mut State, med: &mut Measures, loose_res: 
             *sheets = sheet::listing();
         }
     });
-    if ui.add_sized([ui.available_width(), 28.0], egui::Button::new(tr("Export .frand..."))).on_hover_text(tr("One file with everything, to keep or send to someone")).clicked() { saver.ask = true }
+    ui.horizontal(|ui| { let w = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0;
+        if ui.add_sized([w, 28.0], egui::Button::new(tr("Export .frand..."))).on_hover_text(tr("One file with everything, to keep or send to someone")).clicked() { saver.ask = Some(crate::frand::EXT) }
+        if ui.add_sized([w, 28.0], egui::Button::new(tr("Export .glb..."))).on_hover_text(tr("3D model for games and other programs")).clicked() { saver.ask = Some(crate::glb::EXT) } });
     if !est.message.is_empty() { ui.add_space(4.0); ui.label(RichText::new(tr(&est.message)).italics().color(GRAY)); } });
     card(ui, |ui| { ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Open")).strong().size(15.0));

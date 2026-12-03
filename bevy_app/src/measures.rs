@@ -49,17 +49,21 @@ impl Measures {
         for x in self.value.values_mut() { *x = 1.0 }
         for (k, x) in v { *self.value.get_mut(*k).expect("control") = *x }
     }
+    /// Scale and place of a bone with the current measures, from the factory ones.
+    pub fn place(&self, body: &str, name: &str, scale: Vec3, place: Vec3) -> (Vec3, Vec3) { self.moved(self.height[body], name, scale, place) }
+    fn moved(&self, [total, fixed, leg, foot]: [f32; 4], name: &str, mut e: Vec3, place: Vec3) -> (Vec3, Vec3) {
+        let f = (fixed + leg * self.value["leg_length"] + foot * self.value["foot"]) / total; // how much the hips rise
+        if name == self.root { e *= f * self.value["height"] }
+        if name == self.hips { e /= f }
+        if let Some(x) = self.scale.get(name) { e *= self.factor(x) }
+        (e, self.shift.get(name).map_or(place, |x| place * self.factor(x)))
+    }
     fn factor(&self, e: &Axes) -> Vec3 { Vec3::from_array(std::array::from_fn(|i| e[i].iter().map(|k| self.value[k]).product())) }
 }
 pub fn apply(m: Res<Measures>, mut q: Query<(&Bone, &mut Transform)>) {
     for (o, mut t) in &mut q {
-        let [total, fixed, leg, foot] = o.height;
-        let f = (fixed + leg * m.value["leg_length"] + foot * m.value["foot"]) / total; // how much the hips rise
-        let mut e = o.scale;
-        if o.name == m.root { e *= f * m.value["height"] }
-        if o.name == m.hips { e /= f }
-        if let Some(x) = m.scale.get(&o.name) { e *= m.factor(x) }
+        let (e, p) = m.moved(o.height, &o.name, o.scale, o.place);
         if t.scale != e { t.scale = e }
-        if let Some(x) = m.shift.get(&o.name) { let p = o.place * m.factor(x); if t.translation != p { t.translation = p } }
+        if m.shift.contains_key(&o.name) && t.translation != p { t.translation = p }
     }
 }

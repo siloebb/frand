@@ -4,7 +4,7 @@
 //!  credits.txt                 who made the pieces that ask for credit
 //!  pieces/<slot>/<piece>.frand the same files of the pieces folder, whole. Factory pieces stay out: every app has them
 //! The file may come from anyone: each piece inside goes through the same checks as a loose one (package.rs).
-use crate::{camera::CamView, frand, lang::tr, measures::Measures, package::{self, Package, Rules}, sheet, standalone::Standalones, State};
+use crate::{camera::CamView, frand, glb, lang::tr, measures::Measures, package::{self, Package, Rules}, sheet, standalone::Standalones, State};
 use bevy::{camera::RenderTarget, core_pipeline::tonemapping::Tonemapping, ecs::system::NonSendMarker, prelude::*, render::{render_resource::{TextureFormat, TextureUsages}, view::screenshot::{Screenshot, ScreenshotCaptured}}, tasks::{block_on, poll_once, IoTaskPool, Task}};
 use std::{collections::BTreeMap, fs, io::{Cursor, Read, Seek}, path::{Path, PathBuf}};
 
@@ -64,8 +64,8 @@ pub fn open_file(p: &Path, med: &Measures, loose_res: &Standalones) -> Result<Ch
 }
 
 // ---------- saving, exporting and the photo ----------
-/// `ask`: opens the window that asks where to export. `shot`: photo on its way to a file.
-#[derive(Resource, Default)] pub struct Saver { pub ask: bool, win: Option<Task<Option<PathBuf>>>, shot: Option<Shot> }
+/// `ask`: opens the window that asks where to export, for this kind of file. `shot`: photo on its way to a file.
+#[derive(Resource, Default)] pub struct Saver { pub ask: Option<&'static str>, win: Option<(&'static str, Task<Option<PathBuf>>)>, shot: Option<Shot> }
 struct Shot { file: PathBuf, frames: u32, cam: Option<Entity>, target: Handle<Image> }
 const SIDE: u32 = 256;
 impl Saver {
@@ -76,12 +76,12 @@ impl Saver {
     }
 }
 pub fn ask(_here: NonSendMarker, mut s: ResMut<Saver>, mut est: ResMut<State>, med: Res<Measures>, loose_res: Res<Standalones>) {
-    if std::mem::take(&mut s.ask) && s.win.is_none() {
-        let n = sheet::clean_name(&est.name); let d = rfd::AsyncFileDialog::new().set_title(tr("Export character")).add_filter("frand", &[frand::EXT]).set_file_name(format!("{}.{}", if n.is_empty() { "character" } else { &n }, frand::EXT)).save_file();
-        s.win = Some(IoTaskPool::get().spawn(async move { d.await.map(|f| f.path().to_path_buf()) }));
+    if let Some(ext) = s.ask.take().filter(|_| s.win.is_none()) {
+        let n = sheet::clean_name(&est.name); let d = rfd::AsyncFileDialog::new().set_title(tr("Export character")).add_filter(ext, &[ext]).set_file_name(format!("{}.{ext}", if n.is_empty() { "character" } else { &n })).save_file();
+        s.win = Some((ext, IoTaskPool::get().spawn(async move { d.await.map(|f| f.path().to_path_buf()) })));
     }
-    let Some(t) = &mut s.win else { return }; let Some(r) = block_on(poll_once(t)) else { return }; s.win = None;
-    if let Some(p) = r { let p = p.with_extension(frand::EXT); est.message = match s.save(p.clone(), &est, &med, &loose_res) { Ok(()) => format!("exported: {}", p.display()), Err(e) => format!("not exported: {e}") } }
+    let Some((ext, t)) = &mut s.win else { return }; let ext = *ext; let Some(r) = block_on(poll_once(t)) else { return }; s.win = None;
+    if let Some(p) = r { let p = p.with_extension(ext); let r = if ext == glb::EXT { glb::build(&est, &med, &loose_res).and_then(|d| fs::write(&p, d).map_err(|e| e.to_string())) } else { s.save(p.clone(), &est, &med, &loose_res) }; est.message = match r { Ok(()) => format!("exported: {}", p.display()), Err(e) => format!("not exported: {e}") } }
 }
 /// A second camera, which draws to an image: it works even with the window hidden.
 pub fn shoot(mut c: Commands, mut s: ResMut<Saver>, loose_res: Res<Standalones>, med: Res<Measures>, mut imgs: ResMut<Assets<Image>>) {

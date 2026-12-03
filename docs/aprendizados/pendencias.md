@@ -44,5 +44,7 @@
 - [ ] Ver na janela o app lendo só `.frand` (as fotos saíram pretas).
 - [x] Personagens salvos em `.frand` (teste 28).
 - [ ] Ver na janela a aba Ficha com fotos e testar Exportar com o mouse.
-- [ ] Exportar o personagem em `.glb`; depois, em `.vrm`.
+- [x] Exportar o personagem em `.glb` (teste 29).
+- [ ] Abrir o `.glb` exportado numa engine de jogo.
+- [ ] Exportar o personagem em `.vrm`.
 - [ ] Crédito dos desenhos da íris dentro do `.frand`.
