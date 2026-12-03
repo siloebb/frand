@@ -8,4 +8,6 @@
 - **Depender pouco do Bevy:** o que der nasce no Blender e vai no `.glb` (ou num arquivo de dados ao lado). O Bevy é o visualizador.
 - **Configuração por arquivo, em três partes:** *personagem* (o que foi escolhido, ✅ feito), *corpo* (malha base, divisões e encaixes, ✅ feito) e *partes* (peças e campos de cada uma, ✅ feito no teste 15).
 - **Bordas dos encaixes: marcar na malha com nome** (grupo de vértices, ex.: `borda_olho_E`). Não guardar números de vértice: mudam quando a malha é editada.
+- **Peça pode servir num corpo só** (`serve_em` no `peca.json`). Ex.: o corpete é só do feminino, a pedido do usuário.
+- **Modelo baixado precisa de crédito** em `CREDITOS.md`: autor, licença e o que mudou.
 - Versões usadas: Blender 5.3.0, Bevy 0.20.1, bevy_egui 0.43.1.

@@ -1,6 +1,6 @@
 # Importar peça
 
-Serve para `.glb`, `.gltf`, `.fbx`, `.obj` e `.blend`. A peça é feita em cima de **um** corpo; no outro ela se ajusta sozinha.
+Serve para `.glb`, `.gltf`, `.fbx`, `.obj` e `.blend`. A peça é feita em cima de **um** corpo; no outro ela se ajusta sozinha (ou fica de fora, se for [de um corpo só](#peça-de-um-corpo-só)).
 
 ## Arquivo .frand (não precisa do Blender)
 **Para importar:** aba **Importar** → escolha o `.frand` → **Importar**. Ele já vem com nome, lugar, cores e foto.
@@ -89,9 +89,31 @@ No painel, campo **Balanco**:
 
 ## Cores e imagens
 - Cada **material** vira um campo de cor no painel. O de maior área é a cor principal.
-- Material com **imagem** leva a imagem junto, até 1024 × 1024. A cor passa a **tingir** a imagem; branco deixa como é.
+- Material com **imagem** leva a imagem junto, até 512 × 512 (imagem maior é reduzida). A cor passa a **tingir** a imagem; branco deixa como é.
 - Em nariz, orelha, mão e pé, material com nome `pele` acompanha a cor da pele.
 - Cabelo sem imagem segue a cor do cabelo.
+
+## Peça de um corpo só
+Use `--so-neste-corpo`. A peça não é ajustada para o outro corpo, e o app não a mostra nele.
+
+```bash
+./blender/importar.sh feminino corpete.glb camisa corpete --titulo Corpete --sem-bracos --so-neste-corpo
+```
+
+- Por enquanto só pelo terminal. Na janela do app ainda não tem essa opção.
+- Numa ficha de `.frand`, o campo é `"serve_em": ["female_body"]` (não testado com um corpo só).
+- Quem veste a peça e troca de corpo fica sem ela.
+
+## Modelo que não encaixa direto
+
+| O modelo... | Use |
+|---|---|
+| é roupa sem manga | `--sem-bracos` |
+| é nariz (ou outra peça costurada) feito para outro rosto | `--assenta` |
+| é roupa de tronco feita para outro corpo | [adapta_roupa.py](../../blender/scripts/adapta_roupa.py), antes de importar |
+| é só uma íris | [importar_iris.py](../../blender/scripts/importar_iris.py) |
+
+Exemplos prontos, com os comandos: [teste 25](testes/25-modelos-baixados.md). Modelo de outra pessoa: anote em [CREDITOS.md](../../CREDITOS.md).
 
 ## Tirar uma peça
 Apague os dois arquivos dela (`.blend` e `.json`) em `blender/pecas/<parte>/` e rode `./blender/atualizar.sh`. A ficha que usava a peça abre com a de fábrica e mostra um aviso.

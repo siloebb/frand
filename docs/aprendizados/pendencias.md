@@ -27,5 +27,13 @@
 - [x] Importar sobrancelha (teste 23).
 - [ ] Importar olho (dividido em forma, esclera e íris) e boca.
 - [ ] Aba Peça: arrumar o visual e pôr um botão de ver ao lado de cada peça.
-- [ ] **Próxima sugerida:** testar com um modelo baixado da internet.
+- [x] Testar com modelos baixados da internet: dois chapéus, nariz, íris e corpete (teste 25).
+- [ ] Ter um exemplo importado de cada parte. Faltam: mão, pé, calça, calçado, luva e cabelo. **Esperando os modelos.**
+- [ ] Pôr na janela do app as opções "só neste corpo" e "sem braços".
+- [ ] Importar íris pela janela do app (hoje é pelo terminal).
+- [ ] Conferir a licença do modelo da íris `anime_azul` antes de publicar.
+- [ ] Testar o aviso da aba Roupa ao trocar para o masculino vestindo o corpete.
+- [ ] Corpete: três frestas finas na malha (não aparecem nas fotos) e a faixa de enfeite que ficou de fora.
+- [ ] Mão `padrao`: abertura minúscula na ponta do polegar esquerdo.
+- [ ] Com o zoom das letras mudado, o boneco fica fora do centro.
 - [ ] Textura nas roupas de fábrica.

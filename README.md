@@ -63,6 +63,7 @@ $B -b --factory-startup blender/partes_feminino.blend -P blender/scripts/exporta
 
 ## Créditos
 
+- Peças feitas de modelos baixados: [CREDITOS.md](CREDITOS.md).
 - `assets/estudo/anime_head_-_pratice_-_free_download.glb`: LessaB3D, licença
   [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Só para estudo: nada dele foi copiado para o personagem.
 - `assets/chibi/3d/processo-feito-personagem-chibi-modular.md` é de um projeto antigo. Serve de referência; o que vale agora está em `docs/`.
