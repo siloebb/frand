@@ -80,7 +80,7 @@ pub struct Bone { pub name: String, pub parent: Option<usize>, pub place: Vec3, 
 /// A joint of a loose lock or cloth: the body bones it follows, how much, and where it is as seen from each.
 /// What pushes the cloth, and the chains that sway: each joint's bone and thickness. Only the .vrm can hold it (vrm.rs).
 pub struct Collider { pub bone: usize, pub from: Vec3, pub until: Vec3, pub radius: f32, pub arm: bool, pub leg: bool }
-pub struct Spring { pub freq: f32, pub damping: f32, pub motion: f32, pub legs: bool, pub chains: Vec<Vec<(usize, f32)>> }
+pub struct Spring { pub freq: f32, pub damping: f32, pub cone: f32, pub motion: f32, pub legs: bool, pub chains: Vec<Vec<(usize, f32)>> }
 struct Sway { bone: usize, follows: Vec<(usize, f32, Mat4)> }
 #[derive(Default)] pub struct Chunk { pub pos: Vec<Vec3>, nor: Vec<Vec3>, uv: Vec<f32>, joints: Vec<[u16; 4]>, weights: Vec<[f32; 4]>, tri: Vec<u32>, pub keys: Vec<(Vec<Vec3>, Vec<Vec3>)> }
 /// A mesh: its name, shape keys and chunks, one for each material.
@@ -119,7 +119,7 @@ pub fn make(est: &State, med: &Measures, loose_res: &Standalones) -> Result<Fini
                 let k = f.bones.iter().position(|x| x.name == n).unwrap_or_else(|| { f.bones.push(Bone { name: n.into(), parent: Some(parent.unwrap_or(strongest)), place: home.w_axis.truncate(), turn: spots[i].to_scale_rotation_translation().1 }); sways.push(Sway { bone: f.bones.len() - 1, follows }); f.bones.len() - 1 });
                 spring.insert(n.into(), (home, k)); parent = Some(k); links.push((k, num(&e["radius"]) * home.x_axis.truncate().length()));
             }
-            if f.bones.len() > before && links.len() > 1 { f.springs.push(Spring { freq: num(&m["freq"]), damping: num(&m["damping"]), motion: med.cat.motion(&est.parts, slot), legs: m["legs"] == true, chains: vec![links] }) }
+            if f.bones.len() > before && links.len() > 1 { f.springs.push(Spring { freq: num(&m["freq"]), damping: num(&m["damping"]), cone: num(&m["cone"]), motion: med.cat.motion(&est.parts, slot), legs: m["legs"] == true, chains: vec![links] }) }
         }
         for (i, n) in src.nodes.iter().enumerate().filter(|x| x.1.name == format!("{slot}__{}", u.piece)) {
             let joints = joints(&src, i, |n| spring.get(n).copied().or_else(|| bone.get(n).map(|b| (now[*b], to[*b])))).ok_or_else(|| broken(&who))?;

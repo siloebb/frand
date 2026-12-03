@@ -9,6 +9,9 @@ use std::{collections::BTreeMap, sync::LazyLock};
 
 pub const EXT: &str = "vrm";
 static RULES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../assets/vrm.json")).expect("vrm.json"));
+/// In the format each joint is pulled towards the one above it, and not towards the body: a chain adds up the swings of all its joints. So it is firmer and more damped than ours.
+const FIRM: f32 = 2.0;
+const CALM: f32 = 0.7;
 const FRAME: f32 = 1.0 / 60.0; // the format's sway depends on the frame rate; programs run it at 60
 
 pub fn build(est: &State, med: &Measures, loose_res: &Standalones) -> Result<Vec<u8>, String> {
@@ -17,7 +20,7 @@ pub fn build(est: &State, med: &Measures, loose_res: &Standalones) -> Result<Vec
     faces_apart(&mut j); toon(&mut j, &est.cel);
     let vrm = json!({"specVersion": "1.0", "meta": meta(est, &f), "humanoid": humanoid(&f.bones)?, "expressions": expressions(&j, &est.face, med), "lookAt": look_at(&f)?});
     let mut used = vec!["VRMC_vrm"]; let mut ext = Map::from_iter([("VRMC_vrm".to_string(), vrm)]);
-    if let Some(s) = springs(&f) { used.push("VRMC_springBone"); ext.insert("VRMC_springBone".into(), s); }
+    if let Some(s) = springs(&f) { used.extend(["VRMC_springBone", "VRMC_springBone_limit"]); ext.insert("VRMC_springBone".into(), s); }
     if est.cel.on { used.push("VRMC_materials_mtoon") }
     j["extensionsUsed"] = json!(used); j["extensions"] = Value::Object(ext); Ok(glb::pack(&j, &bin))
 }
@@ -109,7 +112,8 @@ fn toon(j: &mut Value, k: &crate::Cel) {
         m["extensions"] = json!({"VRMC_materials_mtoon": t});
     }
 }
-/// The sway. In the format each joint is pulled to its rest place at a speed, not by a spring: this is the speed that gives the same rhythm.
+/// The sway. In the format each joint is pulled to its rest place at a speed, not by a spring: this is the speed that gives a spring's rhythm.
+/// The limit of each joint's turn is an extension of the format: programs that do not know it skip it.
 fn springs(f: &Finished) -> Option<Value> {
     let colliders: Vec<Value> = f.colliders.iter().map(|c| { let b = &f.bones[c.bone]; let l = |p: Vec3| (b.turn.inverse() * (p - b.place)).to_array(); json!({"node": c.bone, "shape": {"capsule": {"offset": l(c.from), "tail": l(c.until), "radius": c.radius}}}) }).collect();
     let groups: Vec<Value> = f.colliders.iter().enumerate().map(|(i, c)| json!({"name": f.bones[c.bone].name, "colliders": [i]})).collect(); let mut r = vec![];
@@ -117,9 +121,11 @@ fn springs(f: &Finished) -> Option<Value> {
         let at = |k: usize| f.bones[chain[k].0].place; let near = |c: &glb::Collider, p: Vec3| { let d = c.until - c.from; (p - (c.from + d * ((p - c.from).dot(d) / d.length_squared().max(1e-9)).clamp(0.0, 1.0))).length() };
         // like the app: nothing may push a lock that is at rest. What already touches it stays out, and the thickness fits the gap
         let hits: Vec<usize> = (0..f.colliders.len()).filter(|i| { let c = &f.colliders[*i]; (!c.arm || s.legs || !c.leg) && (1..chain.len()).all(|k| near(c, at(k)) > c.radius + 0.001) }).collect();
-        let gap = |k: usize| hits.iter().map(|i| near(&f.colliders[*i], at(k)) - f.colliders[*i].radius).fold(f32::MAX, f32::min); let w = std::f32::consts::TAU * s.freq / s.motion.max(0.2).sqrt();
+        let gap = |k: usize| hits.iter().map(|i| near(&f.colliders[*i], at(k)) - f.colliders[*i].radius).fold(f32::MAX, f32::min); let w = FIRM * std::f32::consts::TAU * s.freq / s.motion.max(0.2).sqrt();
+        // the app's cone counts from the body; here each joint only has its part of it, the first one the largest
+        let total = (s.cone * s.motion.max(1.0)).min(80.0).to_radians(); let cone = |k: usize| if chain.len() < 3 { total } else if k == 0 { total * 0.6 } else { total * 0.4 / (chain.len() - 2) as f32 };
         let joints: Vec<Value> = (0..chain.len()).map(|k| { let n = (k + 1).min(chain.len() - 1); let l = if n > k { at(n).distance(at(k)) } else { 0.0 };
-            json!({"node": chain[k].0, "hitRadius": if n > k { chain[n].1.min(gap(n)).max(0.0) } else { 0.0 }, "stiffness": w * w * l * FRAME, "gravityPower": 0.0, "gravityDir": [0.0, -1.0, 0.0], "dragForce": (2.0 * s.damping * w * FRAME).clamp(0.0, 1.0)}) }).collect();
+            let mut j = json!({"node": chain[k].0, "hitRadius": if n > k { chain[n].1.min(gap(n)).max(0.0) } else { 0.0 }, "stiffness": w * w * l * FRAME, "gravityPower": 0.0, "gravityDir": [0.0, -1.0, 0.0], "dragForce": (2.0 * s.damping.max(CALM) * w * FRAME).clamp(0.0, 1.0)}); if n > k { j["extensions"] = json!({"VRMC_springBone_limit": {"specVersion": "1.0", "limit": {"cone": {"angle": cone(k)}}}}) } j }).collect();
         r.push(json!({"name": f.bones[chain[0].0].name, "joints": joints, "colliderGroups": hits}));
     } }
     (!r.is_empty()).then(|| json!({"specVersion": "1.0", "colliders": colliders, "colliderGroups": groups, "springs": r}))
@@ -172,15 +178,13 @@ mod tests {
     #[test] fn author_and_permissions() {
         let (mut e, m, s) = app("female"); let v = |e: &State| check(&build(e, &m, &s).unwrap(), "x").j["extensions"]["VRMC_vrm"]["meta"].clone(); assert_eq!(v(&e)["authors"][0], "unknown"); e.author = " Ana ".into(); m.cat.wear(&mut e.parts, "hat", "cowboy"); let x = v(&e); assert_eq!(x["authors"][0], "Ana"); assert!(x["thirdPartyLicenses"].as_str().unwrap().contains("hat/cowboy")); assert_eq!((&x["avatarPermission"], &x["allowRedistribution"]), (&json!("onlyAuthor"), &json!(false)));
     }
-    /// The format's own math, as in its specification: pushed to the side and let go, the lock goes back to its place in about the app's rhythm, without shaking.
-    #[test] fn sways_like_the_app() {
-        let (mut e, m, s) = app("female"); for (b, v) in [("hair-back", "twintails"), ("pants", "skirt"), ("back", "cape")] { m.cat.wear(&mut e.parts, b, v) } let f = glb::make(&e, &m, &s).unwrap(); let j = springs(&f).unwrap(); let mut n = 0;
+    /// The format's own math, as in its specification: pushed to the side and let go, the lock goes back to its place soon and stays. And the turns of a chain never add up to more than the app's cone.
+    #[test] fn sways_and_settles() {
+        let (mut e, m, s) = app("female"); for (b, v) in [("hair-back", "twintails"), ("pants", "skirt"), ("back", "cape")] { m.cat.wear(&mut e.parts, b, v) } let f = glb::make(&e, &m, &s).unwrap(); let j = springs(&f).unwrap(); assert!(f.springs.len() > 15);
         for (sp, x) in f.springs.iter().zip(arr(&j["springs"])) {
             let chain = &sp.chains[0]; let (a, b) = (f.bones[chain[0].0].place, f.bones[chain[1].0].place); let (d, k) = (&x["joints"][0], b - a); let (l, axis) = (k.length(), k.normalize()); let num = |v: &Value| v.as_f64().unwrap() as f32;
-            let side = axis.any_orthonormal_vector(); let mut cur = a + (axis + side * 0.3).normalize() * l; let mut prev = cur; let mut cross = vec![]; let mut sign = 1.0f32;
-            for i in 0..600 { let next = cur + (cur - prev) * (1.0 - num(&d["dragForce"])) + axis * num(&d["stiffness"]) * FRAME; let next = a + (next - a).normalize() * l; prev = cur; cur = next; let z = (cur - a).dot(side); assert!(z.is_finite() && z.abs() <= 0.3 * l); if z * sign < 0.0 { cross.push(i as f32 * FRAME); sign = -sign } if i == 599 { assert!(z.abs() < 0.01 * l, "still moving") } }
-            if cross.len() > 1 { let period = 2.0 * (cross[1] - cross[0]); let want = 1.0 / (sp.freq * (1.0 - sp.damping * sp.damping).sqrt()); assert!((period / want - 1.0).abs() < 0.2, "{period} {want}"); n += 1 }
+            let side = axis.any_orthonormal_vector(); let mut cur = a + (axis + side * 0.3).normalize() * l; let mut prev = cur; let turns: f32 = arr(&x["joints"]).iter().filter_map(|b| b["extensions"]["VRMC_springBone_limit"]["limit"]["cone"]["angle"].as_f64()).sum::<f64>() as f32; assert!((turns.to_degrees() - sp.cone).abs() < 0.01);
+            for i in 0..90 { let next = cur + (cur - prev) * (1.0 - num(&d["dragForce"])) + axis * num(&d["stiffness"]) * FRAME; let next = a + (next - a).normalize() * l; prev = cur; cur = next; let z = (cur - a).dot(side); assert!(z.is_finite() && z.abs() <= 0.3 * l); if i == 2 { assert!(z > 0.05 * l, "too stiff") } if i > 60 { assert!(z.abs() < 0.03 * l, "still moving") } }
         }
-        assert!(n > 5, "{n}");
     }
 }
