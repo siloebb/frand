@@ -44,6 +44,21 @@ As opções (escala, giro, lugar, osso...) estão no começo de [importar_peca.p
 - O campo **Osso** troca o jeito de grudar: `corpo` (dobra com a pele) ou um osso, como `LeftHand`.
 - Os dois pares: luva e calçado vêm com os dois lados na mesma malha.
 
+## Balanço
+No painel, campo **Balanco**:
+
+| Escolha | O que acontece |
+|---|---|
+| Decide sozinho | cabelo que cai e saia balançam; o resto fica duro |
+| Nao balanca | peça dura |
+| Parte de baixo | você diz quanto da altura fica solto (bom para capa) |
+
+- **Para escolher ponto a ponto:** no Blender, crie na malha um grupo de vértices chamado `balanca` com o que deve soltar. Ele manda mais que as três escolhas, menos "Nao balanca".
+- O grupo se perde em `.glb` e `.fbx`. Guarde direto pelo painel ou use `.blend`.
+- **Pelo terminal:** `--balanca nao` ou `--balanca 0.85`.
+- **Força:** aparece no painel da peça, no Bevy.
+- **Ajuste fino:** no `.json` da peça, por exemplo `"balanca": {"freq": 1.3, "amortece": 0.38, "cone": 36}`. `freq` maior = mais rápido; `cone` = até quantos graus abre. Depois rode `./blender/atualizar.sh`.
+
 ## Cores e imagens
 - Cada **material** vira um campo de cor no painel. O de maior área é a cor principal.
 - Material com **imagem** leva a imagem junto, até 1024 × 1024. A cor passa a **tingir** a imagem; branco deixa como é.

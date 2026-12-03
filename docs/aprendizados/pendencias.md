@@ -21,7 +21,9 @@
 - [x] Fundo e opções da aba Visual ficam salvos (teste 19).
 
 **Importar peça** (teste 19)
-- [ ] **Próxima sugerida:** cabelo e roupa importados balançarem.
+- [x] Cabelo, roupa e acessório importados balançam (teste 20).
+- [ ] Vestido justo: a perna ainda aparece um pouco na barra.
+- [ ] Aproveitar os ossos de mola que o modelo já traz (VRoid).
 - [ ] Importar olho, boca e sobrancelha.
-- [ ] Testar com um modelo baixado da internet.
+- [ ] **Próxima sugerida:** testar com um modelo baixado da internet.
 - [ ] Textura nas roupas de fábrica.

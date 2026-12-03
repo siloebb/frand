@@ -1,4 +1,4 @@
-"""Modela seis pecas simples e grava cada uma num .glb, como se viessem de fora. Serve de exemplo e de teste do importador.
+"""Modela oito pecas simples e grava cada uma num .glb, como se viessem de fora. Serve de exemplo e de teste do importador.
 Blender -b --factory-startup blender/partes_teste.blend -P blender/scripts/exemplos_pecas.py -- <pasta>"""
 import bpy, math, os, sys
 from mathutils import Vector, Matrix
@@ -86,3 +86,22 @@ c, r = borda('orelha_E'); n = Vector((.75, .05, .65)).normalized(); up = Vector(
 gat = lambda d, a_, b_: (lambda a: tuple(c + n * d + fr * (math.cos(a) * r * a_) + up * (math.sin(a) * r * b_)))
 n2 = Vector((.9, .25, -.3)).normalized(); u2 = Vector((0, 0, 1)); f2 = n2.cross(u2).normalized(); u2 = f2.cross(n2); base = lambda a: tuple(c + n2 * .005 + f2 * (math.cos(a) * r * .8) + u2 * (math.sin(a) * r * .8))
 P, F = torno([(base, 0), (gat(.035, .62, .40), 0), (gat(.07, .40, .26), 0), (gat(.105, .10, .08), 0)], (False, True), 18); exporta('gato', [malha('gato', P, F, [mat('Pelo', (.10, .07, .06))])])
+# capa, que balanca: folha grossa atras, dos ombros ate perto do chao
+pts, faces, A, K = [], [], 16, 12
+for k in range(K + 1):
+    t = k / K
+    for i in range(A + 1): u = i / A * 2 - 1; pts.append((u * (.10 + .09 * t), tras + .016 + .05 * t - (.035 * (1 - t) + .02) * u * u, .615 + (.10 - .615) * t))
+for k in range(K):
+    for i in range(A): a = k * (A + 1) + i; faces.append(([a, a + A + 1, a + A + 2, a + 1], 0))
+n = len(pts); pts += [(x, y + .006, z) for x, y, z in pts]; faces += [([n + q for q in f[::-1]], 0) for f, _ in list(faces)]
+volta = [i for i in range(A + 1)] + [k * (A + 1) + A for k in range(1, K + 1)] + [K * (A + 1) + i for i in range(A - 1, -1, -1)] + [k * (A + 1) for k in range(K - 1, 0, -1)]
+for a, b in zip(volta, volta[1:] + volta[:1]): faces.append(([a, b, n + b, n + a], 0))
+exporta('capa', [malha('capa', pts, faces, [mat('Pano', (.5, .02, .04))])])
+# cauda, em .blend porque leva o grupo de vertices "balanca": so os pontos dele soltam
+y0 = max(v.co.y for v in corpo.data.vertices if abs(v.co.z - .39) < .015 and abs(v.co.x) < .12) - .005; pts, faces = [], []
+for k in range(13):
+    t = k / 12; r = .024 * (1 - .5 * t); p = Vector((0, y0 + .16 * t, .39 + .02 * math.sin(t * 6) - .16 * t * t)); pts += [(p.x + math.cos(2 * pi * i / 10) * r, p.y, p.z + math.sin(2 * pi * i / 10) * r) for i in range(10)]
+for k in range(12):
+    for i in range(10): j = (i + 1) % 10; faces.append(([k * 10 + i, k * 10 + j, (k + 1) * 10 + j, (k + 1) * 10 + i], 0))
+o = malha('cauda', pts, faces + [(list(range(10))[::-1], 0), (list(range(120, 130)), 0)], [mat('Pelo', (.3, .15, .05))]); o.vertex_groups.new(name='balanca').add(list(range(20, 130)), 1, 'REPLACE')
+bpy.data.libraries.write(os.path.join(SAIDA, 'cauda.blend'), {o}); print('EXEMPLO cauda')

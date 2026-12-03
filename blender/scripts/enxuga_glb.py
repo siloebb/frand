@@ -11,6 +11,7 @@ def enxuga(arq, quadril):
     def le(i): a = A[i]; o, t = lugar(a), TAM[a['componentType']] * NUM[a['type']]; return bytes(b[o:o + t * a['count']])
     def novo(dados, **k):
         V.append(dict(buffer=0, byteOffset=len(b), byteLength=len(dados))); b.extend(dados + b'\0' * (-len(dados) % 4)); A.append(dict(bufferView=len(V) - 1, **k)); return len(A) - 1
+    def le_ossos(i): a = A[i]; assert a['componentType'] in (5121, 5123), a; return struct.unpack(f"<{a['count'] * 4}{'B' if a['componentType'] == 5121 else 'H'}", le(i))      # mais de 255 ossos no esqueleto: numeros maiores
     # animacao
     for a in j.get('animations', []):
         a['channels'] = [c for c in a['channels'] if not j['nodes'][c['target']['node']]['name'].startswith('mola_') and (c['target']['path'] == 'rotation' or (c['target']['path'] == 'translation' and j['nodes'][c['target']['node']]['name'] == quadril))]
@@ -24,11 +25,11 @@ def enxuga(arq, quadril):
         sk, ps = j['skins'][no['skin']], j['meshes'][no['mesh']]['primitives']; jw = [(p['attributes']['JOINTS_0'], p['attributes']['WEIGHTS_0']) for p in ps]
         usa = set()
         for ji, wi in set(jw):
-            assert A[ji]['componentType'] == 5121 and A[wi]['componentType'] == 5126; w = struct.unpack(f"<{A[wi]['count'] * 4}f", le(wi))
-            usa |= {q for q, x in zip(le(ji), w) if x > 0}
-        usa = sorted(usa); pos = {q: k for k, q in enumerate(usa)}; troca = {}
+            assert A[wi]['componentType'] == 5126; w = struct.unpack(f"<{A[wi]['count'] * 4}f", le(wi))
+            usa |= {q for q, x in zip(le_ossos(ji), w) if x > 0}
+        usa = sorted(usa); assert len(usa) < 256, (no['name'], len(usa), 'ossos demais numa malha'); pos = {q: k for k, q in enumerate(usa)}; troca = {}
         for ji, wi in set(jw):      # osso sem peso vira 0
-            w = struct.unpack(f"<{A[wi]['count'] * 4}f", le(wi)); troca[ji] = novo(bytes(pos[q] if x > 0 else 0 for q, x in zip(le(ji), w)), componentType=5121, count=A[ji]['count'], type='VEC4')
+            w = struct.unpack(f"<{A[wi]['count'] * 4}f", le(wi)); troca[ji] = novo(bytes(pos[q] if x > 0 else 0 for q, x in zip(le_ossos(ji), w)), componentType=5121, count=A[ji]['count'], type='VEC4')
         for p in ps: p['attributes']['JOINTS_0'] = troca[p['attributes']['JOINTS_0']]
         ib = le(sk['inverseBindMatrices']); ibm = novo(b''.join(ib[q * 64:q * 64 + 64] for q in usa), componentType=5126, count=len(usa), type='MAT4')
         peles.append({**sk, 'joints': [sk['joints'][q] for q in usa], 'inverseBindMatrices': ibm, 'name': no['name']}); no['skin'] = prontas[no['mesh']] = len(peles) - 1

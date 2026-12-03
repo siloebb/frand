@@ -462,7 +462,7 @@ class FRAND_OT_guardar_peca(bpy.types.Operator):
         objs = [o for o in c.selected_objects if o.type == 'MESH' and o.name not in meus and 'slot' not in o]
         if not objs: self.report({'ERROR'}, 'Selecione as malhas da peca'); return {'CANCELLED'}
         if c.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
-        try: av = imp.guardar(objs, sc.frand_imp_parte, nome_da_peca(sc.frand_imp_nome), sc.frand_imp_nome, sc.frand_imp_osso.strip() or None, None, sc.frand_imp_esconde, sc.frand_imp_troca)
+        try: av = imp.guardar(objs, sc.frand_imp_parte, nome_da_peca(sc.frand_imp_nome), sc.frand_imp_nome, sc.frand_imp_osso.strip() or None, None, sc.frand_imp_esconde, sc.frand_imp_troca, balanca={'SOZINHO': None, 'NAO': False, 'BAIXO': sc.frand_imp_solto}[sc.frand_imp_balanca])
         except imp.Erro as e: self.report({'ERROR'}, str(e)); return {'CANCELLED'}
         for a in av: self.report({'WARNING'}, a)
         self.report({'INFO'}, 'Guardada. Agora rode blender/atualizar.sh'); return {'FINISHED'}
@@ -525,7 +525,7 @@ class FRAND_PT_pecas(bpy.types.Panel):
             bx.operator('frand.medir', icon='LOOP_BACK')
         bx = l.box(); bx.label(text='Importar peca', icon='IMPORT'); sc = c.scene
         bx.operator('frand.abrir_modelo', icon='FILE_FOLDER'); col = bx.column(align=True)
-        for k in ('parte', 'nome', 'osso', 'esconde', 'troca'): col.prop(sc, 'frand_imp_' + k)
+        for k in ('parte', 'nome', 'osso', 'esconde', 'troca', 'balanca') + (('solto',) if sc.frand_imp_balanca == 'BAIXO' else ()): col.prop(sc, 'frand_imp_' + k)
         bx.operator('frand.guardar_peca', icon='FILE_TICK')
         for tx in ('Depois: rode blender/atualizar.sh', 'Esta cena e refeita: guarde o modelo', 'original em outro arquivo'): bx.label(text=tx)
         for aba in dict.fromkeys(p['aba'] for p in info().values()):
@@ -558,6 +558,8 @@ def register():
     S.frand_imp_parte = P.EnumProperty(name='Parte', items=[(b, p['nome'], '') for b, p in importador().partes_do_projeto().items() if b not in ('olho', 'boca', 'sobrancelha')])
     S.frand_imp_nome = P.StringProperty(name='Nome', description='Nome da peca'); S.frand_imp_osso = P.StringProperty(name='Osso', description='Vazio: o normal da parte. "corpo": veste o corpo. Ou um osso: Head, Spine2, LeftHand')
     S.frand_imp_esconde = P.BoolProperty(name='Esconder a pele de baixo', default=True, description='Desligue em saia larga ou roupa transparente'); S.frand_imp_troca = P.BoolProperty(name='Trocar, se ja existir')
+    S.frand_imp_balanca = P.EnumProperty(name='Balanco', items=[('SOZINHO', 'Decide sozinho', 'Cabelo que cai e saia balancam. Grupo de vertices "balanca" na malha manda em tudo'), ('NAO', 'Nao balanca', ''), ('BAIXO', 'Parte de baixo', 'Escolha quanto da altura fica solto')])
+    S.frand_imp_solto = P.FloatProperty(name='Quanto solta', min=.05, max=1, default=.8, subtype='FACTOR')
     bpy.types.Scene.frand_nome = bpy.props.StringProperty(name='Nome', description='Nome da ficha')
     bpy.types.Scene.frand_pele = bpy.props.FloatVectorProperty(name='Cor da pele', subtype='COLOR', min=0, max=1, default=PELE_PADRAO, update=mudou_pele)
     for k in CLASSES:

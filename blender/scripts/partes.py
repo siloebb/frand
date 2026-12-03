@@ -32,6 +32,7 @@ def importadas(pasta, ps):
                 if principal and 'textura' in m: cs['cor'] = {'nome': 'Tinta', 'material': alvo, 'padrao': '#FFFFFF'}
                 elif principal: cs['cor'] = {} if b.startswith('cabelo-') else {'padrao': m['cor']}      # cabelo importado segue a cor do cabelo
                 else: cs[m['id']] = {'nome': m['nome'], 'tipo': 'cor', 'padrao': '#FFFFFF' if 'textura' in m else m['cor'], 'material': alvo}
+            if 'balanca' in cfg and 'movimento' not in ps[b].get('campos', {}): cs['movimento'] = {'usa': 'movimento', 'nome': 'Balanço'}
             ps[b]['variantes'][n] = dict(nome=cfg['nome'], cobre=cfg.get('cobre', []), campos=cs, importada=os.path.join(raiz, b, n), alvos=alvos)
 def carregar(pasta, vazias=False):
     """vazias: devolve tambem as partes que ainda nao tem nenhuma peca."""

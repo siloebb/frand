@@ -2891,6 +2891,68 @@
    "opcional": true,
    "variantes": [
     {
+     "nome": "Capa",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#BC2738",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Balanço",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0,
+       "max": 2.5,
+       "canal": "movimento",
+       "id": "movimento",
+       "grupo": [],
+       "alvos": [],
+       "paleta": false
+      }
+     ],
+     "id": "capa"
+    },
+    {
+     "nome": "Cauda",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#956C3F",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Balanço",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0,
+       "max": 2.5,
+       "canal": "movimento",
+       "id": "movimento",
+       "grupo": [],
+       "alvos": [],
+       "paleta": false
+      }
+     ],
+     "id": "cauda"
+    },
+    {
      "nome": "Mochila",
      "cobre": [],
      "campos": [
@@ -4825,6 +4887,262 @@
      }
     ]
    ]
+  },
+  "costas__capa": {
+   "freq": 1.3,
+   "amortece": 0.38,
+   "cone": 36,
+   "folha": [
+    [
+     4,
+     0.0743
+    ],
+    [
+     3,
+     0.0759
+    ],
+    [
+     4,
+     0.0606
+    ],
+    [
+     1,
+     0.0606
+    ],
+    [
+     0,
+     0.0587
+    ]
+   ],
+   "pernas": true,
+   "correntes": [
+    [
+     {
+      "osso": "mola_costas_capa_00_0",
+      "raio": 0.0039,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_00_1",
+      "raio": 0.0037,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_00_2",
+      "raio": 0.0036,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_00_3",
+      "raio": 0.0034,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_00_4",
+      "raio": 0.0028,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_costas_capa_01_0",
+      "raio": 0.0039,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_01_1",
+      "raio": 0.0046,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_01_2",
+      "raio": 0.0046,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_01_3",
+      "raio": 0.004,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_01_4",
+      "raio": 0.0031,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_costas_capa_02_0",
+      "raio": 0.0051,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_02_1",
+      "raio": 0.0057,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_02_2",
+      "raio": 0.0065,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_02_3",
+      "raio": 0.007,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_02_4",
+      "raio": 0.0071,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_costas_capa_03_0",
+      "raio": 0.0046,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_03_1",
+      "raio": 0.0054,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_03_2",
+      "raio": 0.0062,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_03_3",
+      "raio": 0.0064,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_03_4",
+      "raio": 0.006,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_costas_capa_04_0",
+      "raio": 0.0047,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_04_1",
+      "raio": 0.0054,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_04_2",
+      "raio": 0.0062,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_04_3",
+      "raio": 0.0064,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_capa_04_4",
+      "raio": 0.0057,
+      "segue": {
+       "mixamorig:Spine2_forma": 1.0
+      }
+     }
+    ]
+   ]
+  },
+  "costas__cauda": {
+   "freq": 1.7,
+   "amortece": 0.38,
+   "cone": 30,
+   "folha": [
+    null
+   ],
+   "pernas": true,
+   "correntes": [
+    [
+     {
+      "osso": "mola_costas_cauda_00_0",
+      "raio": 0.0202,
+      "segue": {
+       "mixamorig:Hips_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_cauda_00_1",
+      "raio": 0.0173,
+      "segue": {
+       "mixamorig:Hips_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_cauda_00_2",
+      "raio": 0.0147,
+      "segue": {
+       "mixamorig:Hips_forma": 1.0
+      }
+     },
+     {
+      "osso": "mola_costas_cauda_00_3",
+      "raio": 0.0126,
+      "segue": {
+       "mixamorig:Hips_forma": 1.0
+      }
+     }
+    ]
+   ]
   }
  },
  "colisores": [
@@ -4887,6 +5205,38 @@
    "escala": "mixamorig:RightHand",
    "raio": 0.041,
    "braco": true
+  },
+  {
+   "de": "mixamorig:LeftUpLeg",
+   "ate": "mixamorig:LeftLeg",
+   "escala": "mixamorig:LeftUpLeg_forma",
+   "raio": 0.0702,
+   "braco": true,
+   "perna": true
+  },
+  {
+   "de": "mixamorig:LeftLeg",
+   "ate": "mixamorig:LeftFoot",
+   "escala": "mixamorig:LeftLeg_forma",
+   "raio": 0.063,
+   "braco": true,
+   "perna": true
+  },
+  {
+   "de": "mixamorig:RightUpLeg",
+   "ate": "mixamorig:RightLeg",
+   "escala": "mixamorig:RightUpLeg_forma",
+   "raio": 0.0709,
+   "braco": true,
+   "perna": true
+  },
+  {
+   "de": "mixamorig:RightLeg",
+   "ate": "mixamorig:RightFoot",
+   "escala": "mixamorig:RightLeg_forma",
+   "raio": 0.0642,
+   "braco": true,
+   "perna": true
   }
  ]
 }

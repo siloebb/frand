@@ -4,7 +4,7 @@ from collections import defaultdict
 from mathutils import Vector, Quaternion
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
-import roupas
+import roupas, balanco
 
 @functools.lru_cache(maxsize=None)      # a peca de lado e lida uma vez so: a imagem tambem
 def ler(arq):
@@ -13,7 +13,7 @@ def ler(arq):
     with bpy.data.libraries.load(arq + '.blend') as (de, para): para.objects = ['peca']; para.images = [m['textura'] for m in cfg['materiais'] if 'textura' in m]
     ob = para.objects[0]; me = ob.data; nomes = {g.index: g.name for g in ob.vertex_groups}; uv = me.uv_layers.active
     r = dict(cfg=cfg, pts=[v.co.copy() for v in me.vertices], faces=[(list(p.vertices), p.material_index) for p in me.polygons], uvs=[[uv.data[i].uv.copy() for i in p.loop_indices] for p in me.polygons],
-        pesos=[{nomes[g.group]: g.weight for g in v.groups if g.weight > 0} for v in me.vertices], folga=[x.value for x in me.attributes['folga'].data], imagens={})
+        pesos=[{nomes[g.group]: g.weight for g in v.groups if g.weight > 0} for v in me.vertices], folga=[x.value for x in me.attributes['folga'].data], solto=[x.value > .5 for x in me.attributes['solto'].data] if 'solto' in me.attributes else [False] * len(me.vertices), imagens={})
     for m, i in zip([m for m in cfg['materiais'] if 'textura' in m], para.images): assert i, (arq, m['textura']); r['imagens'][m['textura']] = i
     bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); return r
 def ajusta(ctx, d):
@@ -45,7 +45,7 @@ def ajusta(ctx, d):
     for q, fo, x in zip(Q, d['folga'], nor): h, n = ctx['perto'](q); alvo.append(h + n * fo); vale.append(n.dot(x) > .3)
     if cfg['prende'] != 'corpo':      # dura: muda de lugar inteira, para encostar do mesmo jeito
         perto = sorted(range(len(Q)), key=lambda i: abs(d['folga'][i]))[:max(8, len(Q) // 10)]; m = sum((alvo[i] - Q[i] for i in perto), Vector()) / len(perto); return [q + m for q in Q]
-    mexe = [(a - q) * max(0, 1 - abs(fo) / .06) if v else None for a, q, fo, v in zip(alvo, Q, d['folga'], vale)]      # perto da pele: mesma distancia de antes
+    mexe = [(a - q) * max(0, 1 - abs(fo) / .06) if v and not s else None for a, q, fo, v, s in zip(alvo, Q, d['folga'], vale, d['solto'])]      # perto da pele: mesma distancia de antes (pano solto vai com os vizinhos)
     for _ in range(40):      # os outros vao com os vizinhos
         if None not in mexe: break
         mexe = [m if m is not None else (sum(b, Vector()) / len(b) if (b := [mexe[j] for j in viz[i] if mexe[j] is not None]) else None) for i, m in enumerate(mexe)]
@@ -55,18 +55,28 @@ def ajusta(ctx, d):
     for q, m, fo, v in zip(Q, mexe, d['folga'], vale):
         p = q + m; h, n = ctx['perto'](p); s = (p - h).dot(n); minimo = min(fo, .003)      # nunca mais para dentro do que era
         R.append(h + n * minimo if v and s < minimo and (p - h).length < .03 else p)
-    return sem_furos(ctx, R, [f for f, _ in d['faces']], viz)
-def sem_furos(ctx, R, faces, viz, sobra=.0025):
-    """Onde a pele passa do pano (nenhum pano por cima, e pano logo por baixo), empurra o pano para fora."""
-    bm = ctx['bm']; prova = [(v.co.copy(), ctx['normal'](v.co)) for v in bm.verts] + [(c, ctx['normal'](c)) for c in (f.calc_center_median() for f in bm.faces)]; antes = None
+    return sem_furos(ctx, R, [f for f, _ in d['faces']], viz, d['cfg'].get('fura', ()))
+def furos(prova, bv, sobra=.0025):
+    """Onde a pele passa do pano: nenhum pano por cima, e pano logo por baixo. [(numero do ponto, face do pano, distancia)]"""
+    r = []
+    for i, (p, n) in enumerate(prova):
+        if bv.ray_cast(p + n * (sobra * .4), n, .03)[0] is not None: continue
+        h, _, fi, dist = bv.ray_cast(p + n * (sobra * .4), -n, .03)
+        if h is not None: r.append((i, fi, dist))
+    return r
+def ja_fura(prova, donos, pts, faces):
+    """Ossos cuja pele ja passa do pano no corpo em que a peca foi feita (o braco que sai do vestido): no outro corpo, ali o pano nao e empurrado."""
+    c = defaultdict(int)
+    for i, _, _ in furos(prova, BVHTree.FromPolygons(pts, faces)): c[donos[i]] += 1
+    return sorted(b for b, n in c.items() if n > 2)
+def sem_furos(ctx, R, faces, viz, fura=(), sobra=.0025):
+    """Empurra o pano para fora onde a pele passa dele."""
+    bm = ctx['bm']; dl = bm.verts.layers.deform.verify(); nome = {i: k for k, i in ctx['G'].items()}; dono = lambda v: nome[max(v[dl].items(), key=lambda x: x[1])[0]]; antes = None
+    prova = [(v.co.copy(), ctx['normal'](v.co)) for v in bm.verts if dono(v) not in fura] + [(c, ctx['normal'](c)) for c in (f.calc_center_median() for f in bm.faces if not fura or dono(f.verts[0]) not in fura)]
     for volta in range(12):
-        bv = BVHTree.FromPolygons(R, faces); quer = defaultdict(list); n_furos = 0
-        for p, n in prova:
-            if bv.ray_cast(p + n * (sobra * .4), n, .03)[0] is not None: continue
-            h, _, fi, dist = bv.ray_cast(p + n * (sobra * .4), -n, .03)
-            if h is None: continue
-            n_furos += 1
-            for i in faces[fi]: quer[i].append(n * (dist + sobra * .6))
+        achou = furos(prova, BVHTree.FromPolygons(R, faces), sobra); quer = defaultdict(list); n_furos = len(achou)
+        for k, fi, dist in achou:
+            for i in faces[fi]: quer[i].append(prova[k][1] * (dist + sobra * .6))
         if antes is None: antes = n_furos
         if not n_furos: break
         mexe = [max(quer[i], key=lambda v: v.length) if i in quer else Vector() for i in range(len(R))]
@@ -91,8 +101,27 @@ def prontos(d, rec):      # nomes que partes.py deu a cada material
 def fazer(ctx, slot, variante, rec):
     """Roupa, cabelo, acessorio. Mesma resposta de roupas.fazer."""
     d = ler(rec['importada']); prontos(d, rec); ctx['texturas'].update(d['imagens']); pts = ajusta(ctx, d); G = ctx['G']
-    pesos = [{G[k]: x for k, x in w.items() if k in G} for w in d['pesos']]; faces = [(f, nome_mat(d, i, slot)) for f, i in d['faces']]
-    return pts, faces, pesos, d['uvs'], None, coberta(ctx, pts, d['faces']) if d['cfg'].get('esconde') else set()
+    faces = [(f, nome_mat(d, i, slot)) for f, i in d['faces']]; pesos, mola, presas = d['pesos'], None, d['faces']
+    if 'balanca' in d['cfg']:
+        pesos, mola, pts = balancar(ctx, f'{slot}_{variante}', d, pts, slot.startswith('cabelo-')); presas = [f for f in presas if not any(d['solto'][i] for i in f[0])]      # pele debaixo de pano solto nao some
+    pesos = [{G.get(k, k): x for k, x in w.items() if k in G or k.startswith('mola_')} for w in pesos]
+    return pts, faces, pesos, d['uvs'], mola, coberta(ctx, pts, presas) if d['cfg'].get('esconde') and presas else set()
+def balancar(ctx, nome, d, pts, cabelo):
+    cfg, base, fs = d['cfg']['balanca'], d['pesos'], [f for f, _ in d['faces']]; cab = ctx['cabeca']; z0, z1 = cab('Head').z, cab('Hips').z
+    if cabelo: base = [({'Head': 1 - x, 'Spine2': x} if (x := min(max((z0 - p.z) / (z0 - z1), 0) * cfg.get('corpo', .55), .7)) > .001 else {'Head': 1.0}) if s and 'Head' in w else w for p, w, s in zip(pts, base, d['solto'])]      # quanto mais baixo, mais acompanha as costas
+    pesos, mola = balanco.correntes(nome, pts, fs, base, d['solto'], cfg)
+    if mola and d['cfg']['corpo'] != ctx['corpo'] and d['cfg']['prende'] != 'corpo':      # no outro corpo, a parte solta sai de dentro da pele: cada junta leva a sua fatia
+        juntas = {j['osso']: j for c in mola['correntes'] for j in c}; sai = {k: Vector() for k in juntas}
+        for p, w, fo in zip(pts, pesos, d['folga']):
+            h, n = ctx['perto'](p); falta = min(fo, .003) - (p - h).dot(n)
+            if falta <= 0 or (p - h).length > .06: continue
+            for k, x in w.items():
+                if k in sai and x > .25 and falta > sai[k].length: sai[k] = n * falta
+        pts = [p + sum((sai[k] * x for k, x in w.items() if k in sai), Vector()) for p, w in zip(pts, pesos)]
+        pesos, mola = balanco.correntes(nome, pts, fs, base, d['solto'], cfg)
+    if mola: mola['pernas'] = any(j['pos'].z < z1 for c in mola['correntes'] for j in c)      # desce alem do quadril: as pernas empurram
+    if mola: print('BALANCO', nome, 'correntes', len(mola['correntes']), 'juntas', len(mola['correntes'][0]), 'freq', mola['freq'], 'cone', mola['cone'])
+    return pesos, mola, pts
 def aneis(faces):
     """Os buracos da malha: listas de pontos em ordem, no sentido das faces. Os que se cruzam ficam de fora."""
     meio = {(x, y) for f in faces for x, y in zip(f, f[1:] + f[:1])}; prox, ruim = {}, set()

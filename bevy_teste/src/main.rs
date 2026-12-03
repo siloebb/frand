@@ -443,6 +443,7 @@ impl Roteiro {
         for (arq, b) in [(eu, "m"), ("feminino", "f")] {
             for (n, cam) in [("frente", (0.35, 1.45, 0.52)), ("lado", (1.5, 1.45, 0.52)), ("costas", (2.7, 1.45, 0.52)), ("rosto", (0.45, 0.6, 0.85))] { for k in [0u8, 1] { f.push(Foto { nome: format!("import_{b}_{n}_{k}"), arq, escolha: vec![], tempo: 0.0, rosto: vec![], cam, por_parte: false, cel: k, corpo: &[] }); } }
             for (n, cam) in [("frente", (0.35, 1.45, 0.52)), ("costas", (2.7, 1.45, 0.52))] { f.push(Foto { nome: format!("import_{b}_anda_{n}"), arq, escolha: vec![], tempo: 0.625, rosto: vec![], cam, por_parte: false, cel: 1, corpo: &[] }); }
+            for (n, t) in [("anda", 0.8f32), ("gira_1", 1.2), ("gira_2", 1.5)] { for (l, cam) in [("frente", (0.35f32, 1.45f32, 0.52f32)), ("costas", (2.6, 1.45, 0.52))] { f.push(Foto { nome: format!("import_{b}_mola_{n}_{l}"), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: &[] }); } }
             for (n, c) in TIPOS { if arq == eu || n != "crianca" { f.push(Foto { nome: format!("import_{b}_tipo_{n}"), arq, escolha: vec![], tempo: 0.0, rosto: vec![], cam: (0.6, 1.7, 0.52), por_parte: false, cel: 1, corpo: c }); } }
         }
         // 5. shape key depois de trocar de peca

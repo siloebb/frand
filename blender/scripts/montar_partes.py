@@ -947,6 +947,10 @@ def raio_de(classe, a_, b_):
 for s, nl in {'E': 'Left', 'D': 'Right'}.items():
     for de_, ate_, classe, esc_ in (('Arm', 'ForeArm', 'braco_', 'Arm_forma'), ('ForeArm', 'Hand', 'antebraco_', 'ForeArm_forma'), ('Hand', 'HandMiddle2', 'mao_', 'Hand')):
         COL.append(dict(de=f'mixamorig:{nl}{de_}', ate=f'mixamorig:{nl}{ate_}', escala=f'mixamorig:{nl}{esc_}', raio=raio_de(classe + s, cabeca(nl + de_), cabeca(nl + ate_)), braco=True))
+# as pernas empurram do mesmo jeito que os bracos, mas so o pano que pede ("pernas"): capa, vestido, cauda importados. 12 mm a mais, por causa da calca
+for s, nl in {'E': 'Left', 'D': 'Right'}.items():
+    for de_, ate_, classe in (('UpLeg', 'Leg', 'coxa_'), ('Leg', 'Foot', 'canela_')):
+        COL.append(dict(de=f'mixamorig:{nl}{de_}', ate=f'mixamorig:{nl}{ate_}', escala=f'mixamorig:{nl}{de_}_forma', raio=round(raio_de(classe + s, cabeca(nl + de_), cabeca(nl + ate_)) + .012, 4), braco=True, perna=True))
 print('COLISORES', COL); molas.preparar(arm, MOLAS, COL)
 painel_pecas.register(); painel_pecas.de_fabrica()
 for scr in bpy.data.screens:

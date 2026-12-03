@@ -5,6 +5,7 @@ use crate::{Boneco, Estado};
 
 const PASSO: f32 = 1.0 / 120.0; // a conta anda em passos pequenos: da igual em computador rapido ou lento
 const TRANCO: f32 = 1.2; // o braco empurra no maximo a essa velocidade, para nao chicotear
+const TRANCO_PERNA: f32 = 3.0; // a perna anda mais depressa que o braco
 const SOBE: f32 = 0.55; // quanto do empurrao passa para a junta de cima, para a mecha fazer curva em vez de dobrar
 const SUMIU: f32 = 0.4; // se o corpo pular mais que isso num quadro, a roupa vai junto, sem chicotear
 
@@ -14,10 +15,10 @@ const SUMIU: f32 = 0.4; // se o corpo pular mais que isso num quadro, a roupa va
 #[derive(Clone, Copy, Default)] pub struct Ponto { pub pos: Vec3, pub vel: Vec3, pub alvo: Vec3, pub emp: Vec3 }
 
 /// `lado`: de que lado de cada braco a mecha esta, enquanto encosta.
-/// `longe`: distancia ate cada braco com o corpo parado, contada desde a junta de cima. `raio`: grossura da mecha.
-struct Elo { osso: Entity, segue: Vec<(Entity, f32, Mat4)>, raio: f32, longe: Vec<f32>, lado: Vec<Vec3> }
-struct Tecido { base: String, variante: String, ajuste: Ajuste, elos: Vec<Vec<Elo>>, pontos: Vec<Vec<Ponto>>, solto: bool }
-struct Colisor { de: Entity, ate: Entity, escala: Entity, raio: f32, braco: bool }
+/// `longe`: distancia e direcao (vistas do primeiro osso de `segue`) desde cada braco, com o corpo parado, contadas desde a junta de cima. `raio`: grossura da mecha.
+struct Elo { osso: Entity, segue: Vec<(Entity, f32, Mat4)>, raio: f32, longe: Vec<(f32, Vec3)>, lado: Vec<Vec3> }
+struct Tecido { base: String, variante: String, ajuste: Ajuste, elos: Vec<Vec<Elo>>, pontos: Vec<Vec<Ponto>>, solto: bool, pernas: bool, folha: Vec<Option<(usize, f32)>> }
+struct Colisor { de: Entity, ate: Entity, escala: Entity, raio: f32, braco: bool, perna: bool }
 #[derive(Component)] pub struct Panos { tecidos: Vec<Tecido>, colisores: Vec<Colisor> }
 
 impl Capsula {
@@ -36,18 +37,20 @@ fn perto2(p: Vec3, q: Vec3, a: Vec3, b: Vec3) -> (f32, f32) {
     let den = l1 * l2 - k * k; let s = if den > 1e-9 { ((k * f - c * l2) / den).clamp(0.0, 1.0) } else { 0.0 };
     let t = ((k * s + f) / l2).clamp(0.0, 1.0); (((k * t - c) / l1).clamp(0.0, 1.0), t)
 }
-/// Braco em um quadro. `lado`: para onde ele empurra; zero = nao encosta.
-#[derive(Clone, Copy)] pub struct Braco { pub c: Capsula, pub lado: Vec3 }
+/// Braco em um quadro. `lado`: para onde ele empurra; zero = nao encosta. `vao`: pano que vai dali ate a corrente vizinha (zero = mecha solta). `fora`: so nas pernas, de que lado delas o pano fica com o corpo parado.
+#[derive(Clone, Copy)] pub struct Braco { pub c: Capsula, pub lado: Vec3, pub vao: Vec3, pub fora: Option<Vec3> }
+/// Tira de `d` o que esta ao longo do pano, ate o tamanho do vao: assim a perna empurra a folha para tras, e nao as correntes para os lados.
+fn na_folha(d: Vec3, vao: Vec3) -> Vec3 { let l = vao.length(); if l < 1e-6 { return d } let u = vao / l; d - u * d.dot(u).clamp(-l, l) }
 /// O braco empurra o pedaco de mecha que vai de `pai` ate `q`. Devolve o novo `q`.
 /// O raio ja vem limitado: nunca empurra mais do que a distancia com o corpo parado, entao parado nada sai do lugar.
 /// Enquanto encosta, a mecha fica do mesmo lado: se o braco passar do meio dela, ela nao pula para o outro.
 fn braco(x: &mut Braco, pai: Vec3, q: Vec3, alvo: Vec3, max: f32) -> Vec3 {
-    let c = &x.c; let (s, t) = perto2(pai, q, c.a, c.b); let (p, y) = (pai.lerp(q, s), c.a.lerp(c.b, t)); let d = p - y;
+    let c = &x.c; let (s, t) = perto2(pai, q, c.a, c.b); let (p, y) = (pai.lerp(q, s), c.a.lerp(c.b, t)); let d = na_folha(p - y, x.vao);
     if d.length() >= c.raio { x.lado = Vec3::ZERO; return q }
     if s < 0.15 { return q }
-    let n = d.try_normalize().or((alvo - y).try_normalize()).unwrap_or(Vec3::Y);
+    let n = d.try_normalize().or(na_folha(alvo - y, x.vao).try_normalize()).unwrap_or(Vec3::Y);
     // o lado acompanha o braco girando, mas nao vira de uma vez
-    let para = if x.lado == Vec3::ZERO { n } else if n.dot(x.lado) > 0.0 { n } else { x.lado };
+    let para = if let Some(f) = x.fora { if n.dot(f) < 0.0 { -n } else { n } } else if x.lado == Vec3::ZERO { n } else if n.dot(x.lado) > 0.0 { n } else { x.lado };
     x.lado = para; q + para * ((c.raio - d.dot(para)) / s.max(0.5)).clamp(0.0, max * ((s - 0.15) / 0.35).min(1.0)) // perto da raiz empurra pouco
 }
 /// Uma corrente, um quadro. O primeiro ponto fica preso; os outros balancam.
@@ -68,7 +71,7 @@ pub fn anda(c: &mut [Ponto], alvos: &[Vec3], dt: f32, aj: Ajuste, cols: &[Capsul
             let (pai, p) = (c[j - 1], c[j]);
             let mut v = p.vel + (p.alvo - p.pos) * (w * w * h); v /= 1.0 + 2.0 * aj.amortece * w * h;
             let mut q = p.pos + v * h + sobe[j]; let livre = q;
-            if let Some(b) = bracos.get_mut(j) { for x in b { q = braco(x, pai.pos, q, p.alvo, TRANCO * h) } }
+            if let Some(b) = bracos.get_mut(j) { for x in b { q = braco(x, pai.pos, q, p.alvo, if x.fora.is_some() { TRANCO_PERNA } else { TRANCO } * h) } }
             c[j].emp = q - livre;
             for x in cols { q = x.empurra(q, p.alvo) }
             // comprimento travado e cone em volta do repouso
@@ -86,21 +89,25 @@ pub fn anda(c: &mut [Ponto], alvos: &[Vec3], dt: f32, aj: Ajuste, cols: &[Capsul
 pub fn liga(txt: &str, por_nome: &HashMap<String, Entity>, parado: impl Fn(Entity) -> Mat4) -> Panos {
     let j: serde_json::Value = serde_json::from_str(txt).expect("json do corpo");
     let acha = |v: &serde_json::Value| por_nome[v.as_str().unwrap()]; let num = |v: &serde_json::Value| v.as_f64().unwrap() as f32;
-    let colisores: Vec<Colisor> = j["colisores"].as_array().unwrap().iter().map(|c| Colisor { de: acha(&c["de"]), ate: acha(&c["ate"]), escala: acha(&c["escala"]), raio: num(&c["raio"]), braco: c["braco"].as_bool().unwrap_or(false) }).collect();
+    let colisores: Vec<Colisor> = j["colisores"].as_array().unwrap().iter().map(|c| Colisor { de: acha(&c["de"]), ate: acha(&c["ate"]), escala: acha(&c["escala"]), raio: num(&c["raio"]), braco: c["braco"].as_bool().unwrap_or(false), perna: c["perna"].as_bool().unwrap_or(false) }).collect();
     let onde = |e: Entity| parado(e).w_axis.truncate();
     let tecidos = j["molas"].as_object().unwrap().iter().map(|(nome, m)| {
         let (b, v) = nome.split('#').next().unwrap().split_once("__").unwrap();
+        let pernas = m["pernas"].as_bool().unwrap_or(false);
         let mut elos: Vec<Vec<Elo>> = m["correntes"].as_array().unwrap().iter().map(|c| c.as_array().unwrap().iter().map(|e| {
             let osso = acha(&e["osso"]); let casa = parado(osso);
             let segue = e["segue"].as_object().unwrap().iter().filter(|x| num(x.1) > 0.0).map(|(n, w)| { let s = por_nome[n]; (s, num(w), parado(s).inverse() * casa) }).collect();
             Elo { osso, segue, raio: num(&e["raio"]), longe: vec![], lado: vec![] }
         }).collect()).collect();
-        for c in &mut elos { for j in 1..c.len() {
-            let (p, q) = (onde(c[j - 1].osso), onde(c[j].osso));
-            c[j].longe = colisores.iter().filter(|x| x.braco).map(|x| { let (a, b) = (onde(x.de), onde(x.ate)); let (s, t) = perto2(p, q, a, b); (p.lerp(q, s) - a.lerp(b, t)).length() }).collect();
+        let folha: Vec<Option<(usize, f32)>> = (0..elos.len()).map(|k| { let x = m["folha"].get(k)?.as_array()?; Some((x[0].as_u64()? as usize, num(&x[1]))) }).collect();
+        let casa: Vec<Vec<Vec3>> = elos.iter().map(|c| c.iter().map(|e| onde(e.osso)).collect()).collect();
+        for (k, c) in elos.iter_mut().enumerate() { for j in 1..c.len() {
+            let vao = folha[k].map_or(Vec3::ZERO, |(v, m)| (casa[v][j] - casa[k][j]).normalize_or_zero() * m);
+            let (p, q) = (casa[k][j - 1], casa[k][j]); let gira = c[j].segue.first().map_or(Quat::IDENTITY, |x| parado(x.0).to_scale_rotation_translation().1);
+            c[j].longe = colisores.iter().filter(|x| x.braco && (pernas || !x.perna)).map(|x| { let (a, b) = (onde(x.de), onde(x.ate)); let (s, t) = perto2(p, q, a, b); let d = na_folha(p.lerp(q, s) - a.lerp(b, t), vao); (d.length(), gira.inverse() * d.normalize_or_zero()) }).collect();
         } }
         let pontos = elos.iter().map(|c| vec![Ponto::default(); c.len()]).collect();
-        Tecido { base: b.into(), variante: v.into(), ajuste: Ajuste { freq: num(&m["freq"]), amortece: num(&m["amortece"]), cone: num(&m["cone"]) }, elos, pontos, solto: false }
+        Tecido { base: b.into(), variante: v.into(), ajuste: Ajuste { freq: num(&m["freq"]), amortece: num(&m["amortece"]), cone: num(&m["cone"]) }, elos, pontos, solto: false, pernas, folha }
     }).collect();
     Panos { tecidos, colisores }
 }
@@ -110,22 +117,25 @@ pub fn balanca(time: Res<Time>, est: Res<Estado>, med: Res<crate::Medidas>, mut 
         let Panos { tecidos, colisores } = &mut *panos;
         let medidos = colisores.iter().map(|c| {
             let e = g.get(c.escala).map(|x| x.to_matrix().x_axis.truncate().length()).unwrap_or(1.0); let p = |x| g.get(x).map(|x| x.translation()).unwrap_or_default();
-            (c.braco, e, Capsula { a: p(c.de), b: p(c.ate), raio: c.raio })
+            (c.braco, c.perna, e, Capsula { a: p(c.de), b: p(c.ate), raio: c.raio })
         });
-        let (bracos, corpo): (Vec<_>, Vec<_>) = medidos.partition(|x: &(bool, f32, Capsula)| x.0);
-        let cols: Vec<Capsula> = corpo.iter().map(|(_, e, c)| Capsula { raio: c.raio * e, ..*c }).collect();
+        let (bracos, corpo): (Vec<_>, Vec<_>) = medidos.partition(|x: &(bool, bool, f32, Capsula)| x.0);
+        let cols: Vec<Capsula> = corpo.iter().map(|(_, _, e, c)| Capsula { raio: c.raio * e, ..*c }).collect();
         for t in tecidos {
             if b.0 != est.corpo || est.partes.get(&t.base).is_none_or(|x| x.peca != t.variante) { t.solto = false; continue }
             let forca = med.cat.movimento(&est.partes, &t.base);
             // no teste de fotos o tempo e parado: sem balanco, a nao ser que a foto peca (passo)
             let dt = match (est.tempo_fixo, est.passo) { (_, Some(p)) => Some(p), (Some(_), None) => None, _ => Some(time.delta_secs()) };
-            for (elos, pontos) in t.elos.iter_mut().zip(&mut t.pontos) {
+            // para que lado fica o pano de cada junta, como estava no quadro anterior
+            let vaos: Vec<Vec<Vec3>> = t.pontos.iter().enumerate().map(|(k, c)| match t.folha[k] { Some((v, m)) => c.iter().zip(&t.pontos[v]).map(|(a, b)| (b.pos - a.pos).normalize_or_zero() * m).collect(), None => vec![Vec3::ZERO; c.len()] }).collect();
+            for ((elos, pontos), vaos) in t.elos.iter_mut().zip(&mut t.pontos).zip(&vaos) {
                 let casas: Vec<Mat4> = elos.iter().map(|e| e.segue.iter().fold(Mat4::ZERO, |m, (s, w, rel)| m + g.get(*s).map(|x| x.to_matrix()).unwrap_or(Mat4::IDENTITY) * *rel * *w)).collect();
                 let alvos: Vec<Vec3> = casas.iter().map(|m| m.w_axis.truncate()).collect();
                 let pulou = (alvos[0] - pontos[0].alvo).length() > SUMIU;
                 match dt.filter(|_| t.solto && est.mola && !pulou) {
                     Some(dt) => {
-                        let mut bs: Vec<Vec<Braco>> = elos.iter().map(|x| bracos.iter().zip(&x.longe).enumerate().map(|(k, ((_, e, c), l))| Braco { lado: x.lado.get(k).copied().unwrap_or_default(), c: Capsula { raio: (c.raio + x.raio).min(*l) * e * forca.min(1.0), ..*c } }).collect()).collect();
+                        let giros: Vec<Quat> = elos.iter().map(|x| x.segue.first().and_then(|y| g.get(y.0).ok()).map_or(Quat::IDENTITY, |y| y.rotation())).collect();
+                        let mut bs: Vec<Vec<Braco>> = elos.iter().zip(vaos).zip(&giros).map(|((x, vao), gira)| bracos.iter().filter(|y| t.pernas || !y.1).zip(&x.longe).enumerate().map(|(k, ((_, perna, e, c), l))| Braco { fora: perna.then(|| *gira * l.1), vao: *vao, lado: x.lado.get(k).copied().unwrap_or_default(), c: Capsula { raio: (c.raio + x.raio).min(l.0) * e * forca.min(1.0), ..*c } }).collect()).collect();
                         anda(pontos, &alvos, dt, t.ajuste, &cols, &mut bs, forca);
                         for (x, b) in elos.iter_mut().zip(&bs) { x.lado = b.iter().map(|y| y.lado).collect() }
                     }
@@ -183,14 +193,21 @@ mod tests {
     }
     #[test] fn coxa_empurra() { let k = Capsula { a: Vec3::ZERO, b: Vec3::NEG_Y, raio: 0.06 }; let p = k.empurra(Vec3::new(0.01, -0.5, 0.0), Vec3::new(0.1, -0.5, 0.0)); assert!((p.x - 0.06).abs() < 1e-5); assert_eq!(k.empurra(Vec3::new(0.2, -0.5, 0.0), Vec3::X), Vec3::new(0.2, -0.5, 0.0)); }
     #[test] fn braco_empurra_e_solta() {
-        let (mut c, a) = corrente(); let k = Capsula { a: Vec3::new(-0.3, -0.15, -0.01), b: Vec3::new(0.3, -0.15, -0.01), raio: 0.03 }; let b = Braco { c: k, lado: Vec3::ZERO }; let mut bs = vec![vec![], vec![b], vec![b]];
+        let (mut c, a) = corrente(); let k = Capsula { a: Vec3::new(-0.3, -0.15, -0.01), b: Vec3::new(0.3, -0.15, -0.01), raio: 0.03 }; let b = Braco { c: k, lado: Vec3::ZERO, vao: Vec3::ZERO, fora: None }; let mut bs = vec![vec![], vec![b], vec![b]];
         for _ in 0..120 { anda(&mut c, &a, 1.0 / 60.0, AJ, &[], &mut bs, 1.0); confere(&c) }
         let (s, t) = perto2(c[1].pos, c[2].pos, k.a, k.b); let d = (c[1].pos.lerp(c[2].pos, s) - k.a.lerp(k.b, t)).length(); assert!(d > 0.027, "entrou {d}");
         let antes = c[2].pos; for _ in 0..60 { anda(&mut c, &a, 1.0 / 60.0, AJ, &[], &mut bs, 1.0) } assert!((c[2].pos - antes).length() < 2e-3, "treme {}", (c[2].pos - antes).length());
         for _ in 0..240 { anda(&mut c, &a, 1.0 / 60.0, AJ, &[], &mut [], 1.0) } assert!((c[2].pos - a[2]).length() < 1e-3);
     }
+    #[test] fn perna_nao_passa_entre_duas_correntes() {
+        // pano de duas correntes, 7 cm uma da outra; a perna vem bem no meio, por tras
+        let mut cs: Vec<(Vec<Ponto>, Vec<Vec3>)> = [-0.035f32, 0.035].iter().map(|x| { let (mut c, a) = corrente(); for p in &mut c { p.pos.x = *x; p.alvo.x = *x } (c, a.iter().map(|y| *y + Vec3::X * *x).collect()) }).collect();
+        for i in 0..120 { let z = -0.06 + 0.06 * (i as f32 / 60.0).min(1.0); let k = Capsula { a: Vec3::new(0.0, -0.05, z), b: Vec3::new(0.0, -0.4, z), raio: 0.03 };
+            for (n, (c, a)) in cs.iter_mut().enumerate() { let b = Braco { c: k, lado: Vec3::ZERO, vao: Vec3::X * if n == 0 { 0.035 } else { -0.035 }, fora: Some(Vec3::Z) }; anda(c, a, 1.0 / 60.0, AJ, &[], &mut [vec![], vec![b], vec![b]], 1.0); confere(c) } }
+        for (c, _) in &cs { assert!(c[2].pos.z > 0.02, "passou {}", c[2].pos); assert!((c[2].pos.x.abs() - 0.035).abs() < 0.01, "abriu {}", c[2].pos) }
+    }
     #[test] fn braco_passando_nao_explode() {
-        let (mut c, a) = corrente(); let b = Braco { c: Capsula { a: Vec3::ZERO, b: Vec3::ZERO, raio: 0.0 }, lado: Vec3::ZERO }; let mut bs = vec![vec![], vec![b], vec![b]];
+        let (mut c, a) = corrente(); let b = Braco { c: Capsula { a: Vec3::ZERO, b: Vec3::ZERO, raio: 0.0 }, lado: Vec3::ZERO, vao: Vec3::ZERO, fora: None }; let mut bs = vec![vec![], vec![b], vec![b]];
         for i in 0..1200 { let z = (i as f32 / 60.0 * 7.0).sin() * 0.2; let k = Capsula { a: Vec3::new(-0.3, -0.12, z), b: Vec3::new(0.3, -0.18, z), raio: 0.05 }; for b in bs.iter_mut().flatten() { b.c = k } let antes = c[2].pos; anda(&mut c, &a, 1.0 / 60.0, AJ, &[], &mut bs, 1.0); confere(&c); assert!((c[2].pos - antes).length() < 0.06) }
     }
 }

@@ -20,7 +20,7 @@ O que testamos, o que funcionou e como. Cada teste tem a sua página.
 | 4 | Controles de corpo (sliders) | ✅ 13 controles, no Blender e no Bevy ([5](testes/05-controles-de-corpo.md)) |
 | 5 | Ossos/animação reutilizáveis | 🟡 todas as peças seguem o mesmo esqueleto; os dois corpos têm ossos com os mesmos nomes; falta tocar a animação de um no outro |
 | 6 | Trocar roupas | ✅ nos dois corpos, no Blender e no Bevy ([8](testes/08-roupas.md)); roupa importada ([19](testes/19-importar-peca.md)) |
-| 7 | Spring bones (roupa e cabelo) | ✅ saia ([9](testes/09-saia-com-spring-bones.md)) e cabelo ([11](testes/11-cabelo.md)) balançam no Bevy; os braços empurram os dois ([17](testes/17-bracos-empurram-cabelo-e-saia.md)) |
+| 7 | Spring bones (roupa e cabelo) | ✅ saia ([9](testes/09-saia-com-spring-bones.md)) e cabelo ([11](testes/11-cabelo.md)) balançam no Bevy; os braços empurram os dois ([17](testes/17-bracos-empurram-cabelo-e-saia.md)); peça importada também balança ([20](testes/20-importadas-balancam.md)) |
 | 8 | Cor de pele | ✅ uma cor para todas as peças de pele, no Blender e no Bevy; a sombra acompanha ([18](testes/18-sombra-e-fundo.md)) |
 | 9 | Animação com textura | ⬜ |
 
@@ -32,7 +32,7 @@ O que testamos, o que funcionou e como. Cada teste tem a sua página.
 |---|---|
 | Corpo e peças | [1 Peças coloridas e troca](testes/01-pecas-coloridas-e-troca.md) · [5 Controles de corpo](testes/05-controles-de-corpo.md) · [7 Corpo num arquivo e feminino](testes/07-corpo-em-arquivo-e-feminino.md) · [15 Partes em módulos](testes/15-partes-em-modulos.md) · [19 Importar peça](testes/19-importar-peca.md) |
 | Rosto | [2 Piscar e falar](testes/02-piscar-e-falar.md) · [12 Sobrancelhas e expressões](testes/12-sobrancelhas-e-expressoes.md) · [13 Olho e incandescência](testes/13-olho-e-incandescencia.md) · [16 Desenho na íris](testes/16-desenho-na-iris.md) |
-| Roupa e cabelo | [8 Roupas](testes/08-roupas.md) · [9 Saia com spring bones](testes/09-saia-com-spring-bones.md) · [10 Otimização](testes/10-otimizacao-das-roupas.md) · [11 Cabelo](testes/11-cabelo.md) · [14 Força do movimento e twintails](testes/14-forca-do-movimento-e-twintails.md) · [17 Braços empurram](testes/17-bracos-empurram-cabelo-e-saia.md) |
+| Roupa e cabelo | [8 Roupas](testes/08-roupas.md) · [9 Saia com spring bones](testes/09-saia-com-spring-bones.md) · [10 Otimização](testes/10-otimizacao-das-roupas.md) · [11 Cabelo](testes/11-cabelo.md) · [14 Força do movimento e twintails](testes/14-forca-do-movimento-e-twintails.md) · [20 Importadas balançam](testes/20-importadas-balancam.md) · [17 Braços empurram](testes/17-bracos-empurram-cabelo-e-saia.md) |
 | Visual e Bevy | [3 No Bevy](testes/03-no-bevy.md) · [4 Cel shading](testes/04-cel-shading.md) · [6 Ficha e câmera](testes/06-ficha-e-camera.md) · [18 Sombra e fundo](testes/18-sombra-e-fundo.md) |
 
 **Teste novo:** crie `testes/NN-nome.md`, ponha nas tabelas acima e anote o que sobrou em [pendências](pendencias.md).

@@ -37,7 +37,7 @@ Funcionou nos dois corpos: chapéu, óculos, mochila com imagem, camisa com imag
 - 40 bonecos: 6,0 → 6,7 ms com o contorno por cor → 7,1 ms com as 6 peças de exemplo carregadas.
 
 ## Limites
-- Cabelo e roupa importados **não balançam** (sem spring bones).
+- ~~Cabelo e roupa importados não balançam~~ → resolvido no [teste 20](20-importadas-balancam.md).
 - Olho, boca e sobrancelha não dá para importar.
 - Canto vivo fica arredondado na luz. Transparência: só recorte (aparece ou some), e só com o cel shading ligado.
 - Cor pintada nos pontos da malha é ignorada.
