@@ -33,5 +33,8 @@ nome = pp.corpo_atual()
 if '--colado' in sys.argv: exporta('colado.glb', [colado])
 exporta(nome + '.glb', [corpo] + pp.pecas() + pp.roupas())
 
-shutil.copytree(os.path.join(AQUI, '..', 'desenhos'), os.path.join(SAIDA, 'desenhos'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('.*'))
-json.dump(dict(medidas.tabela(esq), partes=[dict(p, base=b, variantes=[dict(v, id=n) for n, v in p['variantes'].items()]) for b, p in pp.info().items()], paletas=json.loads(sc['paletas']), penteados=pp.penteados(), expressoes=pp.expressoes(), mascara=[n for n in sc['mascara'].split(',') if n], **molas.tabela(esq)), open(os.path.join(SAIDA, nome + '.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+dst = os.path.join(SAIDA, 'desenhos')
+if os.path.exists(dst): shutil.rmtree(dst)
+shutil.copytree(os.path.join(AQUI, '..', 'desenhos'), dst, ignore=shutil.ignore_patterns('.*'))
+with open(os.path.join(SAIDA, nome + '.json'), 'w', encoding='utf-8') as f:
+    json.dump(dict(medidas.tabela(esq), partes=[dict(p, base=b, variantes=[dict(v, id=n) for n, v in p['variantes'].items()]) for b, p in pp.info().items()], paletas=json.loads(sc['paletas']), penteados=pp.penteados(), expressoes=pp.expressoes(), mascara=[n for n in sc['mascara'].split(',') if n], **molas.tabela(esq)), f, indent=1, ensure_ascii=False)

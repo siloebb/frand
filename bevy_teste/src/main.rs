@@ -68,7 +68,7 @@ struct Tintas { normal: Handle<StandardMaterial>, cel: Handle<Toon>, linha: Hand
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let teste = args.iter().position(|a| a == "--teste").map(|i| PathBuf::from(&args[i + 1]));
+    let teste = args.iter().position(|a| a == "--teste").map(|i| PathBuf::from(args.get(i + 1).unwrap_or_else(|| { eprintln!("uso: --teste <pasta>"); std::process::exit(1) })));
     let mut app = App::new();
     let assets = AssetPlugin { file_path: concat!(env!("CARGO_MANIFEST_DIR"), "/assets").into(), ..default() };
     let troca = args.iter().any(|a| a == "--trocas");
@@ -316,7 +316,7 @@ impl Roteiro {
         let mut f = vec![];
         // 1. emenda: pecas separadas x colado, mesma pose, mesma camera
         for (ti, t) in [0.0f32, 0.3, 0.625, 1.3, 1.875].into_iter().enumerate() {
-            for (ci, cam) in [(0.35, 1.25, 0.5), (1.9, 1.25, 0.5), (3.14, 1.25, 0.5), (0.2, 0.55, 0.8)].into_iter().enumerate() {
+            for (ci, cam) in [(0.35, 1.25, 0.5), (1.9, 1.25, 0.5), (std::f32::consts::PI, 1.25, 0.5), (0.2, 0.55, 0.8)].into_iter().enumerate() {
                 for arq in ["masculino", "colado"] {
                     f.push(Foto { nome: format!("emenda_{ti}_{ci}_{}", if arq == "colado" { "colado" } else { "pecas" }), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 0, corpo: &[] });
                 }
@@ -341,7 +341,7 @@ impl Roteiro {
         }
         // 4. cel shading
         let eu = "masculino";
-        for (n, cam) in [("frente", (0.2, 1.25, 0.5)), ("lado", (1.57, 1.25, 0.5)), ("costas", (3.14, 1.25, 0.5)), ("rosto", (0.25, 0.55, 0.78)), ("mao", (0.5, 0.4, 0.4)), ("longe", (0.3, 2.5, 0.5))] {
+        for (n, cam) in [("frente", (0.2, 1.25, 0.5)), ("lado", (1.57, 1.25, 0.5)), ("costas", (std::f32::consts::PI, 1.25, 0.5)), ("rosto", (0.25, 0.55, 0.78)), ("mao", (0.5, 0.4, 0.4)), ("longe", (0.3, 2.5, 0.5))] {
             for k in 0..4u8 { f.push(Foto { nome: format!("cel_{n}_{k}"), arq: eu, escolha: vec![], tempo: 0.0, rosto: vec![], cam, por_parte: false, cel: k, corpo: &[] }); }
         }
         for (ti, t) in [0.3f32, 0.625, 1.3].into_iter().enumerate() { for arq in [eu, "colado"] {

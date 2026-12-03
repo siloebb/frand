@@ -50,7 +50,7 @@ fn braco(x: &mut Braco, pai: Vec3, q: Vec3, alvo: Vec3, max: f32) -> Vec3 {
     if s < 0.15 { return q }
     let n = d.try_normalize().or(na_folha(alvo - y, x.vao).try_normalize()).unwrap_or(Vec3::Y);
     // o lado acompanha o braco girando, mas nao vira de uma vez
-    let para = if let Some(f) = x.fora { if n.dot(f) < 0.0 { -n } else { n } } else if x.lado == Vec3::ZERO { n } else if n.dot(x.lado) > 0.0 { n } else { x.lado };
+    let para = if let Some(f) = x.fora { if n.dot(f) < 0.0 { -n } else { n } } else if x.lado == Vec3::ZERO || n.dot(x.lado) > 0.0 { n } else { x.lado };
     x.lado = para; q + para * ((c.raio - d.dot(para)) / s.max(0.5)).clamp(0.0, max * ((s - 0.15) / 0.35).min(1.0)) // perto da raiz empurra pouco
 }
 /// Uma corrente, um quadro. O primeiro ponto fica preso; os outros balancam.
@@ -134,8 +134,12 @@ pub fn balanca(time: Res<Time>, est: Res<Estado>, med: Res<crate::Medidas>, mut 
                 let pulou = (alvos[0] - pontos[0].alvo).length() > SUMIU;
                 match dt.filter(|_| t.solto && est.mola && !pulou) {
                     Some(dt) => {
+                        let alt = med.valor.get("altura").copied().unwrap_or(1.0);
                         let giros: Vec<Quat> = elos.iter().map(|x| x.segue.first().and_then(|y| g.get(y.0).ok()).map_or(Quat::IDENTITY, |y| y.rotation())).collect();
-                        let mut bs: Vec<Vec<Braco>> = elos.iter().zip(vaos).zip(&giros).map(|((x, vao), gira)| bracos.iter().filter(|y| t.pernas || !y.1).zip(&x.longe).enumerate().map(|(k, ((_, perna, e, c), l))| Braco { fora: perna.then(|| *gira * l.1), vao: *vao, lado: x.lado.get(k).copied().unwrap_or_default(), c: Capsula { raio: (c.raio + x.raio).min(l.0) * e * forca.min(1.0), ..*c } }).collect()).collect();
+                        let mut bs: Vec<Vec<Braco>> = elos.iter().zip(&casas).zip(vaos).zip(&giros).map(|(((x, casa), vao), gira)| {
+                            let em = casa.x_axis.truncate().length();
+                            bracos.iter().filter(|y| t.pernas || !y.1).zip(&x.longe).enumerate().map(|(k, ((_, perna, e, c), l))| Braco { fora: perna.then(|| *gira * l.1), vao: *vao, lado: x.lado.get(k).copied().unwrap_or_default(), c: Capsula { raio: (c.raio * e + x.raio * em).min(l.0 * alt) * forca.min(1.0), ..*c } }).collect()
+                        }).collect();
                         anda(pontos, &alvos, dt, t.ajuste, &cols, &mut bs, forca);
                         for (x, b) in elos.iter_mut().zip(&bs) { x.lado = b.iter().map(|y| y.lado).collect() }
                     }

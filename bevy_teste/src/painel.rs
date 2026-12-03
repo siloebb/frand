@@ -275,7 +275,7 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
             for (v, t) in [(&mut est.anda, "Andar"), (&mut est.piscar, "Piscar"), (&mut est.falar, "Falar"), (&mut est.gira, "Virar"), (&mut est.mola, "Balanço")] { if ui.add(egui::Button::new(t).selected(*v)).clicked() { *v = !*v } }
             ui.add_space(8.0); ui.separator(); ui.add_space(8.0);
             ui.label(RichText::new("Câmera").strong());
-            for (t, g, i) in [("Frente", 0.0, 0.0), ("Lado", 1.571, 0.0), ("Costas", 3.1415, 0.0), ("Cima", 0.0, camera::LIMITE)] { if ui.button(t).clicked() { est.vista.giro = g; est.vista.inclina = i } }
+            for (t, g, i) in [("Frente", 0.0, 0.0), ("Lado", 1.571, 0.0), ("Costas", std::f32::consts::PI, 0.0), ("Cima", 0.0, camera::LIMITE)] { if ui.button(t).clicked() { est.vista.giro = g; est.vista.inclina = i } }
             if ui.button("Centralizar").clicked() { est.vista = Vista::default() }
         });
         ui.add_space(4.0);
