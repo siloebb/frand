@@ -13,7 +13,8 @@ def ler(arq):
     with bpy.data.libraries.load(arq + '.blend') as (de, para): para.objects = ['peca']; para.images = [m['textura'] for m in cfg['materiais'] if 'textura' in m]
     ob = para.objects[0]; me = ob.data; nomes = {g.index: g.name for g in ob.vertex_groups}; uv = me.uv_layers.active
     r = dict(cfg=cfg, pts=[v.co.copy() for v in me.vertices], faces=[(list(p.vertices), p.material_index) for p in me.polygons], uvs=[[uv.data[i].uv.copy() for i in p.loop_indices] for p in me.polygons],
-        pesos=[{nomes[g.group]: g.weight for g in v.groups if g.weight > 0} for v in me.vertices], folga=[x.value for x in me.attributes['folga'].data], solto=[x.value > .5 for x in me.attributes['solto'].data] if 'solto' in me.attributes else [False] * len(me.vertices), imagens={})
+        pesos=[{nomes[g.group]: g.weight for g in v.groups if g.weight > 0} for v in me.vertices], folga=[x.value for x in me.attributes['folga'].data], solto=[x.value > .5 for x in me.attributes['solto'].data] if 'solto' in me.attributes else [False] * len(me.vertices), imagens={},
+        frente=[x.value for x in me.attributes['frente'].data] if 'frente' in me.attributes else None, chaves={a.name[6:]: [Vector(x.vector) for x in a.data] for a in me.attributes if a.name.startswith('chave_')}, desce={a.name[6:]: [x.value for x in a.data] for a in me.attributes if a.name.startswith('desce_')})
     for m, i in zip([m for m in cfg['materiais'] if 'textura' in m], para.images): assert i, (arq, m['textura']); r['imagens'][m['textura']] = i
     bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); return r
 def ajusta(ctx, d):
@@ -106,6 +107,36 @@ def fazer(ctx, slot, variante, rec):
         pesos, mola, pts = balancar(ctx, f'{slot}_{variante}', d, pts, slot.startswith('cabelo-')); presas = [f for f in presas if not any(d['solto'][i] for i in f[0])]      # pele debaixo de pano solto nao some
     pesos = [{G.get(k, k): x for k, x in w.items() if k in G or k.startswith('mola_')} for w in pesos]
     return pts, faces, pesos, d['uvs'], mola, coberta(ctx, pts, presas) if d['cfg'].get('esconde') and presas else set()
+def meio(ps):
+    """O meio da caixa em volta dos pontos."""
+    return Vector([(min(p[i] for p in ps) + max(p[i] for p in ps)) / 2 for i in range(3)])
+def sobrancelha(ctx, rec, rosto, olhos, receitas):
+    """Sobrancelha, feita so do lado esquerdo dele: anda junto com o olho, encosta na testa deste corpo e sai espelhada do outro lado.
+    olhos: {'E': ponto, 'D': ponto} do meio de cada olho. receitas: as chaves de expressoes.json, para as que o modelo nao trouxe. Mesma resposta de sobrancelhas.fazer."""
+    d = ler(rec['importada']); prontos(d, rec); ctx['texturas'].update(d['imagens']); cfg, P0 = d['cfg'], d['pts']; oe, od, a = olhos['E'], olhos['D'], Vector(cfg['olho']); anda = Vector((oe.x - a.x, 0, oe.z - a.z))
+    def pele(p):      # onde fica o rosto na frente desse ponto
+        h = ctx['raio'](Vector((p.x, -1, p.z))); return h.y if h else None
+    E = [p + anda for p in P0]
+    if cfg['corpo'] != ctx['corpo']:
+        for i, (p, f) in enumerate(zip(P0, d['frente'])): y = pele(E[i]); E[i].y = (y + p.y - f) if y is not None else p.y + oe.y - a.y
+    x0, x1 = min(p.x for p in E), max(p.x for p in E); n = len(E)
+    def vira(p): return Vector((od.x - (p.x - oe.x), p.y, p.z))
+    def desce(p, q):      # quanto o rosto vai para tras (ou para a frente) de um lugar ao outro
+        y, w = pele(p), pele(q); return min(max(w - y, -.05), .05) if y is not None and w is not None else 0
+    def outro(p): q = vira(p); q.y += desce(p, q); return q      # a cabeca nao e igual dos dois lados
+    lados = {'E': E, 'D': [outro(p) for p in E]}
+    def mexe(i, nome, c):      # quanto o ponto anda com a chave ligada, do lado esquerdo e sem contar o rosto
+        if nome in d['chaves']: m = d['chaves'][nome][i]; y = m.y - (desce(E[i], E[i] + m) if cfg['corpo'] == ctx['corpo'] else d['desce'][nome][i]); return Vector((m.x, min(y, 0), m.z))      # nenhuma expressao afunda a sobrancelha na testa
+        k = (E[i].x - x0) / (x1 - x0); z, x = c.get('z', (0, 0)), c.get('x', (0, 0)); u = 2 * k - 1
+        return Vector((x[0] + (x[1] - x[0]) * k, 0, z[0] + (z[1] - z[0]) * k + c.get('curva', 0) * (1 - u * u)))
+    chaves = {}
+    for nome, c in receitas.items():
+        for L, ps in lados.items():
+            sx = 1 if L == 'E' else -1; r = []
+            for i, p in enumerate(ps): m = mexe(i, nome, c); q = p + Vector((m.x * sx, m.y, m.z)); q.y += desce(p, q); r.append(q)
+            chaves[f'{nome}_{L}'] = r + lados['D'] if L == 'E' else E + r
+    faces = [(f, nome_mat(d, i, 'sobrancelha')) for f, i in d['faces']]; faces += [([n + v for v in f[::-1]], m) for f, m in faces]
+    return E + lados['D'], faces, [{ctx['G']['Head']: 1.0}] * (2 * n), d['uvs'] + [u[::-1] for u in d['uvs']], chaves
 def balancar(ctx, nome, d, pts, cabelo):
     cfg, base, fs = d['cfg']['balanca'], d['pesos'], [f for f, _ in d['faces']]; cab = ctx['cabeca']; z0, z1 = cab('Head').z, cab('Hips').z
     if cabelo: base = [({'Head': 1 - x, 'Spine2': x} if (x := min(max((z0 - p.z) / (z0 - z1), 0) * cfg.get('corpo', .55), .7)) > .001 else {'Head': 1.0}) if s and 'Head' in w else w for p, w, s in zip(pts, base, d['solto'])]      # quanto mais baixo, mais acompanha as costas

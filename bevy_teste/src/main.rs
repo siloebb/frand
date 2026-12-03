@@ -188,7 +188,7 @@ fn pronto(
             c.entity(e).insert(Peca { slot: slot.to_string(), variante: var.to_string() });
         }
     }
-    for e in sobra { c.entity(e).despawn(); }
+    for e in sobra { c.entity(e).try_despawn(); } // as primitivas ja saem junto com a malha
     cores.1 += 1;
     let parado = |e: Entity, ate: Entity| std::iter::once(e).chain(pais.iter_ancestors(e).take_while(|a| *a != ate)).filter_map(|x| tr.get(x).ok()).fold(Mat4::IDENTITY, |m, t| t.to_matrix() * m);
     if let Some(a) = &mut solta {
@@ -447,7 +447,7 @@ impl Roteiro {
                 tira(format!("expr_{n}-normal-{b}-lado"), 1.0, 0.5, "anime", "neutra", 1); tira(format!("expr_{n}-grossa-{b}-sem_cel"), 0.2, 0.55, "anime", "neutra", 0);
                 for x in ["fala", "pisca"] { tira(format!("expr_{n}-normal-{b}-{x}"), 0.2, 0.55, "anime", "neutra", 1) }
             }
-            for s in ["normal", "fina", "grossa", "reta", "arqueada", "curtinha"] { for n in ["neutro", "bravo", "triste", "susto"] { tira(format!("expr_{n}-{s}-{b}-sobr"), 0.2, 0.55, "anime", "neutra", 1) } }
+            for s in std::env::var("SOBR_FOTO").unwrap_or("normal,fina,grossa,reta,arqueada,curtinha".into()).split(',') { for n in ["neutro", "bravo", "triste", "susto"] { tira(format!("expr_{n}-{s}-{b}-sobr"), 0.2, 0.55, "anime", "neutra", 1) } }
         }
         // 14. olhos: cores, incandescencia, olhar
         for (b, arq, z) in [("m", "masculino", 0.80f32), ("f", "feminino", 0.815)] { for r in ["normal", "ambar", "fogo", "gelo", "rosa", "demonio"] {

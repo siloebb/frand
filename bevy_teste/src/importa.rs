@@ -22,8 +22,8 @@ pub fn codigo(t: &str) -> String {
     }
     r.truncate(30); r.trim_matches('_').to_string()
 }
-/// Olho, boca e sobrancelha precisam das formas de piscar e falar.
-pub fn da_para_importar(p: &Parte) -> bool { !["olho", "boca", "sobrancelha"].contains(&p.base.as_str()) }
+/// Olho e boca precisam das formas de piscar e falar.
+pub fn da_para_importar(p: &Parte) -> bool { !["olho", "boca"].contains(&p.base.as_str()) }
 fn le_linha(l: &str) -> Option<Aviso> {
     let (a, b) = l.split_once(' ').unwrap_or((l, "")); let b = b.trim().to_string();
     match a { "PASSO" => Some(Aviso::Passo(b.split_once(' ').map_or(b.clone(), |x| x.1.to_string()))), "AVISO" => Some(Aviso::Nota(b)), "ERRO" => Some(Aviso::Erro(b)), "PRONTO" => Some(Aviso::Pronto), _ => None }
@@ -33,7 +33,7 @@ impl Importa {
         let n = |x: f32| format!("{x:.4}"); let mut r = vec!["--titulo".to_string(), self.titulo.trim().to_string()];
         if self.tamanho != 1.0 { r.extend(["--escala".into(), n(self.tamanho)]) }
         for (k, v) in [("--gira", self.gira), ("--move", self.move_)] { if v != [0.0; 3] { r.push(k.into()); r.extend(v.map(n)) } }
-        match self.balanco { Balanco::Sozinho => {} Balanco::Nao => r.extend(["--balanca".into(), "nao".into()]), Balanco::Baixo => r.extend(["--balanca".into(), format!("{:.2}", self.baixo)]) }
+        match self.balanco { _ if self.parte == "sobrancelha" => {} Balanco::Sozinho => {} Balanco::Nao => r.extend(["--balanca".into(), "nao".into()]), Balanco::Baixo => r.extend(["--balanca".into(), format!("{:.2}", self.baixo)]) }
         r
     }
     /// O que falta para poder importar.
@@ -133,10 +133,12 @@ pub fn aba(ui: &mut egui::Ui, im: &mut Importa, est: &Estado, med: &Medidas) {
         egui::ComboBox::from_id_salt("importa_parte").width(ui.available_width()).selected_text(nome(&im.parte)).show_ui(ui, |ui| for p in med.cat.partes.iter().filter(|p| da_para_importar(p)) { ui.selectable_value(&mut im.parte, p.base.clone(), nome(&p.base)); });
         ui.label(RichText::new(format!("O modelo deve estar no lugar certo do corpo {}. No outro corpo ele se ajusta sozinho.", est.corpo)).color(cinza));
         if ["nariz", "orelha", "mao", "pe"].contains(&im.parte.as_str()) { ui.label(RichText::new(if im.parte == "nariz" { "A malha precisa de um buraco virado para o corpo." } else { "A malha precisa de um buraco virado para o corpo. Faça só o lado esquerdo dele." }).color(cinza)); }
+        if im.parte == "sobrancelha" { ui.label(RichText::new("Faça só o lado esquerdo dele, encostado na testa. As expressões que o modelo não tiver são feitas sozinhas.").color(cinza)); } else {
         titulo(ui, "Balanço");
         ui.horizontal(|ui| for (b, t) in [(Balanco::Sozinho, "Decide sozinho"), (Balanco::Nao, "Não balança"), (Balanco::Baixo, "Parte de baixo")] { if ui.add(egui::Button::new(t).selected(im.balanco == b)).clicked() { im.balanco = b } });
         ui.label(RichText::new(match im.balanco { Balanco::Sozinho => "Cabelo que cai e saia balançam. O resto fica duro.", Balanco::Nao => "A peça fica dura.", Balanco::Baixo => "Bom para capa: a parte de baixo fica solta." }).color(cinza));
         if im.balanco == Balanco::Baixo { ui.add(egui::Slider::new(&mut im.baixo, 0.05..=1.0).text("quanto da altura")); }
+        }
         ui.add_space(8.0);
         egui::CollapsingHeader::new("Arrumar tamanho e lugar").show(ui, |ui| {
             ui.horizontal(|ui| { ui.label("Tamanho"); ui.add(egui::DragValue::new(&mut im.tamanho).speed(0.01).range(0.0001..=1000.0)); });

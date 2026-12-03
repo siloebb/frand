@@ -35,14 +35,20 @@ def pele(faces):
         else: faixas.append([v, v + 1])
     me.calc_loop_triangles()
     return dict(pontos=[[a + 1, b] for a, b in faixas], menos=[sorted(v + 1 for v in t.vertices) for t in me.loop_triangles if t.polygon_index not in some and pts.issuperset(t.vertices)])
+def solta(o):      # no jogo quem manda nas shape keys e o codigo: sem driver e com valor 0
+    sk = o.data.shape_keys
+    if sk:
+        if sk.animation_data: sk.animation_data_clear()
+        for kb in sk.key_blocks[1:]: kb.value = 0
 for quem in QUAIS:
     slot, peca = quem.split('/'); p = pp.info()[slot]; v = p['variantes'][peca]; objs = [bpy.data.objects[f'{s}__{peca}'] for s in pp.slots(slot)]
-    assert not any(o.data.shape_keys for o in objs), f'{quem}: peca com shape key ainda nao sai em arquivo proprio'
+    tem_chave = any(o.data.shape_keys for o in objs)      # sobrancelha: as expressoes vao junto
+    for o in objs: solta(o)
     for o in bpy.data.objects: o.select_set(False)
     for o in [esq] + objs: o.hide_viewport = o.hide_render = False; o.hide_set(False); o.location = (0, 0, 0); o.select_set(True)
     bpy.context.view_layer.update(); bpy.context.view_layer.objects.active = esq
     pasta = os.path.join(SAIDA, 'pecas', slot, peca); os.makedirs(pasta, exist_ok=True); arq = os.path.join(pasta, corpo + '.glb')
-    bpy.ops.export_scene.gltf(filepath=arq, use_selection=True, export_yup=True, export_extras=False, export_skins=True, export_animations=False, export_apply=False)
+    bpy.ops.export_scene.gltf(filepath=arq, use_selection=True, export_yup=True, export_extras=False, export_skins=True, export_animations=False, export_apply=False, export_morph=tem_chave, export_morph_normal=tem_chave)
     enxuga_glb.enxuga(arq, ''); enxuga_glb.so_a_peca(arq)
     with open(os.path.join(pasta, 'peca.json'), 'w', encoding='utf-8') as f:
         json.dump(dict(id=peca, slot=slot, nome=v['nome'], cobre=v['cobre'], serve_em=v.get('serve_em', ['human_body']), campos=v['campos']), f, indent=1, ensure_ascii=False); f.write('\n')

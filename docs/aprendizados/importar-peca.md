@@ -66,7 +66,8 @@ As opções (escala, giro, lugar, osso...) estão no começo de [importar_peca.p
 | Cabelo, chapéu, óculos | presa na cabeça | nada |
 | Costas | presa no osso `Spine2` | nada |
 | Nariz, orelha, mão, pé | costurada no corpo | um buraco virado para o corpo; orelha, mão e pé: só o lado esquerdo dele (x > 0) |
-| Olho, boca, sobrancelha | ainda não dá | precisam das formas de piscar, falar e expressão |
+| Sobrancelha | presa na cabeça; anda junto com o olho | só o lado esquerdo dele (x > 0), encostada na testa ([teste 23](testes/23-sobrancelha-importada.md)) |
+| Olho, boca | ainda não dá | precisam das formas de piscar e falar |
 
 - O campo **Osso** troca o jeito de grudar: `corpo` (dobra com a pele) ou um osso, como `LeftHand`.
 - Os dois pares: luva e calçado vêm com os dois lados na mesma malha.

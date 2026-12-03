@@ -12,6 +12,7 @@ No painel do Blender: aba "Pecas" > "Importar peca". Pelo terminal, com o modelo
 
 Parte de roupa, cabelo ou acessorio: qualquer malha serve.
 Nariz, orelha, mao e pe: a malha precisa ter UM buraco, virado para o corpo; a emenda e costurada sozinha. Orelha, mao e pe: so a do lado esquerdo dele (x > 0).
+Sobrancelha: so a do lado esquerdo dele (x > 0), encostada na testa. Shape keys sobr_sobe, sobr_brava e sobr_triste: as que faltarem sao feitas sozinhas. Sem imagem, ela segue a cor do cabelo.
 Cada material vira um campo de cor. Material com imagem leva a imagem junto. Nas pecas do corpo, material com nome "pele" acompanha a pele.
 Grupo de vertices "balanca" na malha: so os pontos dele balancam (ver balanco.py)."""
 import bpy, bmesh, json, math, os, re, sys
@@ -20,8 +21,8 @@ from mathutils.bvhtree import BVHTree
 AQUI = os.path.dirname(os.path.abspath(__file__)); PASTA = os.environ.get('PECAS') or os.path.normpath(os.path.join(AQUI, '..', 'pecas'))
 if AQUI not in sys.path: sys.path.insert(0, AQUI)
 import importadas, balanco
-ENCAIXES, LIMITE = ('nariz', 'orelha', 'mao', 'pe'), 20000
-NORMAL_DA_PARTE = {'chapeu': 'Head', 'oculos': 'Head', 'costas': 'Spine2'}      # cabelo: Head; o resto veste o corpo
+ENCAIXES, SEM_IMPORTAR, LIMITE = ('nariz', 'orelha', 'mao', 'pe'), ('olho', 'boca'), 20000
+NORMAL_DA_PARTE = {'sobrancelha': 'Head', 'chapeu': 'Head', 'oculos': 'Head', 'costas': 'Spine2'}      # cabelo: Head; o resto veste o corpo
 class Erro(Exception): pass
 def osso(n): return n.split(':')[-1].replace('_forma', '')
 def partes_do_projeto():
@@ -90,25 +91,31 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
     """objs: malhas da cena, ja no lugar. balanca: None (decide sozinho), False ou um numero de 0 a 1. Devolve a lista de avisos."""
     avisos, P = [], partes_do_projeto(); malhas = [o for o in objs if o.type == 'MESH']
     if parte not in P: raise Erro(f"a parte '{parte}' nao existe. As que existem: {', '.join(P)}")
-    if parte in ('olho', 'boca', 'sobrancelha'): raise Erro(f"'{parte}' ainda nao da para importar: precisa das formas de piscar, falar e expressao")
+    if parte in SEM_IMPORTAR: raise Erro(f"'{parte}' ainda nao da para importar: precisa das formas de piscar e falar")
     if not re.fullmatch(r'[a-z][a-z0-9]*(_[a-z0-9]+)*', nome) or len(nome) > 24 or nome == 'nenhuma': raise Erro('nome da peca: letras minusculas sem acento, numeros e _ (ate 24), comecando por letra')
     dest = os.path.join(PASTA, parte); arq = os.path.join(dest, nome)
     if nome in P[parte]['variantes'] and 'importada' not in P[parte]['variantes'][nome]: raise Erro(f"'{nome}' ja e uma peca de fabrica de {parte}")
     if os.path.exists(arq + '.json') and not troca: raise Erro(f"ja existe uma peca importada '{nome}' em {parte} (para por por cima, marque trocar)")
     if not malhas: raise Erro('nenhuma malha escolhida')
-    encaixe = parte in ENCAIXES; sc = bpy.context.scene; esq = bpy.data.objects.get('Esqueleto')
+    encaixe, sobr = parte in ENCAIXES, parte == 'sobrancelha'; sc = bpy.context.scene; esq = bpy.data.objects.get('Esqueleto')
     if not esq or 'corpo' not in sc: raise Erro('abra a cena de um corpo (blender/partes_teste.blend)')
     ossos = {osso(b.name): [round(x, 4) for x in esq.matrix_world @ b.head_local] for b in esq.data.bones if b.name.startswith('mixamorig:') and not b.name.endswith('_forma')}
     prende = prende or ('corpo' if encaixe else 'Head' if parte.startswith('cabelo-') else NORMAL_DA_PARTE.get(parte, 'corpo'))
+    if sobr and prende != 'Head': raise Erro('a sobrancelha so prende na cabeca (Head)')
     if prende != 'corpo' and prende not in ossos: raise Erro(f"o osso '{prende}' nao existe")
     # 1. uma malha so, parada, no lugar em que aparece
-    bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); sl = bm.verts.layers.float.new('balanca'); marcado = False; mats = []; dg = bpy.context.evaluated_depsgraph_get(); sem_uv = False
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); sl = bm.verts.layers.float.new('balanca'); marcado = False; mats = []; receitas = chaves_da_sobrancelha() if sobr else {}; cl = {k: bm.verts.layers.float_vector.new('chave_' + k) for k in receitas}; achou = set(); dg = bpy.context.evaluated_depsgraph_get(); sem_uv = False
     for o in malhas:
         tira = [x for x in o.modifiers if x.type == 'ARMATURE' and x.show_viewport]
         for x in tira: x.show_viewport = False
+        volta = para_o_zero(o) if sobr else None
         dg.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); M = antes @ o.matrix_world; vira = M.determinant() < 0
+        vs = [bm.verts.new(M @ v.co) for v in me.vertices]
+        if sobr:
+            try: achou |= le_chaves(o, me, M, vs, cl, dg)
+            finally: volta()
         for x in tira: x.show_viewport = True
-        vs = [bm.verts.new(M @ v.co) for v in me.vertices]; gr = o.vertex_groups.get(balanco.GRUPO)
+        gr = o.vertex_groups.get(balanco.GRUPO)
         if gr:
             marcado = True
             for v, x in zip(me.vertices, vs): x[sl] = max((y.weight for y in v.groups if y.group == gr.index), default=0)
@@ -128,6 +135,13 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
             f.material_index = mats.index(m)
             for l, li in zip(f.loops, ls): l[uvl].uv = uv.data[li].uv if uv else (0, 0)
         bpy.data.meshes.remove(me)
+    if sobr:      # so a do lado esquerdo dele: a outra sai espelhada
+        if any(min(v.co.x for v in f.verts) < -1e-4 and max(v.co.x for v in f.verts) > 1e-4 for f in bm.faces): raise Erro('a sobrancelha passa pelo meio do rosto: modele so a do lado esquerdo dele (x > 0); a do outro lado sai espelhada')
+        outra = [f for f in bm.faces if sum(v.co.x for v in f.verts) < 0]
+        if len(outra) == len(bm.faces): raise Erro('modele a sobrancelha do lado esquerdo dele (x > 0); a do outro lado sai espelhada')
+        if outra: avisos.append('o modelo tem as duas sobrancelhas: usei a do lado esquerdo dele, e a outra saiu espelhada'); bmesh.ops.delete(bm, geom=outra, context='FACES')
+        falta = [k for k in receitas if k not in achou]
+        if falta: avisos.append(f"o modelo nao traz {', '.join(falta)}: fiz sozinho")
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)      # o .glb separa os pontos nas emendas de cor
     bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     if not bm.faces: raise Erro('a malha nao tem nenhuma face')
@@ -158,12 +172,28 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
             for b, x in pesos[i].items(): w[b] = w.get(b, 0) + x * k
         w4 = sorted(w.items(), key=lambda x: -x[1])[:4]; t = sum(x for _, x in w4); W.append({b: x / t for b, x in w4})
     dentro = sum(x < -.002 for x in folga) / len(folga)
+    olho, frente, desce = None, [], {k: [] for k in achou}
+    if sobr:      # o lugar dela e contado a partir do olho, e a grossura a partir da testa
+        c = bpy.data.objects['Corpo']; g = c.vertex_groups['borda_olho_E'].index; olho = importadas.meio([v.co for v in c.data.vertices if any(x.group == g and x.weight > 0 for x in v.groups)])
+        bc = BVHTree.FromPolygons([v.co for v in c.data.vertices], [list(p.vertices) for p in c.data.polygons])
+        def testa(p): h = bc.ray_cast(Vector((p.x, -1, p.z)), Vector((0, 1, 0)))[0]; return h.y if h else None
+        for v, fo in zip(bm.verts, folga):
+            h, y = testa(v.co), v.co.y + fo; frente.append(h if h is not None and abs(h - y) < .03 else y)
+            for k in achou:      # quanto o rosto vai para tras no caminho: cada corpo tem o seu
+                w = testa(v.co + v[cl[k]]); desce[k].append(w - h if h is not None and w is not None and abs(w - h) < .05 else 0)
+        m = importadas.meio([v.co for v in bm.verts]) - olho; larga = max(v.co.x for v in bm.verts) - min(v.co.x for v in bm.verts)
+        if larga < .002: raise Erro('a sobrancelha e estreita demais')
+        if abs(m.x) > .03 or not .02 < m.z < .1: avisos.append('a peca esta longe do lugar da sobrancelha (logo acima do olho): arrume o tamanho e o lugar')
+        if larga > .12: avisos.append(f'a sobrancelha esta grande: {larga:.3f} de largura (a nossa tem 0.056)')
+        if min(folga) > .004: avisos.append('a sobrancelha nao encosta no rosto')
+        elif max(folga) > .02: avisos.append(f'a sobrancelha esta saltada: {max(folga):.3f} para fora do rosto (a nossa tem 0.004)')
+        if sum(x < 0 for x in folga) / len(folga) > .6: avisos.append('a maior parte da sobrancelha esta dentro do rosto: ela vai sumir')
     if prende == 'corpo' and not encaixe and dentro > .1: avisos.append(f'{dentro:.0%} dos pontos estao dentro da pele: ela vai aparecer por cima da roupa')
     # o que fica solto, para balancar
     solto, malha_ = [False] * len(W), ([v.co.copy() for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces])
-    if encaixe and (marcado or balanca): avisos.append('nariz, orelha, mao e pe nao balancam')
-    elif not encaixe: solto = balanco.quem_solta(*malha_, folga, na_cabeca, 'cabelo' if parte.startswith('cabelo-') else 'roupa' if prende == 'corpo' else 'outro', balanca, [v[sl] > .05 for v in bm.verts] if marcado else None, ossos)
-    if not any(solto) and not encaixe and (marcado or balanca): avisos.append('nada ficou solto: a parte escolhida e muito pequena, ou nao sobrou nada preso')
+    if (encaixe or sobr) and (marcado or balanca): avisos.append('sobrancelha nao balanca' if sobr else 'nariz, orelha, mao e pe nao balancam')
+    elif not encaixe and not sobr: solto = balanco.quem_solta(*malha_, folga, na_cabeca, 'cabelo' if parte.startswith('cabelo-') else 'roupa' if prende == 'corpo' else 'outro', balanca, [v[sl] > .05 for v in bm.verts] if marcado else None, ossos)
+    if not any(solto) and not encaixe and not sobr and (marcado or balanca): avisos.append('nada ficou solto: a parte escolhida e muito pequena, ou nao sobrou nada preso')
     if any(solto) and prende == 'corpo': W = balanco.pesos_da_roupa(*malha_, W, solto, ossos)
     fura = []
     if prende == 'corpo' and not encaixe:
@@ -175,6 +205,7 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
     # 4. materiais: o de maior area e o principal
     area = {i: 0 for i in range(len(mats))}
     for f in bm.faces: area[f.material_index] += f.calc_area()
+    if sobr: area = {i: x for i, x in area.items() if x > 0}      # o material da que foi descartada
     ordem = sorted(area, key=lambda i: -area[i]); lista, usados, imgs = [], set(), []; proibidos = set(P[parte].get('campos', {})) | {'peca', 'cor', 'movimento'}
     for i in ordem:
         m = mats[i]; rot = re.sub(r'\.\d+$', '', m.name) if m else 'Cor'; k = limpo(rot) or 'cor'
@@ -190,6 +221,11 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
     me = bpy.data.meshes.new('peca_importada'); bm.to_mesh(me); bm.free()
     for _ in lista: me.materials.append(None)
     me.attributes.new('folga', 'FLOAT', 'POINT').data.foreach_set('value', folga); me.attributes.new('solto', 'FLOAT', 'POINT').data.foreach_set('value', [float(x) for x in solto])
+    if sobr: me.attributes.new('frente', 'FLOAT', 'POINT').data.foreach_set('value', frente)
+    for k in desce: me.attributes.new('desce_' + k, 'FLOAT', 'POINT').data.foreach_set('value', desce[k])
+    for k in receitas:
+        if k not in achou and 'chave_' + k in me.attributes: me.attributes.remove(me.attributes['chave_' + k])
+    if 'balanca' in me.attributes and sobr: me.attributes.remove(me.attributes['balanca'])
     ob = bpy.data.objects.new('peca', me)
     if ob.name != 'peca': bpy.data.objects.remove(ob); raise Erro('ja existe um objeto chamado "peca" na cena: mude o nome dele')
     for b in sorted({b for w in W for b in w}): ob.vertex_groups.new(name=b)
@@ -198,16 +234,46 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
     cab = pontos_da_cabeca(); comum = None
     for v in P[parte]['variantes'].values():
         if 'importada' not in v: comum = set(v.get('cobre', [])) if comum is None else comum & set(v.get('cobre', []))
+    if sobr and cobre: raise Erro('sobrancelha nao esconde partes do corpo')
     if cobre is None: cobre = sorted(comum or [])
     cfg = dict(nome=titulo or nome.replace('_', ' ').capitalize(), corpo=sc['corpo'], prende=prende, cobre=cobre, esconde=bool(esconde and prende == 'corpo' and not encaixe), materiais=lista, ossos=ossos,
-        cabeca=[[round(f_(v[i] for v in cab), 4) for i in range(3)] for f_ in (min, max)], **({'anel': anel} if anel else {}), **({'fura': fura} if fura else {}), **({'balanca': {}} if any(solto) else {}))
+        cabeca=[[round(f_(v[i] for v in cab), 4) for i in range(3)] for f_ in (min, max)], **({'anel': anel} if anel else {}), **({'fura': fura} if fura else {}), **({'balanca': {}} if any(solto) else {}), **({'olho': [round(x, 5) for x in olho]} if sobr else {}))
     os.makedirs(dest, exist_ok=True); tmp = os.path.join(dest, f'.{nome}.tmp.blend')
     for i in imgs: i.use_fake_user = True
     bpy.data.libraries.write(tmp, {ob, *imgs}, fake_user=True, compress=True); os.replace(tmp, arq + '.blend')
     with open(arq + '.json', 'w', encoding='utf-8') as f: f.write('{\n' + ',\n'.join(f' {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in cfg.items()) + '\n}'); f.write('\n')
     bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
     for i in imgs: bpy.data.images.remove(i)
-    print('GUARDOU', parte, nome, 'pontos', len(folga), 'prende', prende, 'soltos', sum(solto), 'fura', fura, 'cobre', cobre, 'materiais', [(m['id'], m.get('textura') or m['cor']) for m in lista]); return avisos
+    print('GUARDOU', parte, nome, 'pontos', len(folga), 'prende', prende, 'soltos', sum(solto), *(['chaves', sorted(achou)] if sobr else []), 'fura', fura, 'cobre', cobre, 'materiais', [(m['id'], m.get('textura') or m['cor']) for m in lista]); return avisos
+def chaves_da_sobrancelha():
+    with open(os.path.join(AQUI, '..', 'expressoes.json'), encoding='utf-8') as f: return json.load(f)['sobrancelha']['chaves']
+def para_o_zero(o):
+    """Desliga as shape keys. Devolve como por tudo de volta."""
+    ks = o.data.shape_keys
+    if not ks: return lambda: None
+    era = [(k, k.value, k.mute) for k in ks.key_blocks]; so = o.show_only_shape_key; ad = ks.animation_data; dr = [(d, d.mute) for d in ad.drivers] if ad else []; ac = ad.action if ad else None
+    if ad: ad.action = None
+    for d, _ in dr: d.mute = True
+    o.show_only_shape_key = False
+    for k in ks.key_blocks[1:]: k.value = 0; k.mute = False
+    def volta():
+        for k, v, m in era: k.value = v; k.mute = m
+        o.show_only_shape_key = so
+        for d, m in dr: d.mute = m
+        if ac: ad.action = ac
+    return volta
+def le_chaves(o, base, M, vs, cl, dg):
+    """Guarda, em cada ponto, quanto cada shape key mexe. O nome pode vir com ou sem o lado: sobr_sobe ou sobr_sobe_E. Devolve as que achou."""
+    achou, ks = set(), o.data.shape_keys
+    for k in ks.key_blocks[1:] if ks else []:
+        nome = re.sub(r'_E$', '', k.name)
+        if nome not in cl or nome in achou: continue
+        antes, k.slider_max = k.slider_max, max(k.slider_max, 1); k.value = 1; dg.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); k.value = 0; k.slider_max = antes
+        if len(me.vertices) != len(base.vertices): raise Erro(f'a chave {k.name} muda o numero de pontos: aplique os modificadores antes')
+        if all((b.co - a.co).length < 1e-6 for a, b in zip(base.vertices, me.vertices)): bpy.data.meshes.remove(me); continue      # vazia: e como se nao tivesse
+        for a, b, v in zip(base.vertices, me.vertices, vs): v[cl[nome]] = M.to_3x3() @ (b.co - a.co)
+        bpy.data.meshes.remove(me); achou.add(nome)
+    return achou
 def pontos_da_cabeca():
     c = bpy.data.objects['Corpo'].data; k = next(i for i, m in enumerate(c.materials) if m.name == 'parte_cabeca'); return [c.vertices[i].co for i in {i for p in c.polygons if p.material_index == k for i in p.vertices}]
 def linha_de_comando(a):

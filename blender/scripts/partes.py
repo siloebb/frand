@@ -30,7 +30,7 @@ def importadas(pasta, ps):
                 alvo = m.get('textura') or f"{n.replace('_', '-')}-{m['id']}"; principal = i == 0 and 'cor' in ps[b].get('campos', {}); alvos.append(dict(alvo=alvo, principal=principal))
                 if m.get('pele'): continue
                 if principal and 'textura' in m: cs['cor'] = {'nome': 'Tinta', 'material': alvo, 'padrao': '#FFFFFF'}
-                elif principal: cs['cor'] = {} if b.startswith('cabelo-') else {'padrao': m['cor']}      # cabelo importado segue a cor do cabelo
+                elif principal: cs['cor'] = {} if b.startswith('cabelo-') or b == 'sobrancelha' else {'padrao': m['cor']}      # cabelo e sobrancelha importados seguem a cor do cabelo
                 else: cs[m['id']] = {'nome': m['nome'], 'tipo': 'cor', 'padrao': '#FFFFFF' if 'textura' in m else m['cor'], 'material': alvo}
             if 'balanca' in cfg and 'movimento' not in ps[b].get('campos', {}): cs['movimento'] = {'usa': 'movimento', 'nome': 'Balanço'}
             ps[b]['variantes'][n] = dict(nome=cfg['nome'], cobre=cfg.get('cobre', []), campos=cs, importada=os.path.join(raiz, b, n), alvos=alvos)

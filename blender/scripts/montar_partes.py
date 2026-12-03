@@ -773,7 +773,7 @@ for L, sx, s in (('E', 1, 'Left'), ('D', -1, 'Right')):
 import importadas
 CAB_ = [POS[v] for vs, _ in FACES['cabeca'] for v in vs]
 def perto(p): h_, n_, *_ = BVH.find_nearest(p); return h_, n_
-CTX = dict(bm=bm, cabeca=cabeca, normal=normal_original, afasta=lambda c_: PADROES['camadas'][str(c_)], G=G, corpo=K['nome'], perto=perto, texturas=TEXTURAS, caixa_da_cabeca=(Vector([min(p[i] for p in CAB_) for i in range(3)]), Vector([max(p[i] for p in CAB_) for i in range(3)])))
+CTX = dict(bm=bm, cabeca=cabeca, normal=normal_original, afasta=lambda c_: PADROES['camadas'][str(c_)], G=G, corpo=K['nome'], perto=perto, raio=lambda p: BVH.ray_cast(p, Y)[0], texturas=TEXTURAS, caixa_da_cabeca=(Vector([min(p[i] for p in CAB_) for i in range(3)]), Vector([max(p[i] for p in CAB_) for i in range(3)])))
 for b_, p_ in PARTES.items():
     if p_.get('tipo') == 'roupa': continue
     for var_, rec in p_['variantes'].items():
@@ -807,7 +807,8 @@ def so_de_um_lado(sx, pts, faces, pesos, uvs, chaves):
 for b_, R_ in ROUPAS_P.items():
     for var_, rec in R_['variantes'].items():
         ch_sb = {}
-        if b_ == 'sobrancelha': pts_, faces_, pesos_, uvs_, ch_sb = sobrancelhas.fazer(rosto, lambda p: PESO[kd.find(p)[1]], {'E': (ox_ + OL['meio'], oz_), 'D': (-ox_ + OL['meio'], oz_)}, SB, rec); mola_, cob_ = None, set()
+        if b_ == 'sobrancelha' and 'importada' in rec: pts_, faces_, pesos_, uvs_, ch_sb = importadas.sobrancelha(CTX, rec, rosto, {L: importadas.meio([POS[v] for v in ANEL['olho_' + L]]) for L in 'ED'}, SB['chaves']); mola_, cob_ = None, set()
+        elif b_ == 'sobrancelha': pts_, faces_, pesos_, uvs_, ch_sb = sobrancelhas.fazer(rosto, lambda p: PESO[kd.find(p)[1]], {'E': (ox_ + OL['meio'], oz_), 'D': (-ox_ + OL['meio'], oz_)}, SB, rec); mola_, cob_ = None, set()
         else: pts_, faces_, pesos_, uvs_, mola_, cob_ = (importadas if 'importada' in rec else cabelos if b_.startswith('cabelo-') else roupas).fazer(CTX, b_, var_, rec); COBERTA[f'{b_}__{var_}'] = cob_
         assert not (R_.get('lados') and (mola_ or cob_ or rec.get('cobre'))), f'{b_}: peca com lados nao pode ter mola nem esconder pele'
         # uma peca pode ter grupos com balanco diferente: cada um vira uma entrada

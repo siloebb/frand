@@ -44,7 +44,8 @@ def grava_original(objs, arq):
         if g and '_balanca' not in o.data.attributes:
             a = o.data.attributes.new('_balanca', 'FLOAT', 'POINT'); criados.append(o)
             for v in o.data.vertices: a.data[v.index].value = max((x.weight for x in v.groups if x.group == g.index), default=0)
-    try: bpy.ops.export_scene.gltf(filepath=arq, use_selection=True, export_yup=True, export_apply=True, export_skins=False, export_morph=False, export_animations=False, export_attributes=True, export_extras=False)
+    chaves = any(o.data.shape_keys for o in objs)      # o .glb nao guarda as chaves se aplicar os modificadores
+    try: bpy.ops.export_scene.gltf(filepath=arq, use_selection=True, export_yup=True, export_apply=not chaves, export_skins=False, export_morph=chaves, export_animations=False, export_attributes=True, export_extras=False)
     finally:
         for o in criados: o.data.attributes.remove(o.data.attributes['_balanca'])
 def empacotar(modelo, original, ficha, saida):

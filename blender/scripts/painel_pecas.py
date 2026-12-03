@@ -577,7 +577,7 @@ def register():
                 elif d['tipo'] == 'desenho': setattr(S, rna(s, k), P.EnumProperty(name=d['nome'], items=[(x, x.replace('_', ' '), '') for x in d['opcoes']], default=d['padrao'], update=ao_mudar(s, k)))
                 else: setattr(S, rna(s, k), P.FloatVectorProperty(name=d['nome'], subtype='COLOR', min=0, max=1, default=de_hexa(d['padrao'] or d['liga']), update=ao_mudar(s, k)))
                 if d['tipo'] == 'cor_opcional': setattr(S, rna(s, k) + '_liga', P.BoolProperty(name=d['nome'], default=d['padrao'] is not None, update=ao_mudar(s, k)))
-    S.frand_imp_parte = P.EnumProperty(name='Parte', items=[(b, p['nome'], '') for b, p in importador().partes_do_projeto().items() if b not in ('olho', 'boca', 'sobrancelha')])
+    S.frand_imp_parte = P.EnumProperty(name='Parte', items=[(b, p['nome'], '') for b, p in importador().partes_do_projeto().items() if b not in importador().SEM_IMPORTAR])
     S.frand_imp_nome = P.StringProperty(name='Nome', description='Nome da peca'); S.frand_imp_osso = P.StringProperty(name='Osso', description='Vazio: o normal da parte. "corpo": veste o corpo. Ou um osso: Head, Spine2, LeftHand')
     S.frand_imp_esconde = P.BoolProperty(name='Esconder a pele de baixo', default=True, description='Desligue em saia larga ou roupa transparente'); S.frand_imp_troca = P.BoolProperty(name='Trocar, se ja existir')
     S.frand_imp_balanca = P.EnumProperty(name='Balanco', items=[('SOZINHO', 'Decide sozinho', 'Cabelo que cai e saia balancam. Grupo de vertices "balanca" na malha manda em tudo'), ('NAO', 'Nao balanca', ''), ('BAIXO', 'Parte de baixo', 'Escolha quanto da altura fica solto')])
