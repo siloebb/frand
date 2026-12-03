@@ -352,6 +352,15 @@ impl Roteiro {
             f.push(Foto { nome: format!("cabelo_{v}_{b}_elfo"), arq, escolha: vec![("orelha", "elfo"), ("olho", "bravo")], tempo: 0.0, rosto: vec![], cam: (0.7, 0.75, 0.82), por_parte: false, cel: 1, corpo: &[] });
             f.push(Foto { nome: format!("cabelo_{v}_{b}_cabecao"), arq, escolha: vec![], tempo: 0.625, rosto: vec![], cam: (2.5, 1.5, 0.55), por_parte: false, cel: 1, corpo: TIPOS[4].1 });
         } }
+        // 15. twintails e forca do movimento: cabelo_twintails_<corpo>_mola_<o que>_<forca>
+        for (b, arq) in [("m", "masculino"), ("f", "feminino")] {
+            for (n, t, cam, v) in [("frente", 0.0f32, (0.35f32, 1.7f32, 0.5f32), &[][..]), ("lado", 0.0, (1.57, 1.7, 0.5), &[]), ("costas", 0.0, (2.8, 1.7, 0.5), &[]), ("gordo", 0.625, (2.5, 1.8, 0.5), TIPOS[4].1), ("alto", 0.625, (0.35, 2.0, 0.6), TIPOS[2].1), ("perto", 0.0, (2.2, 0.8, 0.75), &[]), ("perto2", 0.0, (0.7, 0.8, 0.8), &[]), ("forte", 1.875, (0.6, 1.8, 0.5), TIPOS[3].1)] {
+                f.push(Foto { nome: format!("cabelo_twintails_{b}_{n}"), arq, escolha: vec![], tempo: t, rosto: vec![], cam, por_parte: false, cel: 1, corpo: v });
+            }
+            for forca in [0, 50, 100, 200, 250] { for (n, t) in [("anda", 0.8f32), ("anda", 1.9), ("gira", 1.2), ("gira", 1.7)] {
+                f.push(Foto { nome: format!("cabelo_twintails_{b}_mola_{n}_{}_f{forca}", (t * 1000.0) as u32), arq, escolha: vec![], tempo: t, rosto: vec![], cam: (0.5, 1.8, 0.5), por_parte: false, cel: 1, corpo: &[] });
+            } }
+        }
         // 10. saia balancando
         for (b, arq) in [("m", "masculino"), ("f", "feminino")] { for (tp, v) in [("normal", &[][..]), ("forte", TIPOS[3].1), ("gordo", TIPOS[4].1)] {
             for (n, t) in [("anda", 0.4f32), ("anda", 0.8), ("anda", 1.1), ("anda", 1.5), ("anda", 1.9), ("anda", 2.3), ("gira", 1.2), ("gira", 1.7), ("gira", 2.2)] {
@@ -404,7 +413,7 @@ fn abre_teste(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<
 fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, ossos: Query<(Entity, &Name, &GlobalTransform)>, pais: Query<&ChildOf>, bonecos: Query<&Boneco>, pecas: Query<&Peca>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>) {
     *t0 += 1;
     if *t0 > 30000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
-    if pecas.iter().count() < 148 { return }
+    if pecas.iter().count() < 150 { return }
     if r.i >= r.fotos.len() {
         if shots.iter().count() == 0 { println!("TESTE FIM {} fotos", r.fotos.len()); sair.write(AppExit::Success); }
         return;
@@ -430,6 +439,7 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     let da_ficha = f.nome.strip_prefix("ficha_").map(str::to_string);
     est.rosto = f.rosto.iter().map(|x| (x.0.to_string(), x.1)).collect();
     if let Some(x) = f.nome.strip_prefix("expr_") { let p: Vec<&str> = x.split('-').collect(); est.rosto = med.expressoes.prontas[p[0]].clone(); est.roupa.get_mut("sobrancelha").unwrap().0 = p[1].into(); if x.ends_with("fala") { est.rosto.insert("boca_A".into(), 1.0); } if x.ends_with("pisca") { for k in ["piscar_E", "piscar_D"] { est.rosto.insert(k.into(), 0.6); } } }
+    if let Some((_, x)) = f.nome.rsplit_once("_f") && let Ok(n) = x.parse::<f32>() { est.props.insert(("cabelo".into(), "movimento".into()), propriedade::Valor::Numero(n / 100.0)); }
     if let Some(x) = f.nome.strip_prefix("olho_") { // olho_<receita>-...: propriedades e olhar
         let j: serde_json::Value = match x.split('-').next().unwrap() {
             "ambar" => serde_json::json!({"olho": {"iris_cima": "#5A2106", "iris_baixo": "#FFB020", "luz": "#FFF0A0", "aro": "#2A0E04", "pupila": "#200A04"}}),

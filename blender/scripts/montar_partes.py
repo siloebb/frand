@@ -32,7 +32,7 @@ CORES = {
  'mao': (.02,.45,.06), 'pe': (.16,.02,.32)}
 with open(os.path.join(AQUI, '..', 'propriedades.json'), encoding='utf-8') as f_: PROPS = json.load(f_)      # cores e numeros que cada parte deixa mudar
 hexa = lambda h: tuple((lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
-EXTRAS = {x['material']: hexa(x['padrao'] or x['liga']) for ps_ in PROPS.values() for x in ps_.values() if x['tipo'] != 'numero'}
+EXTRAS = {x['material']: hexa(x['padrao'] or x['liga']) for ps_ in PROPS.values() for x in ps_.values() if x['tipo'] != 'numero'}      # numero nao cria material
 MATS = {}
 def novo_mat(nome, cor):
     m = bpy.data.materials.new(nome); m.diffuse_color = (*cor, 1); m.use_nodes = True

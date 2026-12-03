@@ -57,6 +57,7 @@ def pintar_props(quem=None):
         rampas = {}
         for k, d in ps.items():
             v = prop(b, k); canal = d.get('canal', 'cor')
+            if canal == 'movimento': continue      # o balanco e do motor
             if v is None: v = tuple(bpy.data.materials[d['segue']].diffuse_color[:3])
             for nm in d['material'].split(','):
                 m = bpy.data.materials[nm]; nos = [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'] if m.node_tree else []
@@ -391,7 +392,7 @@ def desenha_props(bx, sc, b):
         rw = col.row(align=True)
         if d['tipo'] == 'cor_opcional':
             rw.prop(sc, rna(b, k) + '_liga', text=d['nome']); s = rw.row(); s.enabled = getattr(sc, rna(b, k) + '_liga'); s.prop(sc, rna(b, k), text='')
-        else: rw.prop(sc, rna(b, k), text=d['nome'], slider=d['tipo'] == 'numero')
+        else: rw.prop(sc, rna(b, k), text=d['nome'] + (' (so no jogo)' if d.get('canal') == 'movimento' else ''), slider=d['tipo'] == 'numero')
     bx.operator('frand.props', icon='LOOP_BACK').base = b
 class FRAND_PT_pecas(bpy.types.Panel):
     bl_label = 'Pecas'; bl_space_type = 'VIEW_3D'; bl_region_type = 'UI'; bl_category = 'Pecas'
@@ -436,6 +437,7 @@ class FRAND_PT_pecas(bpy.types.Panel):
                 bx = l.box(); rw = bx.row(); rw.label(text='Cabelo', icon='STRANDS'); rw.prop(c.scene, 'frand_cor_cabelo', text='')
                 g = bx.grid_flow(columns=3, align=True, even_columns=True); veste = {x: vestida(x) for x in CABELO}
                 for n, p in penteados().items(): g.operator('frand.pentear', text=n, depress=p == veste).nome = n
+                desenha_props(bx, c.scene, 'cabelo')
             if b in CABELO: bx.label(text=b.split('-')[1])
             elif b == 'sobrancelha': bx = l.box(); rw = bx.row(); rw.label(text='Sobrancelha'); rw.prop(c.scene, 'frand_cor_' + b, text=''); bx.operator('frand.cor_igual', icon='STRANDS')
             else: bx = l.box(); rw = bx.row(); rw.label(text='Roupa: ' + b, icon='MATCLOTH'); rw.prop(c.scene, 'frand_cor_' + b, text='')

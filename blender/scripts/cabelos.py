@@ -6,7 +6,9 @@ Cada grupo de mechas: n, az [de, ate], junta (< 1: nascem mais juntas no alto), 
 larg, esp (largura e grossura), ponta (maior = mais cheia ate o fim), raiz (grossura no comeco).
 "lados" no lugar de "az": mechas em pares, uma de cada lado (n = 2 x quantos angulos).
 "cai": depois da ponta, desce solta ate um lugar entre a cabeca (0) e o quadril (1). "corpo": quanto o fim acompanha o tronco em vez da cabeca.
-"mola": a parte que cai balanca (ver molas.py)."""
+"sobe": antes de cair, a mecha sobe um pouco. "passos": em quantos pedacos a queda e dividida.
+"mola": a parte que cai balanca (ver molas.py).
+"elastico": grossura do anel que prende a mecha, na raiz da parte que cai."""
 import math
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -66,9 +68,9 @@ def fazer(ctx, slot, variante, r):
             P = [cb.ponto(az0 + (vira - az0) * k / K, e0 + (e1 - e0) * k / K, h0 + (h1 - h0) * (k / K) ** 1.3) for k in range(K + 1)]
             cai, ini = g.get('cai'), None
             if cai:      # desce solta, sem chegar mais perto do eixo do corpo do que ja esta
-                ini = len(P) - 1; fim = zc + (zq - zc) * cai['ate']; fora = Vector((P[-1].x - cb.c.x, P[-1].y - cb.c.y, 0)).normalized(); p0 = P[-1].copy(); N = 8
+                ini = len(P) - 1; fim = zc + (zq - zc) * cai['ate']; fora = Vector((P[-1].x - cb.c.x, P[-1].y - cb.c.y, 0)).normalized(); p0 = P[-1].copy(); N = cai.get('passos', 8)
                 for k in range(1, N + 1):
-                    t = k / N; P.append(p0 + fora * (cai['abre'] * math.sin(t * math.pi * .5)) + Vector((0, 0, (fim - sobe * .0015 - p0.z) * t)))
+                    t = k / N; P.append(p0 + fora * (cai['abre'] * math.sin(t * math.pi * .5)) + Vector((0, 0, (fim - sobe * .0015 - p0.z) * t + cai.get('sobe', 0) * 6.75 * t * (1 - t) ** 2)))
                 for _ in range(3): P = [P[0]] + [(P[k - 1] + P[k] * 2 + P[k + 1]) / 4 for k in range(1, len(P) - 1)] + [P[-1]]
             comp = [0]
             for a, b in zip(P, P[1:]): comp.append(comp[-1] + (b - a).length)
@@ -101,4 +103,13 @@ def fazer(ctx, slot, variante, r):
                 else:
                     for s_ in range(S): t_ = (s_ + 1) % S; face([ant[s_], an[s_], an[t_], ant[t_]], [(s_ / S, U[k - 1]), (s_ / S, u), ((s_ + 1) / S, u), ((s_ + 1) / S, U[k - 1])])
                 ant = an
+                if g.get('elastico') and k == ini:      # anel gordinho em volta da mecha
+                    tb, R_, r_ = [], 24, g['elastico']
+                    for a_ in range(R_):
+                        q = 2 * math.pi * a_ / R_; dr = bb * math.cos(q) + nn * math.sin(q); m_ = P[k] + bb * (math.cos(q) * (g['larg'] * .5 * gros + r_ * .3)) + nn * (math.sin(q) * (g['esp'] * .5 * gros + r_ * .3)); tb.append([])
+                        for c_ in range(6):
+                            w = 2 * math.pi * c_ / 6; tb[-1].append(len(pts)); pts.append(m_ + dr * (math.cos(w) * r_) + tg * (math.sin(w) * r_ * 1.5)); pesos.append(peso(u))
+                    for a_ in range(R_):
+                        for c_ in range(6):
+                            x, y = (a_ + 1) % R_, (c_ + 1) % 6; faces.append(([tb[a_][c_], tb[x][c_], tb[x][y], tb[a_][y]], 'tecido_elastico')); uvs.append([(a_ / R_, c_ / 6), ((a_ + 1) / R_, c_ / 6), ((a_ + 1) / R_, (c_ + 1) / 6), (a_ / R_, (c_ + 1) / 6)])
     return pts, faces, pesos, uvs, list(molas.values()), set()

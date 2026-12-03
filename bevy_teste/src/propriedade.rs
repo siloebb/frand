@@ -16,13 +16,15 @@ pub fn ler(j: &Value) -> Vec<Def> {
     j.as_array().expect("propriedades").iter().map(|d| {
         let t = |k: &str| d[k].as_str().unwrap_or("").to_string(); let n = |k: &str| d[k].as_f64().unwrap_or(0.0) as f32;
         let padrao = match &d["padrao"] { Value::String(h) => Valor::Cor(cor(h).expect("cor")), Value::Number(_) => Valor::Numero(n("padrao")), _ => Valor::Nada };
-        Def { parte: t("parte"), id: t("id"), nome: t("nome"), tipo: t("tipo"), padrao, liga: cor(&t("liga")).unwrap_or_default(), faixa: (n("min"), n("max")), materiais: t("material").split(',').map(str::to_string).collect(), canal: t("canal"), segue: t("segue") }
+        Def { parte: t("parte"), id: t("id"), nome: t("nome"), tipo: t("tipo"), padrao, liga: cor(&t("liga")).unwrap_or_default(), faixa: (n("min"), n("max")), materiais: t("material").split(',').filter(|x| !x.is_empty()).map(str::to_string).collect(), canal: t("canal"), segue: t("segue") }
     }).collect()
 }
 impl Def {
     pub fn valor(&self, p: &Props) -> Valor { p.get(&(self.parte.clone(), self.id.clone())).copied().unwrap_or(self.padrao) }
     pub fn por(&self, p: &mut Props, v: Valor) { let k = (self.parte.clone(), self.id.clone()); if v == self.padrao { p.remove(&k); } else { p.insert(k, v); } }
 }
+/// Quanto esta parte balanca (1 = de fabrica). As partes do cabelo usam o mesmo numero.
+pub fn movimento(defs: &[Def], p: &Props, parte: &str) -> f32 { let b = parte.split('-').next().unwrap(); match defs.iter().find(|d| d.canal == "movimento" && d.parte == b).map(|d| d.valor(p)) { Some(Valor::Numero(n)) => n, _ => 1.0 } }
 /// So o que nao esta de fabrica.
 pub fn escreve(defs: &[Def], p: &Props) -> Value {
     let mut j: Map<String, Value> = Map::new();

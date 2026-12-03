@@ -18,5 +18,12 @@
     "dentro": {"nome": "Dentro da boca", "tipo": "cor", "padrao": "#A0393F", "material": "boca_dentro"},
     "lingua": {"nome": "Língua", "tipo": "cor", "padrao": "#E78F95", "material": "lingua"},
     "dente": {"nome": "Dentes", "tipo": "cor", "padrao": "#FAFAFC", "material": "dente"}
+  },
+  "cabelo": {
+    "movimento": {"nome": "Força do movimento", "tipo": "numero", "padrao": 1, "min": 0, "max": 2.5, "canal": "movimento"},
+    "elastico": {"nome": "Elástico", "tipo": "cor", "padrao": "#E8406A", "material": "tecido_elastico"}
+  },
+  "calca": {
+    "movimento": {"nome": "Balanço da saia", "tipo": "numero", "padrao": 1, "min": 0, "max": 2.5, "canal": "movimento"}
   }
 }

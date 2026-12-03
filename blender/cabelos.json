@@ -5,7 +5,8 @@
     "repicado": {"base": "repicada", "frente": "repicada", "lados": "repicado", "tras": "repicado"},
     "chanel": {"base": "normal", "frente": "reta", "lados": "chanel", "tras": "chanel"},
     "longo": {"base": "normal", "frente": "lado", "lados": "longo", "tras": "longo"},
-    "rabo": {"base": "normal", "frente": "curta", "lados": "fino", "tras": "rabo"}
+    "rabo": {"base": "normal", "frente": "curta", "lados": "fino", "tras": "rabo"},
+    "twintails": {"base": "normal", "frente": "reta", "lados": "fino", "tras": "twintails"}
   },
   "partes": {
     "base": { "padrao": "normal", "variantes": {
@@ -49,7 +50,11 @@
       "longo": { "mechas": [
           {"n": 11, "az": [100, 260], "junta": 1.0, "e": [54, -20], "gira": 0, "varia": 2, "h": [0.004, 0.022], "larg": 0.09, "esp": 0.034, "ponta": 2.6, "cai": {"ate": 0.78, "abre": 0.015, "corpo": 0.55}, "mola": {"juntas": [0.0, 0.35, 0.7, 1.0], "freq": 1.6, "amortece": 0.4, "cone": 24}}] },
       "rabo": { "mechas": [
-          {"n": 1, "az": [180, 180], "junta": 1.0, "e": [38, 23], "gira": 0, "varia": 0, "h": [-0.03, 0.054], "larg": 0.11, "esp": 0.1, "ponta": 2.0, "raiz": 0.5, "cai": {"ate": 0.55, "abre": 0.05, "corpo": 0.15}, "mola": {"juntas": [0.0, 0.3, 0.65, 1.0], "freq": 1.5, "amortece": 0.35, "cone": 34}}] }
+          {"n": 1, "az": [180, 180], "junta": 1.0, "e": [38, 23], "gira": 0, "varia": 0, "h": [-0.03, 0.054], "larg": 0.11, "esp": 0.1, "ponta": 2.0, "raiz": 0.5, "cai": {"ate": 0.55, "abre": 0.05, "corpo": 0.15}, "mola": {"juntas": [0.0, 0.3, 0.65, 1.0], "freq": 1.5, "amortece": 0.35, "cone": 34}}] },
+      "twintails": { "mechas": [
+          {"lados": [124], "n": 2, "junta": 1.0, "e": [58, 34], "gira": 0, "varia": 0, "h": [-0.03, 0.034], "larg": 0.2, "esp": 0.17, "ponta": 2.8, "raiz": 0.24, "elastico": 0.012, "cai": {"ate": 1.75, "abre": 0.19, "sobe": 0.085, "corpo": 0.12, "passos": 18}, "mola": {"juntas": [0.0, 0.18, 0.36, 0.54, 0.77, 1.0], "freq": 1.35, "amortece": 0.3, "cone": 36}},
+          {"lados": [114], "n": 2, "junta": 1.0, "e": [58, 33], "gira": 10, "varia": 0, "h": [-0.03, 0.028], "larg": 0.1, "esp": 0.085, "ponta": 2.2, "raiz": 0.24, "cai": {"ate": 1.15, "abre": 0.25, "sobe": 0.06, "corpo": 0.12, "passos": 14}, "mola": {"juntas": [0.0, 0.25, 0.5, 0.75, 1.0], "freq": 1.5, "amortece": 0.3, "cone": 38}},
+          {"lados": [136], "n": 2, "junta": 1.0, "e": [58, 34], "gira": -10, "varia": 0, "h": [-0.03, 0.028], "larg": 0.1, "esp": 0.085, "ponta": 2.2, "raiz": 0.24, "cai": {"ate": 1.4, "abre": 0.14, "sobe": 0.05, "corpo": 0.12, "passos": 14}, "mola": {"juntas": [0.0, 0.25, 0.5, 0.75, 1.0], "freq": 1.45, "amortece": 0.3, "cone": 38}}] }
     } }
   }
 }

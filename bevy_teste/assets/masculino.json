@@ -512,6 +512,9 @@
     },
     "repicado": {
      "cobre": []
+    },
+    "twintails": {
+     "cobre": []
     }
    }
   },
@@ -629,6 +632,12 @@
    "cabelo-frente": "curta",
    "cabelo-lados": "fino",
    "cabelo-tras": "rabo"
+  },
+  "twintails": {
+   "cabelo-base": "normal",
+   "cabelo-frente": "reta",
+   "cabelo-lados": "fino",
+   "cabelo-tras": "twintails"
   }
  },
  "expressoes": {
@@ -858,6 +867,34 @@
    "tipo": "cor",
    "padrao": "#FAFAFC",
    "material": "dente"
+  },
+  {
+   "parte": "cabelo",
+   "id": "movimento",
+   "nome": "For\u00e7a do movimento",
+   "tipo": "numero",
+   "padrao": 1,
+   "min": 0,
+   "max": 2.5,
+   "canal": "movimento"
+  },
+  {
+   "parte": "cabelo",
+   "id": "elastico",
+   "nome": "El\u00e1stico",
+   "tipo": "cor",
+   "padrao": "#E8406A",
+   "material": "tecido_elastico"
+  },
+  {
+   "parte": "calca",
+   "id": "movimento",
+   "nome": "Balan\u00e7o da saia",
+   "tipo": "numero",
+   "padrao": 1,
+   "min": 0,
+   "max": 2.5,
+   "canal": "movimento"
   }
  ],
  "mascara": [
@@ -2000,6 +2037,257 @@
       "segue": {
        "mixamorig:Head": 0.85,
        "mixamorig:Spine2_forma": 0.15
+      }
+     }
+    ]
+   ]
+  },
+  "cabelo-tras__twintails": {
+   "freq": 1.35,
+   "amortece": 0.3,
+   "cone": 36,
+   "correntes": [
+    [
+     {
+      "osso": "mola_cabelo-tras_twintails_00_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_00_1",
+      "segue": {
+       "mixamorig:Head": 0.9784,
+       "mixamorig:Spine2_forma": 0.0216
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_00_2",
+      "segue": {
+       "mixamorig:Head": 0.9568,
+       "mixamorig:Spine2_forma": 0.0432
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_00_3",
+      "segue": {
+       "mixamorig:Head": 0.9352,
+       "mixamorig:Spine2_forma": 0.0648
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_00_4",
+      "segue": {
+       "mixamorig:Head": 0.9076,
+       "mixamorig:Spine2_forma": 0.0924
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_00_5",
+      "segue": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_forma": 0.12
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_twintails_01_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_01_1",
+      "segue": {
+       "mixamorig:Head": 0.9784,
+       "mixamorig:Spine2_forma": 0.0216
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_01_2",
+      "segue": {
+       "mixamorig:Head": 0.9568,
+       "mixamorig:Spine2_forma": 0.0432
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_01_3",
+      "segue": {
+       "mixamorig:Head": 0.9352,
+       "mixamorig:Spine2_forma": 0.0648
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_01_4",
+      "segue": {
+       "mixamorig:Head": 0.9076,
+       "mixamorig:Spine2_forma": 0.0924
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_01_5",
+      "segue": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_forma": 0.12
+      }
+     }
+    ]
+   ]
+  },
+  "cabelo-tras__twintails#1": {
+   "freq": 1.5,
+   "amortece": 0.3,
+   "cone": 38,
+   "correntes": [
+    [
+     {
+      "osso": "mola_cabelo-tras_twintails_02_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_02_1",
+      "segue": {
+       "mixamorig:Head": 0.97,
+       "mixamorig:Spine2_forma": 0.03
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_02_2",
+      "segue": {
+       "mixamorig:Head": 0.94,
+       "mixamorig:Spine2_forma": 0.06
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_02_3",
+      "segue": {
+       "mixamorig:Head": 0.91,
+       "mixamorig:Spine2_forma": 0.09
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_02_4",
+      "segue": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_forma": 0.12
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_twintails_03_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_03_1",
+      "segue": {
+       "mixamorig:Head": 0.97,
+       "mixamorig:Spine2_forma": 0.03
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_03_2",
+      "segue": {
+       "mixamorig:Head": 0.94,
+       "mixamorig:Spine2_forma": 0.06
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_03_3",
+      "segue": {
+       "mixamorig:Head": 0.91,
+       "mixamorig:Spine2_forma": 0.09
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_03_4",
+      "segue": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_forma": 0.12
+      }
+     }
+    ]
+   ]
+  },
+  "cabelo-tras__twintails#2": {
+   "freq": 1.45,
+   "amortece": 0.3,
+   "cone": 38,
+   "correntes": [
+    [
+     {
+      "osso": "mola_cabelo-tras_twintails_04_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_04_1",
+      "segue": {
+       "mixamorig:Head": 0.97,
+       "mixamorig:Spine2_forma": 0.03
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_04_2",
+      "segue": {
+       "mixamorig:Head": 0.94,
+       "mixamorig:Spine2_forma": 0.06
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_04_3",
+      "segue": {
+       "mixamorig:Head": 0.91,
+       "mixamorig:Spine2_forma": 0.09
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_04_4",
+      "segue": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_forma": 0.12
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_cabelo-tras_twintails_05_0",
+      "segue": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_05_1",
+      "segue": {
+       "mixamorig:Head": 0.97,
+       "mixamorig:Spine2_forma": 0.03
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_05_2",
+      "segue": {
+       "mixamorig:Head": 0.94,
+       "mixamorig:Spine2_forma": 0.06
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_05_3",
+      "segue": {
+       "mixamorig:Head": 0.91,
+       "mixamorig:Spine2_forma": 0.09
+      }
+     },
+     {
+      "osso": "mola_cabelo-tras_twintails_05_4",
+      "segue": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_forma": 0.12
       }
      }
     ]

@@ -95,7 +95,7 @@ fn pecas(ui: &mut egui::Ui, est: &mut Estado, quais: &[&str]) {
 /// Cores e numeros de uma parte. O que aparece vem do arquivo de propriedades.
 fn propriedades(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, parte: &str) {
     if !med.props.iter().any(|d| d.parte == parte) { return }
-    egui::CollapsingHeader::new("Cores e detalhes").id_salt(format!("p_{parte}")).show(ui, |ui| {
+    egui::CollapsingHeader::new("Cores e detalhes").id_salt(format!("p_{parte}")).default_open(matches!(parte, "cabelo")).show(ui, |ui| {
         for d in med.props.iter().filter(|d| d.parte == parte) {
             let v = d.valor(&est.props);
             if let Valor::Numero(n) = v {
@@ -167,6 +167,7 @@ fn aba_cabelo(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas) {
     if let Some(n) = opcoes(ui, at.as_deref(), &med.penteados.keys().cloned().collect::<Vec<_>>(), nome) {
         for (b, v) in &med.penteados[&n] { if let Some(x) = est.roupa.get_mut(b) { x.0 = v.clone() } }
     }
+    propriedades(ui, est, med, "cabelo");
     ui.add_space(8.0); ui.separator();
     for b in &partes {
         titulo(ui, &nome(b.trim_start_matches("cabelo-"))); let at = est.roupa[b].0.clone();
@@ -180,6 +181,7 @@ fn aba_roupa(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas) {
         let Some((at, cor)) = est.roupa.get(b).cloned() else { continue }; let mut c = cor;
         if titulo_cor(ui, &nome(b), &mut c) { est.roupa.get_mut(b).unwrap().1 = c }
         if let Some(v) = opcoes(ui, Some(&at), &com_nenhuma(med, b), nome) { est.roupa.get_mut(b).unwrap().0 = v }
+        propriedades(ui, est, med, b);
     }
 }
 fn aba_visual(ui: &mut egui::Ui, est: &mut Estado) {
