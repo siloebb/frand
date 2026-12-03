@@ -66,6 +66,8 @@ fn alone_only(cat: &Catalog, v: &PieceView, before: &Uses) -> Uses {
     cat.wear(&mut u, &v.part, &v.piece); u
 }
 impl PieceView {
+    /// Comes from the eye beside a piece.
+    pub fn look(&mut self, (part, piece, side): panel::Look) { (self.part, self.piece, self.side) = (part, piece, side) }
     pub fn opens(&mut self, cat: &Catalog, who: &str) -> Result<(), String> {
         if who == BODY { self.part = BODY.into(); self.piece.clear(); return Ok(()) }
         let (b, v) = who.split_once('/').ok_or("use part/piece, like hand/default, or body")?; let p = cat.part(b).ok_or(format!("part '{b}' does not exist. The ones that exist: body, {}", cat.parts.iter().map(|p| p.base.as_str()).collect::<Vec<_>>().join(", ")))?;
@@ -189,24 +191,38 @@ fn origin(loose_res: &Standalones, part: &str, piece: &str, body: &str) -> (&'st
     l.sort(); (o, l)
 }
 fn line(ui: &mut egui::Ui, a: &str, b: impl Into<String>) { ui.horizontal_top(|ui| { ui.spacing_mut().interact_size.y = 18.0; let (r, _) = ui.allocate_exact_size(egui::vec2(96.0, 18.0), egui::Sense::hover()); ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, tr(a), egui::FontId::proportional(13.0), GRAY); ui.vertical(|ui| ui.label(tr(b.into()))); }); }
-pub fn tab(ui: &mut egui::Ui, v: &mut PieceView, est: &mut State, med: &Measures, loose_res: &Standalones, fits: &mut Option<String>) {
+/// Stays on top, even when the list scrolls: go back, or wear the piece. Returns the tab to go to.
+pub fn header(ui: &mut egui::Ui, v: &mut PieceView, est: &State, med: &Measures, back: &str) -> Option<String> {
+    let mut r = None; let p = med.cat.part(&v.part);
+    ui.horizontal(|ui| {
+        let n = p.is_some() as usize + !back.is_empty() as usize; let w = ((ui.available_width() - 6.0 * n.saturating_sub(1) as f32) / n.max(1) as f32).floor();
+        if !back.is_empty() && ui.add_sized([w, 28.0], egui::Button::new(tr(format!("Back to: {back}"))).truncate()).clicked() { r = Some(back.to_string()) }
+        if let Some(p) = p && ui.add_sized([w, 28.0], egui::Button::new(RichText::new(tr("Wear on the puppet")).strong()).fill(egui::Color32::from_rgb(40, 110, 66)).truncate()).clicked() {
+            if let Some(g) = &mut v.stored { for s in p.slots() { let u = est.parts[&s].clone(); g.parts.insert(s, u); } }
+            r = Some(p.tab.clone());
+        }
+    });
+    r
+}
+pub fn tab(ui: &mut egui::Ui, v: &mut PieceView, est: &mut State, med: &Measures, loose_res: &Standalones) {
     let cat = &med.cat; let name_for = |b: &str| if b == BODY { tr("Body") } else { cat.part(b).map(|p| if p.tab == "Hair" { tr(format!("Hair: {}", p.name.to_lowercase())) } else { tr(&p.name) }).unwrap_or_default() };
-    panel::title(ui, "Which piece"); let before = v.part.clone();
+    panel::card(ui, |ui| { panel::title(ui, "Which piece"); let before = v.part.clone();
     egui::ComboBox::from_id_salt("view_part").width(ui.available_width()).height(420.0).selected_text(name_for(&v.part)).show_ui(ui, |ui| { ui.selectable_value(&mut v.part, BODY.into(), tr("Body")); for p in &cat.parts { if !p.variants.is_empty() { ui.selectable_value(&mut v.part, p.base.clone(), name_for(&p.base)); } } });
     if v.part != before { v.piece = match cat.part(&v.part) { Some(p) => v.stored.as_ref().and_then(|g| g.parts.get(&p.slots()[0])).map(|u| u.piece.clone()).filter(|x| x != "none" && p.has(x)).unwrap_or_else(|| p.variants[0].id.clone()), None => String::new() } }
     let p = cat.part(&v.part);
     if let Some(p) = p && !loose_res.fits(&est.body, &p.base, &v.piece) && let Some(x) = p.variants.iter().find(|x| loose_res.fits(&est.body, &p.base, &x.id)) { v.piece = x.id.clone() }      // switched to a body it does not fit
     if let Some(p) = p { let l: Vec<_> = p.variants.iter().filter(|x| loose_res.fits(&est.body, &p.base, &x.id)).map(|x| (x.id.clone(), tr(if x.name.is_empty() { panel::name(&x.id) } else { x.name.clone() }))).collect(); if let Some(x) = panel::options(ui, Some(&v.piece), &l) { v.piece = x }
-        if p.sides { ui.add_space(2.0); ui.horizontal(|ui| for (i, t) in ["Left", "Right", "Both"].into_iter().enumerate() { ui.selectable_value(&mut v.side, i, tr(t)); }); } }
-    panel::title(ui, "Show");
+        if p.sides { ui.add_space(2.0); if let Some(i) = panel::segments(ui, v.side, &["Left", "Right", "Both"]) { v.side = i } } } });
+    let p = cat.part(&v.part);
+    panel::card(ui, |ui| { panel::title(ui, "Show");
     let box_ = |ui: &mut egui::Ui, c: &mut bool, t: &str| { ui.checkbox(c, tr(t)); };
     box_(ui, &mut v.socket, "Input and output"); box_(ui, &mut v.mesh, "Mesh lines"); box_(ui, &mut v.bones, "One color for each bone"); box_(ui, &mut v.together, "Show the body too");
-    if ui.button(tr("Center on the piece")).clicked() { v.fit_view = true }
+    if ui.button(tr("Center on the piece")).clicked() { v.fit_view = true } });
     v.color = p.and_then(|p| { let s = &p.slots()[0]; let u = est.parts.get(s)?; p.fields(&u.piece).into_iter().find(|c| c.id == "color").and_then(|c| match u.value(c) { FieldValue::Color(x) => Some(x), _ => None }) });
     let Some(d) = &v.data else { ui.add_space(8.0); ui.label(RichText::new(tr("Loading...")).color(GRAY)); return };
     let is_body = p.is_none(); let sewn = !d.rings.is_empty() && !is_body; let match_: usize = d.rings.iter().map(|a| a.points.len()).sum(); let wanted: usize = d.rings.iter().map(|a| a.wanted).sum();
     let pull = strongest_pull(d); let loose_list = d.points.iter().filter(|p| p.loose).count(); let without = d.opened.iter().filter(|x| !d.rings.iter().any(|a| a.threads.contains(x))).count();
-    panel::title(ui, "Mark colors");
+    panel::card(ui, |ui| { panel::title(ui, "Mark colors");
     let key = |ui: &mut egui::Ui, c: [u8; 3], t: String| { ui.horizontal_wrapped(|ui| { let (r, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover()); ui.painter().rect_filled(r, 3.0, ink(c)); ui.label(tr(t)); }); };
     if is_body { key(ui, LEAVES, format!("Output: {} sewn sockets", d.rings.len())) }
     else if sewn { key(ui, ENTERS, format!("Input: {match_} of {wanted} points match the body")); if match_ < wanted { ui.label(RichText::new(tr("The missing ones will leave a gap at the seam.")).color(egui::Color32::from_rgb(255, 130, 120))); } }
@@ -219,8 +235,8 @@ pub fn tab(ui: &mut egui::Ui, v: &mut PieceView, est: &mut State, med: &Measures
         ui.label(RichText::new(tr("Attached to bones, not sewn:")).color(GRAY));
         let mut g: BTreeMap<String, Vec<String>> = default(); for (n, s) in &c.slots { if !d.rings.iter().any(|a| parts::base(&a.name) == n) { g.entry(s.path.join(" / ")).or_default().push(name_for(n)) } }
         for (k, l) in g { line(ui, &k, l.join(", ")) }
-    }
-    if let Some(p) = p {
+    } });
+    panel::card(ui, |ui| if let Some(p) = p {
         let ss = p.slots(); let use_ = est.parts[&ss[0]].clone(); let cs: Vec<(Field, FieldValue)> = p.fields(&use_.piece).into_iter().map(|c| (c.clone(), use_.value(c))).collect(); let mut change = vec![];
         panel::title(ui, &format!("Fields ({})", cs.len()));
         if cs.is_empty() { ui.label(RichText::new(tr("This piece has no fields.")).color(GRAY)); }
@@ -231,9 +247,8 @@ pub fn tab(ui: &mut egui::Ui, v: &mut PieceView, est: &mut State, med: &Measures
             if !c.options.is_empty() { line(ui, "options", c.options.join(", ")) } if !c.follows.is_empty() { line(ui, "follows", &c.follows) } if !c.targets.is_empty() { line(ui, "paint", c.targets.join(", ")) } ui.add_space(4.0);
         }); }
         ui.label(RichText::new(tr("Changes made here only stay if you wear the piece.")).size(12.5).color(GRAY));
-        if ui.add_sized([ui.available_width(), 28.0], egui::Button::new(tr("Wear on the puppet"))).clicked() { if let Some(g) = &mut v.stored { for s in &ss { g.parts.insert(s.clone(), est.parts[s].clone()); } } *fits = Some(p.tab.clone()) }
-    } else { panel::title(ui, "Fields (1)"); let mut c = est.skin; ui.horizontal(|ui| { ui.label(tr("Skin")); ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.color_edit_button_rgb(&mut c).changed() { est.skin = c }); }); }
-    panel::title(ui, "Information");
+    } else { panel::title(ui, "Fields (1)"); let mut c = est.skin; ui.horizontal(|ui| { ui.label(tr("Skin")); ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.color_edit_button_rgb(&mut c).changed() { est.skin = c }); }); });
+    panel::card(ui, |ui| { panel::title(ui, "Information");
     if let Some(p) = p {
         let var = p.variants.iter().find(|x| x.id == v.piece); line(ui, "code", format!("{}/{}", v.part, v.piece)); line(ui, "place", if p.sides { format!("{} (both sides)", p.name) } else { p.name.clone() });
         if let Some(c) = loose_res.body(&est.body).and_then(|c| c.slots.get(&p.base)) { line(ui, "inside", c.path.join(" / ")) }
@@ -247,7 +262,7 @@ pub fn tab(ui: &mut egui::Ui, v: &mut PieceView, est: &mut State, med: &Measures
     line(ui, "expressions", if d.shapes.is_empty() { "none".into() } else { d.shapes.len().to_string() });
     if !d.shapes.is_empty() { egui::CollapsingHeader::new(tr("List of expressions")).show(ui, |ui| { ui.label(d.shapes.iter().cloned().collect::<Vec<_>>().join(", ")); }); }
     egui::CollapsingHeader::new(tr(format!("Materials ({})", d.materials.len()))).show(ui, |ui| for m in &d.materials { ui.label(m); });
-    egui::CollapsingHeader::new(tr(format!("Bones holding it ({})", pull.len()))).show(ui, |ui| for (n, e, w) in &pull { ui.horizontal(|ui| { let i = d.bones.iter().position(|x| x.1 == *e).unwrap_or(0); let c = bone_color(i).to_srgba(); let (r, _) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), egui::Sense::hover()); ui.painter().rect_filled(r, 3.0, ink([c.red, c.green, c.blue].map(|x| (x * 255.0) as u8))); ui.label(tr(format!("{n}  {:.1}%", w * 100.0))); }); });
+    egui::CollapsingHeader::new(tr(format!("Bones holding it ({})", pull.len()))).show(ui, |ui| for (n, e, w) in &pull { ui.horizontal(|ui| { let i = d.bones.iter().position(|x| x.1 == *e).unwrap_or(0); let c = bone_color(i).to_srgba(); let (r, _) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), egui::Sense::hover()); ui.painter().rect_filled(r, 3.0, ink([c.red, c.green, c.blue].map(|x| (x * 255.0) as u8))); ui.label(tr(format!("{n}  {:.1}%", w * 100.0))); }); }); });
 }
 /// PHOTO_PIECE="folder|hand/default,body,...[|puppet's body]": photographs the tab with each piece and closes. Only for checking.
 pub fn rehearsal(mut n: Local<usize>, mut v: ResMut<PieceView>, mut screen: ResMut<Screen>, mut est: ResMut<State>, med: Res<Measures>, mut c: Commands, mut sair: MessageWriter<AppExit>, mut win: Query<&mut Window, With<bevy::window::PrimaryWindow>>) {

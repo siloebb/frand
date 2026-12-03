@@ -112,8 +112,8 @@ pub fn pick(_here: NonSendMarker, mut im: ResMut<Importer>) {
 }
 pub fn tab(ui: &mut egui::Ui, im: &mut Importer, est: &State, med: &Measures) {
     let gray = egui::Color32::from_gray(160); let title = |ui: &mut egui::Ui, t: &str| { ui.add_space(10.0); ui.label(RichText::new(tr(t)).strong().size(15.0)); ui.add_space(2.0); };
-    ui.add_enabled_ui(!im.busy(), |ui| {
-        title(ui, "File");
+    crate::panel::card(ui, |ui| ui.add_enabled_ui(!im.busy(), |ui| {
+        crate::panel::title(ui, "File");
         ui.horizontal(|ui| { if ui.add_sized([130.0, 28.0], egui::Button::new(tr("Choose file"))).clicked() { im.choose = true } ui.label(RichText::new(tr("or drag it to the window")).color(gray)); });
         if !im.file.is_empty() { let n = Path::new(&im.file).file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default(); ui.label(n).on_hover_text(&im.file); }
         if let Some(p) = &im.package { // .frand: everything is already filled in
@@ -138,7 +138,7 @@ pub fn tab(ui: &mut egui::Ui, im: &mut Importer, est: &State, med: &Measures) {
         if SEWN.contains(&im.part.as_str()) { ui.label(RichText::new(tr(if im.part == "nose" { "The mesh needs a hole facing the body." } else { "The mesh needs a hole facing the body. Make only its left side." })).color(gray)); ui.checkbox(&mut im.settle, tr("Settle the border on the skin")); ui.label(RichText::new(tr("Turn on if the model's border was made for another face or body.")).color(gray)); }
         if im.part == "eyebrow" { ui.label(RichText::new(tr("Make only its left side, touching the forehead. Expressions missing from the model are made automatically.")).color(gray)); } else {
         title(ui, "Sway");
-        ui.horizontal(|ui| for (b, t) in [(Sway::Alone, "Decide automatically"), (Sway::Not, "No sway"), (Sway::Bottom, "Lower part")] { if ui.add(egui::Button::new(tr(t)).selected(im.sway == b)).clicked() { im.sway = b } });
+        let ways = [Sway::Alone, Sway::Not, Sway::Bottom]; if let Some(i) = crate::panel::segments(ui, ways.iter().position(|x| *x == im.sway).unwrap_or(0), &["Automatic", "No sway", "Lower part"]) { im.sway = ways[i] }
         ui.label(RichText::new(tr(match im.sway { Sway::Alone => "Hanging hair and skirts sway. The rest stays stiff.", Sway::Not => "The piece stays stiff.", Sway::Bottom => "Good for capes: the lower part hangs loose." })).color(gray));
         if im.sway == Sway::Bottom { ui.add(egui::Slider::new(&mut im.bottom, 0.05..=1.0).text(tr("how much of the height"))); }
         }
@@ -152,7 +152,7 @@ pub fn tab(ui: &mut egui::Ui, im: &mut Importer, est: &State, med: &Measures) {
         });
         ui.add_space(12.0);
         if ui.add_sized([ui.available_width(), 32.0], egui::Button::new(RichText::new(tr("Import")).strong())).clicked() { im.start(&est.body, &med.cat) }
-    });
+    }));
     ui.add_space(6.0);
     if let Some(o) = &im.job { ui.horizontal(|ui| { ui.spinner(); ui.label(tr(format!("{}...", tr(&o.step)))); }); ui.ctx().request_repaint(); }
     if !im.message.is_empty() { ui.label(RichText::new(tr(&im.message)).color(if im.failed { egui::Color32::from_rgb(255, 130, 120) } else { egui::Color32::from_rgb(130, 220, 140) })); }

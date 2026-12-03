@@ -77,7 +77,7 @@
  "Cowboy": "Caubói",
  "Cross": "Cruz",
  "Dark": "Escuro",
- "Decide automatically": "Decide sozinho",
+ "Automatic": "Automático",
  "Default": "Padrão",
  "Diamond": "Losango",
  "Done: {}": "Pronto: {}",
@@ -400,7 +400,7 @@
  "wrong piece name": "nome da peça errado",
  "wrong target": "alvo errado",
  "wrong value": "valor errado",
- "Your images: bevy_app/assets/backdrops": "Suas imagens: bevy_teste/assets/fundos",
+ "Your images: bevy_app/assets/backdrops": "Suas imagens: bevy_app/assets/backdrops",
  "Zoom: ctrl, cmd or pinch": "Aproximar: ctrl, cmd ou pinça",
  "{} '{}' does not exist": "{} '{}' nao existe",
  "{} (both sides)": "{} (dois lados)",
@@ -416,5 +416,10 @@
  "{}...": "{}...",
  "{}.json has an error": "{}.json com erro",
  "{}.{} has an error": "{}.{} com erro",
- "{}.{} out of limits": "{}.{} fora da faixa"
+ "{}.{} out of limits": "{}.{} fora da faixa",
+ "See this piece alone": "Ver esta peça sozinha",
+ "👁  See the body alone": "👁  Ver o corpo sozinho",
+ "Back to: {}": "Voltar: {}",
+ "{} (left)": "{} (esq.)",
+ "{} (right)": "{} (dir.)"
 }

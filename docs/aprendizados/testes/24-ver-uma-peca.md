@@ -2,6 +2,9 @@
 
 Aba **Peça** do app. Mostra uma peça sozinha, com os campos, as informações e os pontos de encaixe. Ao sair da aba, o boneco volta como estava.
 
+## Abrir pelo olho
+Clique no olho ao lado da peça, em qualquer aba. Para sair: **Voltar** ou **Vestir no boneco**.
+
 ## Abrir direto
 
 ```bash

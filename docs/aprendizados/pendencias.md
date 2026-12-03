@@ -26,7 +26,8 @@
 - [ ] Aproveitar os ossos de mola que o modelo já traz (VRoid).
 - [x] Importar sobrancelha (teste 23).
 - [ ] Importar olho (dividido em forma, esclera e íris) e boca.
-- [ ] Aba Peça: arrumar o visual e pôr um botão de ver ao lado de cada peça.
+- [x] Aba Peça: arrumar o visual e pôr um botão de ver ao lado de cada peça ([interface](interface.md)).
+- [ ] Vestir pela aba Peça veste sempre os dois lados, mesmo olhando um só.
 - [x] Testar com modelos baixados da internet: dois chapéus, nariz, íris e corpete (teste 25).
 - [ ] Ter um exemplo importado de cada parte. Faltam: mão, pé, calça, calçado, luva e cabelo. **Esperando os modelos.**
 - [ ] Pôr na janela do app as opções "só neste corpo" e "sem braços".

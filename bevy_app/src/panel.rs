@@ -7,13 +7,15 @@ use bevy_egui::{egui::{self, RichText}, EguiContexts, EguiGlobalSettings, Primar
 
 #[derive(Clone, Copy, PartialEq, Default)] enum Side { #[default] Both, L, R }
 #[derive(Resource, Default)]
-pub struct Screen { pub tab: String, sides: bool, side: BTreeMap<String, Side>, pub livre: bool, pub height: f32, sheets: Vec<String>, backdrops: Vec<String>, ready: bool }
+pub struct Screen { pub tab: String, pub back: String, sides: bool, side: BTreeMap<String, Side>, pub livre: bool, pub height: f32, sheets: Vec<String>, backdrops: Vec<String>, ready: bool }
 /// The fixed tabs and the ones the parts ask for.
 pub fn tabs(cat: &Catalog) -> Vec<String> {
     let mut r: Vec<String> = ["Sheet", "Body", "Face"].map(String::from).into();
     for p in &cat.parts { if !r.contains(&p.tab) { r.push(p.tab.clone()) } }
     r.extend(["Visual", "Import", crate::piece_view::TAB].map(String::from)); r
 }
+/// The last tabs do not dress the puppet: they get their own row.
+const TOOLS: usize = 3;
 pub const GRAY: egui::Color32 = egui::Color32::from_gray(160);
 const GROUPS: [(&str, &[&str]); 4] = [("General", &["height", "head", "neck"]), ("Torso", &["shoulder", "torso", "belly", "hips"]), ("Arms", &["arm_length", "arm_thick", "hand"]), ("Legs", &["leg_length", "leg_thick", "foot"])];
 
@@ -36,9 +38,25 @@ pub fn opens(mut c: Commands, mut conf: ResMut<EguiGlobalSettings>) {
         output_mode: CameraOutputMode::Write { blend_state: Some(BlendState::ALPHA_BLENDING), clear_color: ClearColorConfig::None }, ..default()
     }));
 }
-pub fn title(ui: &mut egui::Ui, t: &str) { ui.add_space(10.0); ui.label(RichText::new(tr(t)).strong().size(15.0)); ui.add_space(2.0); }
+pub fn title(ui: &mut egui::Ui, t: &str) { ui.label(RichText::new(tr(t)).strong().size(15.0)); ui.add_space(2.0); }
+/// A block with its own background: one subject in each.
+pub fn card<R>(ui: &mut egui::Ui, inside: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    ui.add_space(2.0);
+    egui::Frame::new().fill(egui::Color32::from_gray(37)).corner_radius(6).inner_margin(egui::Margin { left: 10, right: 10, top: 8, bottom: 10 }).show(ui, |ui| { ui.set_width(ui.available_width()); inside(ui) }).inner
+}
+/// Joined buttons, for a choice between a few things. Returns the clicked one.
+pub fn segments(ui: &mut egui::Ui, current: usize, names: &[&str]) -> Option<usize> {
+    let mut r = None; let last = names.len() - 1;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 1.0; let w = ((ui.available_width() - last as f32) / names.len() as f32).floor();
+        for (i, t) in names.iter().enumerate() {
+            let (a, z) = (if i == 0 { 4 } else { 0 }, if i == last { 4 } else { 0 });
+            if ui.add_sized([w, 26.0], egui::Button::new(RichText::new(tr(t)).size(12.5)).selected(current == i).truncate().corner_radius(egui::CornerRadius { nw: a, sw: a, ne: z, se: z })).clicked() { r = Some(i) }
+        }
+    });
+    r
+}
 fn title_color(ui: &mut egui::Ui, t: &str, color: &mut [f32; 3]) -> bool {
-    ui.add_space(10.0);
     ui.horizontal(|ui| {
         ui.label(RichText::new(tr(t)).strong().size(15.0));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.color_edit_button_rgb(color).changed()).inner
@@ -54,12 +72,29 @@ pub fn options(ui: &mut egui::Ui, current: Option<&str>, listing: &[(String, Str
     }
     r
 }
+/// What was clicked in a list of pieces: put it on the puppet or look at it alone.
+#[derive(Debug, PartialEq)] enum Click { Wear(String), Look(String) }
+const EYE: f32 = 30.0;
+/// Pieces in 2 columns, each with an eye beside it to see it alone. "none" has nothing to see.
+fn pieces(ui: &mut egui::Ui, current: &str, listing: &[(String, String)]) -> Option<Click> {
+    let (n, sp) = (2, ui.spacing().item_spacing.x); let w = ((ui.available_width() - sp * (n - 1) as f32) / n as f32).floor(); let mut r = None;
+    for row in listing.chunks(n) { ui.horizontal(|ui| for (x, t) in row { ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.x = 1.0; let on = current == x; let eye = x != "none"; let round = if eye { 0 } else { 4 };
+        let b = egui::Button::new(t.as_str()).selected(on).truncate().corner_radius(egui::CornerRadius { nw: 4, sw: 4, ne: round, se: round });
+        if ui.add_sized([if eye { w - EYE - 1.0 } else { w }, 28.0], b).clicked() { r = Some(Click::Wear(x.clone())) }
+        if eye && ui.add_sized([EYE, 28.0], egui::Button::new(RichText::new("👁").size(15.0)).selected(on).corner_radius(egui::CornerRadius { nw: 0, sw: 0, ne: 4, se: 4 })).on_hover_text(tr("See this piece alone")).clicked() { r = Some(Click::Look(x.clone())) }
+    }); }); }
+    r
+}
 fn with_name<'a>(l: impl IntoIterator<Item = &'a String>) -> Vec<(String, String)> { l.into_iter().map(|x| (x.clone(), tr(name(x)))).collect() }
 /// "name | slider" rows, aligned.
 fn sliders(ui: &mut egui::Ui, id: &str, lines: &mut [(String, f32, f32, f32, bool)]) -> Option<usize> {
     let mut changed = None; let width = ui.available_width();
+    // the bar takes what the longest name leaves: if it did not fit, the panel would grow little by little
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let label = lines.iter().map(|l| ui.painter().layout_no_wrap(tr(l.0.as_str()), font.clone(), GRAY).size().x).fold(104.0, f32::max).ceil();
     egui::Grid::new(id).num_columns(2).spacing([8.0, 6.0]).min_col_width(104.0).show(ui, |ui| {
-        ui.spacing_mut().slider_width = (width - 104.0 - 8.0 - 62.0).max(60.0);
+        ui.spacing_mut().slider_width = (width - label - 8.0 - 54.0).max(60.0);
         for (i, (t, v, a, z, livre)) in lines.iter_mut().enumerate() {
             ui.label(tr(t.as_str()));
             if ui.add_enabled(*livre, egui::Slider::new(v, *a..=*z).fixed_decimals(2)).changed() { changed = Some(i) }
@@ -69,7 +104,7 @@ fn sliders(ui: &mut egui::Ui, id: &str, lines: &mut [(String, f32, f32, f32, boo
     changed
 }
 fn tab_sheet(ui: &mut egui::Ui, est: &mut State, med: &mut Measures, sheets: &mut Vec<String>) {
-    title(ui, "Save character");
+    card(ui, |ui| { title(ui, "Save character");
     ui.horizontal(|ui| {
         let w = ui.available_width() - 120.0;
         ui.add_sized([w, 28.0], egui::TextEdit::singleline(&mut est.name).hint_text(tr("character name")).vertical_align(egui::Align::Center));
@@ -79,9 +114,8 @@ fn tab_sheet(ui: &mut egui::Ui, est: &mut State, med: &mut Measures, sheets: &mu
             *sheets = sheet::listing();
         }
     });
-    if !est.message.is_empty() { ui.add_space(4.0); ui.label(RichText::new(tr(&est.message)).italics().color(GRAY)); }
-    ui.add_space(10.0);
-    ui.horizontal(|ui| {
+    if !est.message.is_empty() { ui.add_space(4.0); ui.label(RichText::new(tr(&est.message)).italics().color(GRAY)); } });
+    card(ui, |ui| { ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Open")).strong().size(15.0));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.small_button(tr("Refresh list")).clicked() { *sheets = sheet::listing() });
     });
@@ -89,7 +123,7 @@ fn tab_sheet(ui: &mut egui::Ui, est: &mut State, med: &mut Measures, sheets: &mu
     if let Some(n) = options(ui, Some(&current), &sheets.iter().map(|x| (x.clone(), x.clone())).collect::<Vec<_>>()) {
         est.message = match sheet::load(&n, est, med) { Ok(t) => t, Err(e) => format!("could not load {n}: {e}") };
         est.name = n;
-    }
+    } });
 }
 /// One field on one row. Returns the new value.
 fn line(ui: &mut egui::Ui, id: &str, label: &str, d: &Field, v: FieldValue) -> Option<FieldValue> {
@@ -115,22 +149,29 @@ pub fn groups(ui: &mut egui::Ui, id: &str, level: usize, ds: &[(Field, FieldValu
         else { egui::CollapsingHeader::new(tr(g.as_str())).id_salt(format!("{id}{g}{level}")).default_open(true).show(ui, |ui| groups(ui, id, level + 1, inside, change)); }
     }
 }
+/// A piece to see alone: part, piece and side (0 left, 1 right).
+pub type Look = (String, String, usize);
 /// A whole part: name, side, pieces and the fields of the chosen piece. Knows no part by name.
-fn part(ui: &mut egui::Ui, est: &mut State, loose_res: &Standalones, p: &Part, side: &mut BTreeMap<String, Side>) {
+fn part(ui: &mut egui::Ui, est: &mut State, loose_res: &Standalones, p: &Part, side: &mut BTreeMap<String, Side>, look: &mut Option<Look>) {
     let ss = p.slots(); let l = side.entry(p.base.clone()).or_default();
     let moves: Vec<&String> = match l { _ if !p.sides => ss.iter().collect(), Side::Both => ss.iter().collect(), Side::L => vec![&ss[0]], Side::R => vec![&ss[1]] };
     let use_ = est.parts[moves[0]].clone(); let fields: Vec<(Field, FieldValue)> = p.fields(&use_.piece).into_iter().map(|d| (d.clone(), use_.value(d))).collect(); let mut change = vec![];
     // the main color lives next to the name
-    let principal = fields.iter().find(|(d, v)| d.id == "color" && d.name == "Color" && matches!(v, FieldValue::Color(_)));
+    let principal = fields.iter().find(|(d, v)| use_.piece != "none" && d.id == "color" && d.name == "Color" && matches!(v, FieldValue::Color(_)));
     match principal { Some((d, FieldValue::Color(c))) => { let mut c = *c; if title_color(ui, &p.name, &mut c) { change.push((d.clone(), FieldValue::Color(c))) } } _ => title(ui, &p.name) }
     if p.sides {
-        ui.horizontal(|ui| { let w = ((ui.available_width() - 2.0 * ui.spacing().item_spacing.x) / 3.0).floor(); for (x, t) in [(Side::Both, "Both"), (Side::L, "Left"), (Side::R, "Right")] { if ui.add_sized([w, 24.0], egui::Button::new(RichText::new(tr(t)).size(13.0)).selected(*l == x)).clicked() { *l = x } } });
+        let sides = [Side::Both, Side::L, Side::R];
+        if let Some(i) = segments(ui, sides.iter().position(|x| x == l).unwrap_or(0), &["Both", "Left", "Right"]) { *l = sides[i] }
         if *l == Side::Both && est.parts[&ss[0]] != est.parts[&ss[1]] { ui.label(RichText::new(tr("The sides are different. Here, the change applies to both.")).size(12.5).color(GRAY)); }
         ui.add_space(2.0);
     }
     let mut listing: Vec<(String, String)> = if p.clothing { vec![("none".into(), tr("None"))] } else { vec![] };
     listing.extend(p.variants.iter().filter(|v| loose_res.fits(&est.body, &p.base, &v.id)).map(|v| (v.id.clone(), tr(if v.name.is_empty() { name(&v.id) } else { v.name.clone() }))));
-    if let Some(v) = options(ui, Some(&use_.piece), &listing) { for s in &moves { est.parts.get_mut(*s).unwrap().piece = v.clone() } }
+    match pieces(ui, &use_.piece, &listing) {
+        Some(Click::Wear(v)) => for s in &moves { est.parts.get_mut(*s).unwrap().piece = v.clone() },
+        Some(Click::Look(v)) => *look = Some((p.base.clone(), v, if *l == Side::R { 1 } else { 0 })),
+        None => {}
+    }
     if !loose_res.fits(&est.body, &p.base, &use_.piece) { ui.label(RichText::new(format!("The piece '{}' does not fit this body.", p.variants.iter().find(|v| v.id == use_.piece).map_or(use_.piece.as_str(), |v| &v.name))).size(12.5).color(GRAY)); return }
     let rest: Vec<(Field, FieldValue)> = fields.iter().filter(|x| principal.is_none_or(|y| y.0.id != x.0.id)).cloned().collect();
     if !rest.is_empty() && use_.piece != "none" {
@@ -142,29 +183,32 @@ fn part(ui: &mut egui::Ui, est: &mut State, loose_res: &Standalones, p: &Part, s
     for (d, v) in change { for s in &moves { let u = est.parts.get_mut(*s).unwrap(); let mine = p.fields(&u.piece).into_iter().find(|x| x.id == d.id).cloned(); if let Some(x) = mine { u.by(&x, v) } } }
 }
 /// All the parts of a tab, in file order.
-fn parts(ui: &mut egui::Ui, est: &mut State, loose_res: &Standalones, med: &Measures, tab: &str, side: &mut BTreeMap<String, Side>) {
+fn parts(ui: &mut egui::Ui, est: &mut State, loose_res: &Standalones, med: &Measures, tab: &str, side: &mut BTreeMap<String, Side>, look: &mut Option<Look>) {
     let ps: Vec<&Part> = med.cat.parts.iter().filter(|p| p.tab == tab).collect();
     if med.hairstyles.values().any(|x| x.keys().any(|b| ps.iter().any(|p| p.base == *b))) {
-        title(ui, "Ready hairstyles");
+        card(ui, |ui| { title(ui, "Ready hairstyles");
         let at = med.hairstyles.iter().find(|(_, p)| p.iter().all(|(b, v)| est.parts.get(b).is_some_and(|x| &x.piece == v))).map(|x| x.0.clone());
         if let Some(n) = options(ui, at.as_deref(), &with_name(med.hairstyles.keys())) { for (b, v) in &med.hairstyles[&n] { med.cat.wear(&mut est.parts, b, v) } }
-        ui.add_space(8.0); ui.separator();
+        });
     }
-    for p in ps { part(ui, est, loose_res, p, side) }
+    for p in ps { card(ui, |ui| part(ui, est, loose_res, p, side, look)) }
 }
-fn tab_body(ui: &mut egui::Ui, est: &mut State, med: &mut Measures) {
-    let mut p = est.skin; if title_color(ui, "Skin", &mut p) { est.skin = p }
+fn tab_body(ui: &mut egui::Ui, est: &mut State, med: &mut Measures, look: &mut Option<Look>) {
+    card(ui, |ui| {
+        let mut p = est.skin; if title_color(ui, "Skin", &mut p) { est.skin = p }
+        if ui.button(tr("👁  See the body alone")).clicked() { *look = Some((crate::piece_view::BODY.into(), String::new(), 0)) }
+    });
     for (g, ks) in GROUPS {
-        title(ui, g);
+        card(ui, |ui| { title(ui, g);
         let mut l: Vec<_> = ks.iter().filter_map(|k| med.limits.iter().find(|x| x.0 == *k)).map(|(k, a, z)| (name(k), med.value[k], *a, *z, true)).collect();
-        if let Some(i) = sliders(ui, g, &mut l) { let k = ks[i].to_string(); med.value.insert(k, l[i].1); }
+        if let Some(i) = sliders(ui, g, &mut l) { let k = ks[i].to_string(); med.value.insert(k, l[i].1); } });
     }
     ui.add_space(8.0);
     if ui.add_sized([ui.available_width(), 28.0], egui::Button::new(tr("Reset measures"))).clicked() { med.set_measures(&[]) }
 }
 fn tab_face(ui: &mut egui::Ui, est: &mut State, med: &Measures, sides: &mut bool) {
     let ex = &med.expressions;
-    title(ui, "Expression"); let now = ex.clean(&est.face);
+    card(ui, |ui| { title(ui, "Expression"); let now = ex.clean(&est.face);
     let at = ex.presets.iter().find(|x| *x.1 == now).map(|x| x.0.clone());
     if let Some(n) = options(ui, at.as_deref(), &with_name(ex.presets.keys())) { ex.express(&mut est.face, &ex.presets[&n]) }
     ui.add_space(6.0);
@@ -178,7 +222,7 @@ fn tab_face(ui: &mut egui::Ui, est: &mut State, med: &Measures, sides: &mut bool
                 let pair = k.strip_suffix("_L").or(k.strip_suffix("_R"));
                 match pair {
                     Some(b) if !*sides => if k.ends_with("_L") { lines.push((name(b), vec![k.clone(), format!("{b}_R")])) },
-                    Some(b) => lines.push((format!("{} {}", name(b), if k.ends_with("_L") { "esq." } else { "dir." }), vec![k.clone()])),
+                    Some(b) => lines.push((format!("{} ({})", name(b), if k.ends_with("_L") { "left" } else { "right" }), vec![k.clone()])),
                     None => lines.push((name(k), vec![k.clone()])),
                 }
             }
@@ -186,11 +230,12 @@ fn tab_face(ui: &mut egui::Ui, est: &mut State, med: &Measures, sides: &mut bool
             let mut l: Vec<_> = lines.iter().map(|(t, ks)| (t.clone(), est.face.get(&ks[0]).copied().unwrap_or(0.0), 0.0, 1.0, livre)).collect();
             if let Some(i) = sliders(ui, p, &mut l) { for k in &lines[i].1 { est.face.insert(k.clone(), l[i].1); } }
             if !livre { ui.label(RichText::new(tr("To move these, turn off Blink (bottom bar).")).size(12.5).color(GRAY)); }
+            ui.add_space(8.0);
         }
-    });
+    }); });
 }
 fn tab_backdrop(ui: &mut egui::Ui, est: &mut State, backdrops: &mut Vec<String>) {
-    title(ui, "Backdrop");
+    card(ui, |ui| { title(ui, "Backdrop");
     let mut f = est.backdrop.clone(); let preset_list = backdrop::preset_list();
     let at = preset_list.iter().find(|x| x.1 == f).map(|x| x.0.clone());
     if let Some(n) = options(ui, at.as_deref(), &preset_list.iter().map(|x| (x.0.clone(), tr(&x.0))).collect::<Vec<_>>()) { f = preset_list.into_iter().find(|x| x.0 == n).unwrap().1 }
@@ -215,13 +260,12 @@ fn tab_backdrop(ui: &mut egui::Ui, est: &mut State, backdrops: &mut Vec<String>)
     let mut l = vec![(String::new(), tr("None"))]; l.extend(backdrops.iter().map(|n| (n.clone(), name(n.rsplit_once('.').map_or(n.as_str(), |x| x.0)))));
     if let Some(n) = options(ui, Some(f.picture.as_deref().unwrap_or("")), &l) { f.picture = Some(n).filter(|n| !n.is_empty()) }
     ui.label(RichText::new(tr("Your images: bevy_app/assets/backdrops")).size(12.5).color(GRAY));
-    if f != est.backdrop { est.backdrop = f }
+    if f != est.backdrop { est.backdrop = f } });
 }
 fn tab_visual(ui: &mut egui::Ui, est: &mut State, backdrops: &mut Vec<String>) {
-    title(ui, "Language");
-    if let Some(l) = options(ui, Some(&lang::now()), &lang::all()) { lang::set(&l) }
+    card(ui, |ui| { title(ui, "Language"); if let Some(l) = options(ui, Some(&lang::now()), &lang::all()) { lang::set(&l) } });
     tab_backdrop(ui, est, backdrops);
-    title(ui, "Drawing");
+    card(ui, |ui| { title(ui, "Drawing");
     let mut k = est.cel.clone();
     ui.checkbox(&mut k.on, tr("Cel shading (cartoon look)"));
     ui.add_enabled_ui(k.on, |ui| {
@@ -236,11 +280,10 @@ fn tab_visual(ui: &mut egui::Ui, est: &mut State, backdrops: &mut Vec<String>) {
         if !k.own_line { let mut c = k.line; if title_color(ui, "Outline color", &mut c) { k.line = c } }
         if !k.own { let mut c = k.shadow; if title_color(ui, "Shadow color", &mut c) { k.shadow = c } }
     });
-    if k != est.cel { est.cel = k }
-    title(ui, "Check");
-    ui.checkbox(&mut est.by_part, tr("Paint each body part a color"));
-    title(ui, "Moving the camera");
-    for t in ["Rotate: two fingers, or drag", "Move: shift + two fingers", "Zoom: ctrl, cmd or pinch"] { ui.label(RichText::new(tr(t)).color(GRAY)); }
+    if k != est.cel { est.cel = k } });
+    card(ui, |ui| { title(ui, "Check"); ui.checkbox(&mut est.by_part, tr("Paint each body part a color")); });
+    card(ui, |ui| { title(ui, "Moving the camera");
+    for t in ["Rotate: two fingers, or drag", "Move: shift + two fingers", "Zoom: ctrl, cmd or pinch"] { ui.label(RichText::new(tr(t)).color(GRAY)); } });
 }
 
 pub fn panel(mut ctx: EguiContexts, mut est: ResMut<State>, mut med: ResMut<Measures>, mut screen: ResMut<Screen>, (mut im, mut piece_view, loose_res): (ResMut<crate::importer::Importer>, ResMut<crate::piece_view::PieceView>, Res<crate::standalone::Standalones>), mut cams: Query<&mut Camera, With<Gaze>>, win: Query<&Window, With<PrimaryWindow>>) -> Result {
@@ -258,19 +301,25 @@ pub fn panel(mut ctx: EguiContexts, mut est: ResMut<State>, mut med: ResMut<Meas
             for (n, _) in BODIES { if ui.add_sized([w.floor(), 30.0], egui::Button::new(tr(format!("{} body", name(n)))).selected(est.body == n)).clicked() { est.body = n.into() } }
         });
         ui.add_space(4.0); ui.separator();
-        // up to 6 tabs fit on one line; beyond that, 4 or 3 per line
-        let each = match tabs.len() { n @ 0..=6 => n, 7..=8 => 4, _ => 3 };
-        for row in tabs.chunks(each) { ui.horizontal(|ui| {
+        // tabs have no background, so they do not look like the options below
+        let (puppet, tools) = tabs.split_at(tabs.len() - TOOLS);
+        let each = match puppet.len() { n @ 0..=3 => n.max(1), 7..=8 => 4, _ => 3 };
+        for (all, each, size) in [(puppet, each, 14.0), (tools, TOOLS, 13.0)] { for row in all.chunks(each) { ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 3.0; ui.spacing_mut().button_padding.x = 2.0; let w = ((ui.available_width() - 3.0 * (each - 1) as f32) / each as f32).floor();
-            for a in row { if ui.add_sized([w, 28.0], egui::Button::new(RichText::new(tr(a)).size(13.5)).selected(screen.tab == *a)).clicked() { screen.tab = a.clone() } }
-        }); }
+            for a in row { let on = screen.tab == *a; let t = RichText::new(tr(a)).size(size); let t = if on { t.strong() } else if size < 14.0 { t.color(GRAY) } else { t };
+                if ui.add_sized([w, 28.0], egui::Button::new(t).selected(on).frame_when_inactive(on)).clicked() { screen.tab = a.clone() } }
+        }); } if each != TOOLS || size > 13.0 { ui.separator(); } }
         ui.separator();
+        // the Piece tab knows where to go back to
+        if screen.tab != crate::piece_view::TAB { screen.back = screen.tab.clone() } else if let Some(a) = crate::piece_view::header(ui, &mut piece_view, est, med, &screen.back) { screen.tab = a }
+        let mut look = None;
         egui::ScrollArea::vertical().id_salt(screen.tab.clone()).auto_shrink([false, false]).show(ui, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 2, right: 12, top: 0, bottom: 12 }).show(ui, |ui| {
-                match screen.tab.as_str() { "Sheet" => tab_sheet(ui, est, med, &mut screen.sheets), "Body" => tab_body(ui, est, med), "Face" => tab_face(ui, est, med, &mut screen.sides), "Visual" => tab_visual(ui, est, &mut screen.backdrops), "Import" => crate::importer::tab(ui, &mut im, est, med), crate::piece_view::TAB => { let mut fits = None; crate::piece_view::tab(ui, &mut piece_view, est, med, &loose_res, &mut fits); if let Some(a) = fits { screen.tab = a } } _ => {} }
-                parts(ui, est, &loose_res, med, &screen.tab, &mut screen.side);
+                match screen.tab.as_str() { "Sheet" => tab_sheet(ui, est, med, &mut screen.sheets), "Body" => tab_body(ui, est, med, &mut look), "Face" => tab_face(ui, est, med, &mut screen.sides), "Visual" => tab_visual(ui, est, &mut screen.backdrops), "Import" => crate::importer::tab(ui, &mut im, est, med), crate::piece_view::TAB => crate::piece_view::tab(ui, &mut piece_view, est, med, &loose_res), _ => {} }
+                parts(ui, est, &loose_res, med, &screen.tab, &mut screen.side, &mut look);
             });
         });
+        if let Some(l) = look { piece_view.look(l); screen.tab = crate::piece_view::TAB.into() }
     });
     egui::Panel::bottom("hem").resizable(false).show(&mut root, |ui| {
         ui.add_space(6.0);
@@ -316,6 +365,24 @@ pub fn take_photos(mut n: Local<usize>, mut screen: ResMut<Screen>, mut c: Comma
 #[cfg(test)]
 mod tests {
     #[test] fn tabs_come_from_parts() { assert_eq!(super::tabs(&crate::Measures::load(&crate::BODIES).cat), ["Sheet", "Body", "Face", "Hair", "Clothes", "Accessories", "Visual", "Import", "Piece"]); }
+    /// A real click, in a window that does not exist.
+    fn click(at: bevy_egui::egui::Pos2, current: &str) -> Option<super::Click> {
+        use bevy_egui::egui::{self, Event, PointerButton, RawInput}; let ctx = egui::Context::default(); let l = [("none", "None"), ("a", "A"), ("b", "B")].map(|x| (x.0.to_string(), x.1.to_string())); let mut r = None;
+        let press = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: default() };
+        for events in [vec![], vec![Event::PointerMoved(at)], vec![press(true)], vec![press(false)], vec![]] {
+            let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 200.0))), events, ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| { if let Some(x) = super::pieces(ui, current, &l) { r = Some(x) } }); out.textures_delta.clear();
+        }
+        r
+    }
+    fn default<T: Default>() -> T { T::default() }
+    /// 300 wide: "none" and "a" in the first row, "b" in the second; the eye is the last 30 of each half.
+    #[test] fn name_wears_and_eye_looks() {
+        use super::Click::*; use bevy_egui::egui::pos2; let p = |x: &str| x.to_string();
+        assert_eq!(click(pos2(60.0, 20.0), "a"), Some(Wear(p("none")))); assert_eq!(click(pos2(135.0, 20.0), "a"), Some(Wear(p("none"))), "none has no eye");
+        assert_eq!(click(pos2(200.0, 20.0), "b"), Some(Wear(p("a")))); assert_eq!(click(pos2(280.0, 20.0), "b"), Some(Look(p("a"))));
+        assert_eq!(click(pos2(60.0, 52.0), "a"), Some(Wear(p("b")))); assert_eq!(click(pos2(133.0, 52.0), "a"), Some(Look(p("b"))));
+    }
     #[test] fn names() { assert_eq!(super::name("long_sleeve"), "Long sleeve"); assert_eq!(super::name("foot"), "Foot"); assert_eq!(super::name(""), ""); }
     #[test] fn every_measure_shows() { let m = crate::Measures::load(&crate::BODIES); for (k, _, _) in &m.limits { assert!(super::GROUPS.iter().any(|g| g.1.contains(&k.as_str())), "{k} has no place in the panel") } assert_eq!(super::GROUPS.iter().map(|g| g.1.len()).sum::<usize>(), m.limits.len()); }
 }
