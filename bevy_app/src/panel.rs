@@ -302,7 +302,7 @@ fn tab_visual(ui: &mut egui::Ui, est: &mut State, backdrops: &mut Vec<String>) {
     for t in ["Rotate: two fingers, or drag", "Move: shift + two fingers", "Zoom: ctrl, cmd or pinch"] { ui.label(RichText::new(tr(t)).color(GRAY)); } });
 }
 
-pub fn panel(mut ctx: EguiContexts, mut est: ResMut<State>, mut med: ResMut<Measures>, mut screen: ResMut<Screen>, (mut im, mut piece_view, mut loose_res, mut saver): (ResMut<crate::importer::Importer>, ResMut<crate::piece_view::PieceView>, ResMut<Standalones>, ResMut<Saver>), mut cams: Query<&mut Camera, With<Gaze>>, win: Query<&Window, With<PrimaryWindow>>) -> Result {
+pub fn panel(mut ctx: EguiContexts, mut est: ResMut<State>, mut med: ResMut<Measures>, mut screen: ResMut<Screen>, (mut im, mut piece_view, mut loose_res, mut saver, stats): (ResMut<crate::importer::Importer>, ResMut<crate::piece_view::PieceView>, ResMut<Standalones>, ResMut<Saver>, Res<crate::stats::Stats>), mut cams: Query<&mut Camera, With<Gaze>>, win: Query<&Window, With<PrimaryWindow>>) -> Result {
     let (ctx, est, med, screen) = (ctx.ctx_mut()?.clone(), &mut *est, &mut *med, &mut *screen);
     let tabs = tabs(&med.cat); if screen.tab.is_empty() { screen.tab = tabs[0].clone() }
     if !screen.ready {
@@ -346,12 +346,15 @@ pub fn panel(mut ctx: EguiContexts, mut est: ResMut<State>, mut med: ResMut<Meas
             ui.label(RichText::new(tr("Camera")).strong());
             for (t, g, i) in [("Front", 0.0, 0.0), ("Side", 1.571, 0.0), ("Back", std::f32::consts::PI, 0.0), ("Top", 0.0, camera::BOUND)] { if ui.button(tr(t)).clicked() { est.view.yaw = g; est.view.tilt = i } }
             if ui.button(tr("Center")).clicked() { est.view = CamView::default() }
+            ui.add_space(8.0); ui.separator(); ui.add_space(8.0);
+            ui.label(RichText::new(tr("Show")).strong());
+            for (v, t) in [(&mut est.stats, "Statistics"), (&mut est.ruler, "Ruler (cm)")] { if ui.add(egui::Button::new(tr(t)).selected(*v)).clicked() { *v = !*v } }
         });
         ui.add_space(4.0);
     });
     // the puppet takes what is left
     let stage = root.available_rect_before_wrap(); let Ok(j) = win.single() else { return Ok(()) };
-    crate::piece_view::write_out(&ctx, stage, &piece_view);
+    crate::piece_view::write_out(&ctx, stage, &piece_view); crate::stats::show(&ctx, stage, &stats);
     let mouse = ctx.input(|i| i.pointer.latest_pos());
     screen.livre = mouse.is_some_and(|p| stage.contains(p) && ctx.layer_id_at(p).is_none_or(|l| l.order == egui::Order::Background)) && !ctx.egui_is_using_pointer();
     screen.height = stage.height();

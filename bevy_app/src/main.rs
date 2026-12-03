@@ -4,7 +4,7 @@
 //!  cargo run --offline -- --test DIR    no window: takes the check photos into DIR and exits
 mod standalone; mod camera;
 mod cel; mod body; mod character;
-mod drawing; mod expression; mod frand; mod glb; mod vrm;
+mod drawing; mod ruler; mod stats; mod expression; mod frand; mod glb; mod vrm;
 mod sheet; mod backdrop; mod importer;
 mod lang; mod package; mod visual;
 mod measures; mod spring; mod panel; mod parts; mod trim; mod piece_view;
@@ -49,6 +49,7 @@ struct State {
     fixed_time: Option<f32>, // test only: frozen moment of the animation
     step: Option<f32>, // test only: sways the clothes, one fixed step per frame
     cut_away: bool, // hides the skin under the clothes; only the test turns it off, to compare
+    stats: bool, ruler: bool, // numbers and the ruler on the screen; kept with the Visual options
     spring: bool, spin: bool, // clothes sway; the puppet turns from side to side
 }
 impl Default for State {
@@ -57,7 +58,7 @@ impl Default for State {
             parts: default(),
             walk: false, blink: true, talk: false, by_part: false, body: BODIES[0].0.into(), skin: SKIN, cel: Cel::default(), backdrop: default(),
             face: default(),
-            view: CamView::default(), name: String::new(), message: String::new(), author: String::new(), fixed_time: None, step: None, cut_away: true, spring: true, spin: false,
+            view: CamView::default(), name: String::new(), message: String::new(), author: String::new(), fixed_time: None, step: None, cut_away: true, stats: false, ruler: false, spring: true, spin: false,
         }
     }
 }
@@ -97,8 +98,8 @@ fn main() {
             .add_systems(Startup, open_test).add_systems(Update, run_test.before(apply_pieces).before(show_body).before(animate_body).before(turn_puppet));
     } else {
         app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: Some(Window { title: "frand2: Bevy test".into(), resolution: (1280, 800).into(), ..default() }), ..default() }))
-            .add_plugins(EguiPlugin::default()).init_resource::<panel::Screen>().init_resource::<importer::Importer>().init_resource::<character::Saver>().init_resource::<piece_view::PieceView>().init_gizmo_group::<piece_view::Threads>().init_gizmo_group::<piece_view::Marks>()
-            .add_systems(Startup, (open_window, panel::opens, visual::opens, piece_view::prepare)).add_systems(Last, visual::store).add_systems(EguiPrimaryContextPass, panel::panel).add_systems(Update, (camera::moves.before(camera), panel::take_photos, importer::follow, importer::pick, importer::rehearsal, (character::ask, character::shoot, character::rehearsal), piece_view::rehearsal.before(piece_view::mode), piece_view::mode.before(standalone::wear).before(camera::moves), piece_view::separate.after(standalone::wear).after(trim::apply_trim)))
+            .add_plugins(EguiPlugin::default()).init_resource::<panel::Screen>().init_resource::<importer::Importer>().init_resource::<character::Saver>().init_resource::<piece_view::PieceView>().init_resource::<stats::Stats>().init_gizmo_group::<piece_view::Threads>().init_gizmo_group::<piece_view::Marks>()
+            .add_systems(Startup, (open_window, panel::opens, visual::opens, piece_view::prepare)).add_systems(Last, visual::store).add_systems(EguiPrimaryContextPass, panel::panel).add_systems(Update, (camera::moves.before(camera), panel::take_photos, importer::follow, importer::pick, importer::rehearsal, (character::ask, character::shoot, character::rehearsal), piece_view::rehearsal.before(piece_view::mode), piece_view::mode.before(standalone::wear).before(camera::moves), piece_view::separate.after(standalone::wear).after(trim::apply_trim), stats::count))
             .add_systems(PostUpdate, piece_view::draw.after(TransformSystems::Propagate));
     }
     app.add_plugins((MaterialPlugin::<Toon>::default(), MaterialPlugin::<Outline>::default(), MaterialPlugin::<backdrop::Painting>::default()));
@@ -118,7 +119,8 @@ fn main() {
         .init_resource::<State>().init_resource::<Colors>().init_resource::<trim::Dups>()
         .add_systems(Startup, (light, wear_default, backdrop::opens))
         .add_systems(Update, (standalone::wear, trim::apply_trim.after(standalone::wear).before(apply_pieces).before(enable_cel), apply_pieces.after(standalone::wear), swap_body, show_body.after(swap_body), (animate_body, measures::apply).chain(), expression::face, colors, enable_cel, wake_keys, camera, turn_puppet, parts::halo, backdrop::paint))
-        .add_systems(PostUpdate, spring::sways.after(TransformSystems::Propagate))
+        .init_resource::<ruler::Size>().init_gizmo_group::<ruler::Rule>().add_systems(Startup, ruler::prepare)
+        .add_systems(PostUpdate, (spring::sways.after(TransformSystems::Propagate), (ruler::measure, ruler::draw).chain().after(spring::sways)))
         .run();
 }
 
@@ -480,6 +482,8 @@ impl Script {
         } } }
         // 18. shadow in the piece's color and backdrops
         for (b, src_file) in [("m", "male"), ("f", "female")] { for p in PATTERNS { for (n, yaw, cel) in [("front", 0.3f32, 1u8), ("back", 2.8, 1), ("side", 1.57, 1), ("no_cel", 0.3, 0)] { f.push(Photo { name: format!("pattern_{}-{b}_{n}", p.0), src_file, choice: vec![], clock: 0.0, face: vec![], cam: (yaw, 1.25, 0.45), by_part: false, cel, body: &[] }); } } }
+        for (b, src_file) in [("m", "male"), ("f", "female")] { for (n, yaw, zoom, alt, body) in [("front", 0.0f32, 1.8f32, 0.5f32, &[][..]), ("side", 1.3, 1.8, 0.5, &[]), ("high", 0.35, 2.4, 0.6, KINDS[2].1), ("child", 0.35, 1.8, 0.45, KINDS[1].1), ("dark", 0.35, 1.8, 0.5, &[]), ("near", 0.35, 0.7, 0.85, &[])] {
+            f.push(Photo { name: format!("ruler_{n}_{b}"), src_file, choice: vec![("shirt", "tshirt"), ("pants", "pants"), ("footwear", "shoe"), ("hair-base", "normal"), ("hair-front", "normal")], clock: 0.0, face: vec![], cam: (yaw, zoom, alt), by_part: false, cel: 1, body }); } }
         for n in SHADOWS { for k in [1u8, 3] { f.push(Photo { name: format!("shadow_{}_{k}", n.0), src_file: eu, choice: vec![], clock: 0.0, face: vec![], cam: (0.6, 1.25, 0.5), by_part: false, cel: k, body: &[] }); } }
         for i in 0..backdrop::preset_list().len() + backdrop::images().len() { f.push(Photo { name: format!("backdrop_{i}"), src_file: eu, choice: vec![], clock: 0.0, face: vec![], cam: (0.35, 1.25, 0.5), by_part: false, cel: 1, body: &[] }); }
         // 19. imported pieces (the examples): on both bodies, idle, walking and with other measures
@@ -521,6 +525,7 @@ fn run_test(mut c: Commands, mut r: ResMut<Script>, mut est: ResMut<State>, mut 
     let spring = f.name.starts_with("spring_") || f.name.contains("_spring"); est.step = spring.then_some(1.0 / 60.0); est.spin = f.name.contains("_spin");
     if spring { est.fixed_time = Some((f.clock - (70.0 - r.wait as f32).max(0.0) / 60.0).max(0.0)) }
     med.set_measures(f.body); est.skin = SKIN; let cat = med.cat.clone(); est.parts = cat.factory(); let est = &mut *est;
+    est.ruler = f.name.starts_with("ruler_");
     for p in &cat.parts { if p.clothing { cat.wear(&mut est.parts, &p.base, "none") } }
     for (b, v) in &f.choice { cat.wear(&mut est.parts, b, v) }
     let look: &[&str] = f.name.strip_prefix("clothing_").or(f.name.strip_prefix("spring_")).or(f.name.strip_prefix("opening_")).map(|x| LOOKS[x[..1].parse::<usize>().unwrap()]).unwrap_or(&[]);
@@ -550,7 +555,7 @@ fn run_test(mut c: Commands, mut r: ResMut<Script>, mut est: ResMut<State>, mut 
         for k in ["left", "right", "up", "down"] { if x.ends_with(k) { est.face.insert(format!("gaze_{k}"), 1.0); } }
     }
     if let Some(x) = f.name.strip_prefix("pair_").or(f.name.strip_prefix("iris_")).or(f.name.strip_prefix("pattern_")) { let r = x.split('-').next().unwrap(); let mut a = vec![]; est.parts = parts::read_in(&cat, Some(&serde_json::from_str(PAIRS.iter().chain(&IRIS).chain(&PATTERNS).find(|p| p.0 == r).unwrap().1).unwrap()), &mut a); assert!(a.is_empty(), "{a:?}") }
-    est.cel.own = std::env::var("SHADOW_SINGLE").is_err(); est.cel.own_line = std::env::var("LINE_SINGLE").is_err(); est.backdrop = default();
+    est.cel.own = std::env::var("SHADOW_SINGLE").is_err(); est.cel.own_line = std::env::var("LINE_SINGLE").is_err(); est.backdrop = if f.name.starts_with("ruler_dark") { backdrop::Backdrop { top: [0.02; 3], bottom: [0.01; 3], picture: None } } else { default() };
     if f.name.starts_with("import_") { est.parts = cat.factory(); let l = std::env::var("PIECES_PHOTO").unwrap_or("hat/straw,glasses/round,back/backpack,shirt/striped,nose/pig,ear/cat".into()); for (b, v) in l.split(',').filter_map(|x| x.split_once('/')) { assert!(cat.part(b).is_some_and(|p| p.has(v)), "{b}/{v}"); cat.wear(&mut est.parts, b, v) } }
     if let Some(x) = f.name.strip_prefix("shadow_") { let s = SHADOWS.iter().find(|s| x.starts_with(s.0)).unwrap(); let c = LinearRgba::from(Srgba::hex(s.1).unwrap()); est.skin = [c.red, c.green, c.blue]; let mut a = vec![]; est.parts = parts::read_in(&cat, Some(&serde_json::from_str(s.2).unwrap()), &mut a); assert!(a.is_empty(), "{a:?}") }
     if let Some(i) = f.name.strip_prefix("backdrop_").and_then(|x| x.parse::<usize>().ok()) { let p = backdrop::preset_list(); est.parts = cat.factory(); est.backdrop = if i < p.len() { p[i].1.clone() } else { backdrop::Backdrop { picture: Some(backdrop::images()[i - p.len()].clone()), ..default() } } }

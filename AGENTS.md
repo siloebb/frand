@@ -55,6 +55,7 @@ Start here: [README](README.md) (folders and how to run), [decisions](docs/apren
 | Wearing the pieces | `bevy_app/src/standalone.rs` |
 | Importing in the app and opening `.frand` | `bevy_app/src/importer.rs` and `package.rs` |
 | Drawings that came later (iris, pupil, pattern) | `bevy_app/src/drawing.rs` |
+| Statistics and the ruler | `bevy_app/src/stats.rs` and `bevy_app/src/ruler.rs` |
 | Piece tab | `bevy_app/src/piece_view.rs` |
 
 The top of each file in `bevy_app/src/` says what it does.

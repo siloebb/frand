@@ -43,6 +43,8 @@
 - [ ] Abrir `.frand` e fichas antigas (nomes em português).
 - [ ] Traduzir estas docs para o inglês.
 - [x] O corpo e as peças em `.frand`; o app só lê isso (teste 27).
+- [x] Estatísticas e régua em cm (teste 34).
+- [ ] Ver na janela o quadro de estatísticas e a aba Importar nova (as fotos saíram pretas).
 - [ ] Ver na janela o app lendo só `.frand` (as fotos saíram pretas).
 - [x] Personagens salvos em `.frand` (teste 28).
 - [x] Exportar testado na janela pelo usuário.
