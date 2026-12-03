@@ -1,4 +1,4 @@
-//! Sway of loose clothes (spring bones). The bones and settings come from <body>.json, made in Blender (see blender/scripts/springs.py).
+//! Sway of loose clothes (spring bones). The bones and settings come with each piece, made in Blender (see blender/scripts/springs.py).
 //! Each joint has a resting place, given by the body's bones, and tries to get back there with a delay.
 use bevy::{platform::collections::HashMap, prelude::*};
 use crate::{Puppet, State};
@@ -85,16 +85,11 @@ pub fn walk(c: &mut [Point], targets: &[Vec3], dt: f32, adj: Tweak, cols: &[Caps
     }
 }
 
-/// The body file loaded: links the spring bones to the body's bones. `txt` is <body>.json. `outside`: pieces with their own file.
-pub fn on(txt: &str, by_name: &HashMap<String, Entity>, idle: impl Fn(Entity) -> Mat4, outside: impl Fn(&str, &str) -> bool) -> Cloths {
+/// The body loaded: what pushes the clothes. The clothes arrive later, each with its piece. `txt` is the body's character.json.
+pub fn on(txt: &str, by_name: &HashMap<String, Entity>) -> Cloths {
     let j: serde_json::Value = serde_json::from_str(txt).expect("body json");
     let find = |v: &serde_json::Value| by_name[v.as_str().unwrap()]; let num = |v: &serde_json::Value| v.as_f64().unwrap() as f32;
-    let colliders: Vec<Collider> = j["colliders"].as_array().unwrap().iter().map(|c| Collider { from: find(&c["from"]), until: find(&c["until"]), scale: find(&c["scale"]), radius: num(&c["radius"]), arm: c["arm"].as_bool().unwrap_or(false), leg: c["leg"].as_bool().unwrap_or(false) }).collect();
-    let fabrics = j["springs"].as_object().unwrap().iter().filter_map(|(name, m)| {
-        let (b, v) = name.split('#').next().unwrap().split_once("__").unwrap();
-        (!outside(b, v)).then(|| fabric(m, b, v, None, by_name, &idle, &colliders))
-    }).collect();
-    Cloths { fabrics, colliders }
+    Cloths { fabrics: vec![], colliders: j["colliders"].as_array().unwrap().iter().map(|c| Collider { from: find(&c["from"]), until: find(&c["until"]), scale: find(&c["scale"]), radius: num(&c["radius"]), arm: c["arm"].as_bool().unwrap_or(false), leg: c["leg"].as_bool().unwrap_or(false) }).collect() }
 }
 impl Cloths {
     /// A standalone piece arrived: `by_name` has the body's bones and its spring ones.

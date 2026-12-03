@@ -10,9 +10,9 @@ sheet.json says what the piece is:
   "fields": [{"material": "Hem", "name": "Golden hem", "default": "#E0B020"}]      changes the name or factory color of that material's field
 
 Inside the .frand: piece.json, original.glb, photo.png and, for each body, <body>.glb and (if needed) <body>.json."""
-import bpy, json, os, re, shutil, subprocess, sys, tempfile, zipfile
+import bpy, json, os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE) if HERE not in sys.path else None
-FILE_FORMAT = 1
+import frand_file
 KEYS = {'name', 'id', 'slot', 'made_for', 'fits', 'sways', 'attach', 'covers', 'show_skin', 'settle', 'size', 'spin', 'move', 'fields'}
 class Error(Exception): pass
 def kinds():
@@ -58,14 +58,13 @@ def pack_up(model, original, sheet, out):
     if not made: raise Error(f"made_for: use one of these: {', '.join(sorted(k for k, j in T.items() if 'model' in j))}")
     pid = sheet.get('id') or code(sheet['name']); tmp = tempfile.mkdtemp()
     try:
-        env = dict(os.environ, BLENDER=bpy.app.binary_path, PIECES=f'{tmp}/pieces', ASSETS=f'{tmp}/assets', WORK=f'{tmp}/job'); os.makedirs(f'{tmp}/pieces'); os.makedirs(f'{tmp}/job')
+        env = dict(os.environ, BLENDER=bpy.app.binary_path, PIECES=f'{tmp}/pieces', FRAND=f'{tmp}/frand', WORK=f'{tmp}/job'); os.makedirs(f'{tmp}/pieces'); os.makedirs(f'{tmp}/job')
         p = subprocess.run([os.path.join(HERE, '..', 'import.sh'), made, model, sheet['slot'], pid, *options(sheet)], env=env, capture_output=True, text=True, encoding='utf-8')
         ls = p.stdout.splitlines(); error = next((l[6:] for l in ls if l.startswith('ERROR ')), None)
         if error or not any(l.startswith('DONE') for l in ls): raise Error(error or 'the fitting stopped halfway')
-        folder = f"{tmp}/assets/pieces/{sheet['slot']}/{pid}"
-        with open(f'{folder}/piece.json', encoding='utf-8') as a: j = json.load(a)
+        files = frand_file.read(f"{tmp}/frand/pieces/{sheet['slot']}/{pid}.frand"); j = json.loads(files['piece.json'])
         with open(f"{tmp}/pieces/{sheet['slot']}/{pid}.json", encoding='utf-8') as a: mats = json.load(a)['materials']
-        j = dict(file_format=FILE_FORMAT, **{**j, 'made_for': sheet['made_for'], 'fits': sheet.get('fits', ['human_body'])})
+        j = {**{k: x for k, x in j.items() if k != 'order'}, 'made_for': sheet['made_for'], 'fits': sheet.get('fits', ['human_body'])}
         if 'sways' in sheet: j['sways'] = sheet['sways']
         # which material each field came from
         by_id = {('color' if i == 0 else m['id']): m['name'] for i, m in enumerate(mats) if not m.get('skin')}
@@ -78,14 +77,13 @@ def pack_up(model, original, sheet, out):
             if 'default' in x:
                 if not re.fullmatch(r'#[0-9A-Fa-f]{6}', x['default']): raise Error(f"fields: the color {x['default']} is wrong (use #RRGGBB)")
                 c['default'] = x['default'].upper()
-        with open(f'{folder}/piece.json', 'w', encoding='utf-8') as a: json.dump(j, a, indent=1, ensure_ascii=False); a.write('\n')
-        shutil.copy(original, f'{folder}/original.glb')
-        f = subprocess.run([bpy.app.binary_path, '-b', '--factory-startup', f'{tmp}/job/{made}.blend', '-P', os.path.join(HERE, 'frand.py'), '--', '--photo', sheet['slot'], pid, f'{folder}/photo.png'], capture_output=True, text=True)
-        warnings = [l[8:] for l in ls if l.startswith('WARNING ')] + ([] if os.path.exists(f'{folder}/photo.png') else ['could not take the photo'])
-        new_one = out + '.tmp'
-        with zipfile.ZipFile(new_one, 'w', zipfile.ZIP_DEFLATED) as z:
-            for n in sorted(os.listdir(folder), key=lambda n: (n != 'piece.json', n)): z.write(os.path.join(folder, n), n)
-        os.replace(new_one, out); return warnings, pid
+        files['piece.json'] = frand_file.text(j)
+        with open(original, 'rb') as a: files['original.glb'] = a.read()
+        f = subprocess.run([bpy.app.binary_path, '-b', '--factory-startup', f'{tmp}/job/{made}.blend', '-P', os.path.join(HERE, 'frand.py'), '--', '--photo', sheet['slot'], pid, f'{tmp}/photo.png'], capture_output=True, text=True)
+        warnings = [l[8:] for l in ls if l.startswith('WARNING ')] + ([] if os.path.exists(f'{tmp}/photo.png') else ['could not take the photo'])
+        if os.path.exists(f'{tmp}/photo.png'):
+            with open(f'{tmp}/photo.png', 'rb') as a: files['photo.png'] = a.read()
+        frand_file.write(out, files); return warnings, pid
     finally: shutil.rmtree(tmp, ignore_errors=True)
 def photo(slot, piece, out):
     from mathutils import Vector

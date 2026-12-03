@@ -1,4 +1,4 @@
-//! Face expressions. The list of controls and the presets come from Blender, in <body>.json (recipe: blender/expressions.json).
+//! Face expressions. The list of controls and the presets come from Blender, in the body's .frand (recipe: blender/expressions.json).
 use crate::{measures::Measures, State};
 use bevy::{mesh::morph::MorphWeights, prelude::*};
 use std::collections::BTreeMap;

@@ -5,7 +5,6 @@
  "'{}' does not have the piece '{}'. The ones it has: {}": "'{}' não tem a peça '{}'. As que tem: {}",
  "'{}' is missing": "falta '{}'",
  "'{}.{}' does not apply to {}": "'{}.{}' nao vale para {}",
- ".frand file": "arquivo .frand",
  "3-tone shadow": "Sombra em 3 tons",
  "3D model of the piece": "Modelo 3D da peça",
  "A .frand comes ready. The other formats need Blender installed.": "Um .frand já vem pronto. Os outros formatos pedem o Blender instalado.",
@@ -159,7 +158,6 @@
  "Input: {} of {} points match the body": "Entrada: {} de {} pontos batem com o corpo",
  "inside": "dentro de",
  "Inside of the mouth": "Dentro da boca",
- "inside {}.glb": "dentro de {}.glb",
  "Iris": "Íris",
  "it fits no body in the app": "não serve em nenhum corpo do app",
  "it has too many files": "tem arquivos demais",
@@ -421,5 +419,7 @@
  "👁  See the body alone": "👁  Ver o corpo sozinho",
  "Back to: {}": "Voltar: {}",
  "{} (left)": "{} (esq.)",
- "{} (right)": "{} (dir.)"
+ "{} (right)": "{} (dir.)",
+ "came ready": "veio pronta",
+ "has inside": "dentro dele"
 }

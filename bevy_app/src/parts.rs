@@ -1,4 +1,4 @@
-//! The character's parts: which pieces each has and what can be changed. It all comes from Blender, in <body>.json (recipes: blender/parts/*.json).
+//! The character's parts: which pieces each has and what can be changed. It all comes from Blender: the parts in the body's .frand, each piece in its own (recipes: blender/parts/*.json).
 //! Nothing here knows "eye" or "hair": new parts, pieces and fields show up on their own.
 use crate::State;
 use bevy::{asset::RenderAssetUsages, camera::Hdr, image::{CompressedImageFormats, ImageType}, post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter}, prelude::*, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
@@ -45,8 +45,7 @@ impl Part {
 impl Catalog {
     pub fn load(parts: &Value, palettes: &Value) -> Self {
         let t = |d: &Value, k: &str| d[k].as_str().unwrap_or("").to_string();
-        let variant = Variant::load;
-        Self { parts: parts.as_array().expect("parts").iter().map(|p| Part { base: t(p, "base"), name: t(p, "name"), tab: t(p, "tab"), sides: p["sides"] == json!(true), clothing: p["clothing"] == json!(true), optional: p["optional"] == json!(true), default_val: t(p, "default"), variants: p["variants"].as_array().unwrap().iter().map(variant).collect() }).collect(), palettes: palettes.as_object().expect("palettes").iter().map(|(b, p)| (b.clone(), Palette { side: p["side"].as_u64().unwrap() as usize, cells: serde_json::from_value(p["cells"].clone()).unwrap(), paints: serde_json::from_value(p["paints"].clone()).unwrap() })).collect() }
+        Self { parts: parts.as_array().expect("parts").iter().map(|p| Part { base: t(p, "base"), name: t(p, "name"), tab: t(p, "tab"), sides: p["sides"] == json!(true), clothing: p["clothing"] == json!(true), optional: p["optional"] == json!(true), default_val: t(p, "default"), variants: vec![] }).collect(), palettes: palettes.as_object().expect("palettes").iter().map(|(b, p)| (b.clone(), Palette { side: p["side"].as_u64().unwrap() as usize, cells: serde_json::from_value(p["cells"].clone()).unwrap(), paints: serde_json::from_value(p["paints"].clone()).unwrap() })).collect() }
     }
     pub fn part(&self, b: &str) -> Option<&Part> { self.parts.iter().find(|p| p.base == b) }
     pub fn factory(&self) -> Uses { self.parts.iter().flat_map(|p| p.slots().into_iter().map(|s| (s, Use { piece: p.default_val.clone(), values: default() }))).collect() }
@@ -110,14 +109,13 @@ impl Catalog {
 #[derive(Clone, PartialEq, Debug)] pub struct Cel { place: [usize; 4], layers: Vec<Layer> }
 #[derive(Clone, PartialEq, Debug)] pub enum Paint { Color([f32; 3]), Palette(usize, Vec<Cel>) }
 impl Paint { pub fn glows(&self) -> bool { matches!(self, Paint::Palette(_, cs) if cs.iter().any(|c| c.layers.iter().any(|x| x.glow > 0.0))) } }
-/// The PNGs in assets/drawings, read once: "iris/rays" -> width, height, pixels.
+/// The PNGs in the bodies' .frand, read once: "iris/rays" -> width, height, pixels.
 static DRAWINGS: LazyLock<BTreeMap<String, (usize, usize, Vec<u8>)>> = LazyLock::new(|| {
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/drawings"); let mut r = BTreeMap::new();
-    for d in std::fs::read_dir(root).into_iter().flatten().flatten() { for f in std::fs::read_dir(d.path()).into_iter().flatten().flatten() {
-        let (n, p) = (f.file_name().to_string_lossy().to_string(), d.file_name().to_string_lossy().to_string()); let Some(n) = n.strip_suffix(".png") else { continue };
-        let loaded = std::fs::read(f.path()).ok().and_then(|b| Image::from_buffer(&b, ImageType::Extension("png"), CompressedImageFormats::NONE, true, default(), RenderAssetUsages::default()).ok().and_then(|im| im.convert(TextureFormat::Rgba8UnormSrgb)));
-        match loaded { Some(im) if im.texture_descriptor.format == TextureFormat::Rgba8UnormSrgb => { let t = im.size(); r.insert(format!("{p}/{n}"), (t.x as usize, t.y as usize, im.data.unwrap_or_default())); } _ => eprintln!("DRAWING with error: {p}/{n}") }
-    } }
+    let mut r = BTreeMap::new();
+    for (n, b) in crate::frand::drawings() {
+        let loaded = Image::from_buffer(&b, ImageType::Extension("png"), CompressedImageFormats::NONE, true, default(), RenderAssetUsages::default()).ok().and_then(|im| im.convert(TextureFormat::Rgba8UnormSrgb));
+        match loaded { Some(im) if im.texture_descriptor.format == TextureFormat::Rgba8UnormSrgb => { let t = im.size(); r.insert(n, (t.x as usize, t.y as usize, im.data.unwrap_or_default())); } _ => eprintln!("DRAWING with error: {n}") }
+    }
     r
 });
 impl Layer {

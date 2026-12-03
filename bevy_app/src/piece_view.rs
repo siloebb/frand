@@ -1,11 +1,11 @@
 //! Piece tab: shows one piece alone, with its information and its attachment points painted.
 //!  cargo run --offline -- --piece hand/default     opens on it (or --piece body)
 //! Nothing on the puppet changes: when you leave the tab it goes back to how it was.
-use crate::lang::tr;
-use crate::{standalone::{Standalone, Standalones}, camera::{Gaze, CamView}, measures::Measures, panel::{self, Screen, GRAY}, parts::{self, Field, Catalog, Part, Uses, FieldValue}, trim, Puppet, State, Line, Piece, BODIES};
+use crate::{frand, lang::tr};
+use crate::{standalone::{Standalone, Standalones}, camera::{Gaze, CamView}, measures::Measures, panel::{self, Screen, GRAY}, parts::{self, Field, Catalog, Part, Uses, FieldValue}, trim, Puppet, State, Line};
 use bevy::{camera::visibility::RenderLayers, gltf::GltfMaterialName, mesh::{skinning::{SkinnedMesh, SkinnedMeshInverseBindposes}, VertexAttributeValues}, prelude::*};
 use bevy_egui::egui::{self, RichText};
-use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 pub const TAB: &str = "Piece";
 pub const BODY: &str = "body";
@@ -27,12 +27,12 @@ struct Stored { parts: Uses, view: CamView, face: crate::expression::Look, blink
 pub struct PieceView { pub part: String, pub piece: String, side: usize, mesh: bool, socket: bool, bones: bool, together: bool, stored: Option<Stored>, show: Option<(String, String, usize)>, fit_view: bool, data: Option<Data>, labels: Vec<(Vec2, String, [u8; 3])>, color: Option<[f32; 3]>, sockets: BTreeMap<String, BTreeMap<String, Vec<Vec3>>> }
 impl Default for PieceView {
     fn default() -> Self {
-        let sockets = BODIES.iter().map(|(c, _)| (c.to_string(), read_sockets(c))).collect();
+        let sockets = Standalones::load().names().into_iter().map(|(n, id)| { let s = read_sockets(&id); (n, s) }).collect();
         Self { part: String::new(), piece: String::new(), side: 0, mesh: true, socket: true, bones: false, together: false, stored: None, show: None, fit_view: false, data: None, labels: vec![], color: None, sockets }
     }
 }
 fn read_sockets(body: &str) -> BTreeMap<String, Vec<Vec3>> {
-    let Some(j) = fs::read_to_string(crate::standalone::assets().join(format!("sockets/{body}.json"))).ok().and_then(|t| serde_json::from_str::<BTreeMap<String, Vec<[f32; 3]>>>(&t).map_err(|e| eprintln!("SOCKETS {body}: {e}")).ok()) else { return default() };
+    let Some(j) = frand::read(&frand::body_file(body), "sockets.json").and_then(|t| serde_json::from_slice::<BTreeMap<String, Vec<[f32; 3]>>>(&t).map_err(|e| eprintln!("SOCKETS {body}: {e}")).ok()) else { return default() };
     j.into_iter().map(|(k, v)| (k, v.into_iter().map(Vec3::from).collect())).collect()
 }
 
@@ -90,12 +90,12 @@ pub fn mode(mut v: ResMut<PieceView>, screen: Res<Screen>, mut est: ResMut<State
 }
 type Meshes<'w, 's> = Query<'w, 's, (Entity, &'static Mesh3d, Option<&'static SkinnedMesh>, Has<trim::Part>, Has<Line>, Option<&'static GltfMaterialName>, Option<&'static RenderLayers>, Option<&'static Visibility>)>;
 /// Finds the piece's meshes, hides the rest and stores the mesh for drawing.
-pub fn separate(mut c: Commands, mut v: ResMut<PieceView>, est: Res<State>, med: Res<Measures>, loose_res: Res<Standalones>, q: Meshes, parents: Query<&ChildOf>, (puppets, pieces, loose_set, names): (Query<&Puppet>, Query<&Piece>, Query<&Standalone>, Query<&Name>), mesh_list: Res<Assets<Mesh>>, poses: Res<Assets<SkinnedMeshInverseBindposes>>) {
+pub fn separate(mut c: Commands, mut v: ResMut<PieceView>, est: Res<State>, med: Res<Measures>, loose_res: Res<Standalones>, q: Meshes, parents: Query<&ChildOf>, (puppets, loose_set, names): (Query<&Puppet>, Query<&Standalone>, Query<&Name>), mesh_list: Res<Assets<Mesh>>, poses: Res<Assets<SkinnedMeshInverseBindposes>>) {
     let linked = v.stored.is_some(); let ss = slots(&med.cat, &v); let mut mine = vec![];
     for (e, m, skin, of_body, line, mat, layer, vis) in &q {
         let top: Vec<Entity> = std::iter::once(e).chain(parents.iter_ancestors(e)).collect();
         let Some(b) = top.iter().find_map(|x| puppets.get(*x).ok()) else { continue };
-        let hers = if v.part == BODY { of_body } else if let Some(a) = top.iter().find_map(|x| loose_set.get(*x).ok()) { ss.contains(&a.slot) && a.piece == v.piece && a.step >= 3 } else { top.iter().find_map(|x| pieces.get(*x).ok()).is_some_and(|p| ss.contains(&p.slot) && p.variant == v.piece) };
+        let hers = if v.part == BODY { of_body } else { top.iter().find_map(|x| loose_set.get(*x).ok()).is_some_and(|a| ss.contains(&a.slot) && a.piece == v.piece && a.step >= 3) };
         let show = !linked || v.together || hers;
         if show && layer.is_some() { c.entity(e).remove::<RenderLayers>(); }
         if !show && layer.is_none() { c.entity(e).insert(RenderLayers::none()); }
@@ -182,13 +182,10 @@ pub fn write_out(ctx: &egui::Context, stage: egui::Rect, v: &PieceView) {
 }
 fn size(n: u64) -> String { if n < 1024 { format!("{n} bytes") } else if n < 1 << 20 { format!("{:.0} KB", n as f64 / 1024.0) } else { format!("{:.1} MB", n as f64 / (1 << 20) as f64) } }
 fn text(v: FieldValue, d: &Field) -> String { match v { FieldValue::Color(c) => parts::hexa(c), FieldValue::Number(n) => format!("{n:.2}"), FieldValue::Nothing => "off".into(), FieldValue::Choice(i) => d.options.get(i).cloned().unwrap_or_default() } }
-/// Where the piece comes from: (origin, files and sizes).
-fn origin(loose_res: &Standalones, part: &str, piece: &str, body: &str) -> (&'static str, Vec<(String, u64)>) {
-    let made = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../blender/pieces")).join(part).join(format!("{piece}.json")).exists(); let j = loose_res.sheet(part, piece);
-    let o = if j.is_some_and(|j| j["origin"] == "frand") { ".frand file" } else if made { "imported model" } else { "made in the project" };
-    let folder = crate::standalone::assets().join("pieces").join(part).join(piece);
-    let mut l: Vec<(String, u64)> = if j.is_some() { fs::read_dir(&folder).into_iter().flatten().flatten().filter_map(|f| Some((f.file_name().to_string_lossy().to_string(), f.metadata().ok()?.len()))).filter(|x| !x.0.starts_with('.')).collect() } else { vec![(format!("inside {body}.glb"), 0)] };
-    l.sort(); (o, l)
+/// Where the piece comes from, its .frand and what is inside it.
+fn origin(loose_res: &Standalones, part: &str, piece: &str) -> (&'static str, String, Vec<(String, u64)>) {
+    let o = match loose_res.sheet(part, piece).and_then(|j| j["origin"].as_str()) { Some("frand") => "came ready", Some("imported") => "imported model", _ => "made in the project" };
+    let mut l = frand::entries(&frand::piece_file(part, piece)); l.sort(); (o, format!("{piece}.{}", frand::EXT), l)
 }
 fn line(ui: &mut egui::Ui, a: &str, b: impl Into<String>) { ui.horizontal_top(|ui| { ui.spacing_mut().interact_size.y = 18.0; let (r, _) = ui.allocate_exact_size(egui::vec2(96.0, 18.0), egui::Sense::hover()); ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, tr(a), egui::FontId::proportional(13.0), GRAY); ui.vertical(|ui| ui.label(tr(b.into()))); }); }
 /// Stays on top, even when the list scrolls: go back, or wear the piece. Returns the tab to go to.
@@ -255,7 +252,7 @@ pub fn tab(ui: &mut egui::Ui, v: &mut PieceView, est: &mut State, med: &Measures
         line(ui, "how it attaches", if sewn { "sewn to the skin".into() } else { match pull.first() { Some(x) if x.2 > 0.99 => format!("attached to bone {}", x.0), Some(_) => format!("bends with {} bones", pull.len()), None => "to nothing".into() } });
         if let Some(l) = loose_res.sheet(&v.part, &v.piece).and_then(|j| j["fits"].as_array()) { line(ui, "fits", l.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", ")) }
         if let Some(x) = var.filter(|x| !x.covers.is_empty()) { line(ui, "hide", x.covers.iter().map(|b| name_for(b)).collect::<Vec<_>>().join(", ")) }
-        let (o, l) = origin(loose_res, &v.part, &v.piece, &est.body); line(ui, "origin", o); for (n, t) in l { line(ui, "file", if t > 0 { format!("{n} ({})", size(t)) } else { n }) }
+        let (o, n, l) = origin(loose_res, &v.part, &v.piece); line(ui, "origin", o); line(ui, "file", n); for (n, t) in l { line(ui, "has inside", format!("{n} ({})", size(t))) }
     }
     line(ui, "points", if d.in_file == d.points.len() { d.points.len().to_string() } else { format!("{} ({} in the file)", d.points.len(), d.in_file) }); line(ui, "triangles", d.triangles.to_string()); line(ui, "open borders", format!("{} edges", d.opened.len()));
     if loose_list > 0 { line(ui, "sways", format!("{:.0}% of the points, {} own bones", loose_list as f32 * 100.0 / d.points.len() as f32, d.bones.iter().filter(|x| x.0.starts_with("spring_")).count())) }
@@ -278,7 +275,7 @@ pub fn rehearsal(mut n: Local<usize>, mut v: ResMut<PieceView>, mut screen: ResM
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::*; use crate::BODIES;
     #[test] fn open_edge_has_one_triangle() {
         let (all_items, opened) = mesh_edges(&[[0, 1, 2], [2, 1, 3], [3, 3, 1]]); assert_eq!(all_items.len(), 5); assert_eq!(opened, [[0, 1], [0, 2], [1, 3], [2, 3]]);
     }
@@ -294,7 +291,7 @@ mod tests {
     /// Every sewn slot has a socket on both bodies, and vice versa.
     #[test] fn sockets_match_the_parts() {
         let cat = Measures::load(&BODIES).cat; let wanted: BTreeSet<String> = cat.parts.iter().filter(|p| !p.clothing).flat_map(Part::slots).collect();
-        for (c, e) in PieceView::default().sockets { assert_eq!(e.keys().cloned().collect::<BTreeSet<_>>(), wanted, "{c}: run export_sockets.py"); assert!(e.values().all(|v| v.len() > 8)) }
+        for (c, e) in PieceView::default().sockets { assert_eq!(e.keys().cloned().collect::<BTreeSet<_>>(), wanted, "{c}: run export_body.py"); assert!(e.values().all(|v| v.len() > 8)) }
     }
     #[test] fn only_the_piece_stays_worn() {
         let cat = Measures::load(&BODIES).cat; let mut v = PieceView::default(); v.opens(&cat, "hat/straw").unwrap(); let u = alone_only(&cat, &v, &cat.factory());

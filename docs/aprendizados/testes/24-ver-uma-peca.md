@@ -24,7 +24,7 @@ Também vale `--piece body`. Para escolher o corpo: `--piece "hand/default|femal
 "Uma cor para cada osso" pinta as linhas pelo osso que mais puxa cada ponto.
 
 ## Como funciona
-- **Encaixes:** `blender/scripts/export_sockets.py` lê os grupos `border_<socket>` e grava `assets/sockets/<body>.json` (o `update.sh` chama). São lugares, não números de vértice, então nenhuma peça precisou mudar.
+- **Encaixes:** `blender/scripts/export_body.py` lê os grupos `border_<socket>` e grava `sockets.json` no `.frand` do corpo (o `update.sh` chama). São lugares, não números de vértice, então nenhuma peça precisou mudar.
 - **Entrada da peça:** os pontos dela que caem no mesmo lugar dos pontos do corpo (até 0,02 mm, com o boneco de altura 1 = 1 m).
 - **Esconder o resto:** camada de desenho vazia (`RenderLayers::none`) nas outras malhas. Não briga com quem liga e desliga peças.
 - **Linhas e bolinhas:** `bevy_gizmos`, que já estava no Bevy. Acompanham a animação, porque o programa refaz a conta dos ossos.

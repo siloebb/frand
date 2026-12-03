@@ -298,7 +298,7 @@ pub fn panel(mut ctx: EguiContexts, mut est: ResMut<State>, mut med: ResMut<Meas
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             let w = (ui.available_width() - ui.spacing().item_spacing.x * (BODIES.len() - 1) as f32) / BODIES.len() as f32;
-            for (n, _) in BODIES { if ui.add_sized([w.floor(), 30.0], egui::Button::new(tr(format!("{} body", name(n)))).selected(est.body == n)).clicked() { est.body = n.into() } }
+            for &(n, _) in BODIES.iter() { if ui.add_sized([w.floor(), 30.0], egui::Button::new(tr(format!("{} body", name(n)))).selected(est.body == n)).clicked() { est.body = n.to_string() } }
         });
         ui.add_space(4.0); ui.separator();
         // tabs have no background, so they do not look like the options below

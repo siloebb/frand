@@ -1,5 +1,7 @@
 # Teste 21: peças em arquivo próprio e importar pelo app
 
+> Mudou no [teste 27](27-so-frand.md): cada peça virou um `.frand`.
+
 **Situação:** 9 peças têm arquivo próprio: as 8 importadas e a camiseta. O resto ainda vem do `.glb` do corpo. Para comparar com o jeito antigo: `cargo run --offline -- --together`.
 
 ## Como ficou

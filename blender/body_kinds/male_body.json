@@ -1,5 +1,6 @@
 {
   "id": "male_body",
   "base": "human_body",
-  "model": "male"
+  "model": "male",
+  "order": 1
 }

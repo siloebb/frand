@@ -10,5 +10,6 @@
 - **Bordas dos encaixes: marcar na malha com nome** (grupo de vértices, ex.: `border_eye_L`). Não guardar números de vértice: mudam quando a malha é editada.
 - **Peça pode servir num corpo só** (`fits` no `piece.json`). Ex.: o corpete é só do feminino, a pedido do usuário.
 - **Modelo baixado precisa de crédito** em `CREDITS.md`: autor, licença e o que mudou.
+- **Só `.frand`:** o corpo e cada peça são um `.frand`, e o app só mostra o que está neles ([teste 27](testes/27-so-frand.md)).
 - **Tudo em inglês**, menos estas docs. A UI tem pt e en ([teste 26](testes/26-ingles-e-idiomas.md)).
 - Versões usadas: Blender 5.3.0, Bevy 0.20.1, bevy_egui 0.43.1.

@@ -116,4 +116,6 @@ Use `--only-this-body`. A peça não é ajustada para o outro corpo, e o app nã
 Exemplos prontos, com os comandos: [teste 25](testes/25-modelos-baixados.md). Modelo de outra pessoa: anote em [CREDITOS.md](../../CREDITS.md).
 
 ## Tirar uma peça
-Apague os dois arquivos dela (`.blend` e `.json`) em `blender/pieces/<part>/` e rode `./blender/update.sh`. A ficha que usava a peça abre com a de fábrica e mostra um aviso.
+**Veio pronta em `.frand`:** apague o arquivo dela em `bevy_app/assets/frand/pieces/<part>/`.
+
+**Importada ou guardada pelo Blender:** apague os dois arquivos dela (`.blend` e `.json`) em `blender/pieces/<part>/` e rode `./blender/update.sh`. A ficha que usava a peça abre com a de fábrica e mostra um aviso.

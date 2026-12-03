@@ -1,11 +1,11 @@
-//! Body kinds (assets/bodies/*.json, written in blender/body_kinds).
+//! Body kinds (body.json of assets/frand/bodies/*.frand, written in blender/body_kinds).
 //!  base       "is a": female_body is a human_body, which is a body. Inherits slots and defaults.
 //!  slots      "has": the body has a head, which has eye, hat... A slot with no "slots" inside is a leaf.
 //!  compose    adds the slots of a composition (another file), without inheriting from it.
 //!  defaults   changes only the default piece of a slot.
 //! Here it all becomes a flat list. Nothing depends on Bevy.
 use serde_json::Value;
-use std::{collections::BTreeMap, fs, path::Path};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Default)] pub struct Slot { pub path: Vec<String>, pub sides: bool, pub default_val: Option<String> }
 #[derive(Clone, Debug, PartialEq, Default)] pub struct Body { pub chain: Vec<String>, pub model: Option<String>, pub slots: BTreeMap<String, Slot> }
@@ -43,17 +43,6 @@ pub fn resolve(id: &str, src_files: &Files) -> Result<Body, String> {
     }
     Ok(c)
 }
-pub fn read_folder(p: &Path) -> Files {
-    let mut r = Files::new();
-    for f in fs::read_dir(p).into_iter().flatten().flatten().map(|f| f.path()).filter(|f| f.extension().is_some_and(|x| x == "json")) {
-        match fs::read_to_string(&f).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<Value>(&t).map_err(|e| e.to_string())) {
-            Ok(j) => { r.insert(f.file_stem().unwrap().to_string_lossy().to_string(), j); }
-            Err(e) => eprintln!("BODY with error {}: {e}", f.display()),
-        }
-    }
-    r
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -82,7 +71,7 @@ mod tests {
     }
     /// The real files say the same as the rest of the program.
     #[test] fn real_files_match_the_catalog() {
-        let a = read_folder(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/bodies"))); let cat = crate::Measures::load(&crate::BODIES).cat;
+        let a = crate::frand::bodies(); let cat = crate::Measures::load(&crate::BODIES).cat;
         for (id, model) in [("male_body", "male"), ("female_body", "female")] {
             let c = resolve(id, &a).unwrap(); assert_eq!(c.model.as_deref(), Some(model)); assert_eq!(c.slots.len(), cat.parts.len());
             for p in &cat.parts { let s = &c.slots[&p.base]; assert_eq!((s.sides, s.default_val.as_deref().unwrap_or("none")), (p.sides, p.default_val.as_str()), "{}", p.base) }

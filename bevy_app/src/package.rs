@@ -1,8 +1,8 @@
-//! .frand file: a zip with a finished piece (made by blender/scripts/frand.py). Here it is opened, checked and installed, without Blender.
+//! A .frand that came from outside (made by blender/scripts/frand.py). Here it is opened, checked and installed, without Blender.
 //! The file may come from anyone: nothing is saved before everything is checked, and the file names do not choose the place.
-use crate::{standalone::{self, Standalones}, importer::code, parts::Catalog};
+use crate::{frand, standalone::Standalones, importer::code, parts::Catalog};
 use serde_json::{json, Value};
-use std::{collections::{BTreeMap, BTreeSet}, fs, io::{Read, Seek}, path::Path};
+use std::{collections::{BTreeMap, BTreeSet}, io::{Read, Seek}, path::Path};
 
 const MAX_FILES: usize = 32;
 const MAX_ONE: u64 = 24 << 20; // 24 MB, already unpacked
@@ -113,26 +113,22 @@ pub fn opens(r: impl Read + Seek, rules: &Rules) -> Result<Package, String> {
     Ok(Package { slot, id, name, fields, photo, files })
 }
 impl Package {
-    /// Saves to a folder next to it and only renames at the end: if something fails, nothing is left half done.
+    /// Saves only what was checked, as a .frand in the pieces folder.
     pub fn install(&self, pieces: &Path) -> Result<(), String> {
-        let (dest, tmp) = (pieces.join(&self.slot).join(&self.id), pieces.join(format!(".{}.tmp", self.id))); if dest.exists() { return Err("there is already a piece with that code".into()) }
-        let makes = || -> std::io::Result<()> {
-            if tmp.exists() { fs::remove_dir_all(&tmp)? } fs::create_dir_all(&tmp)?; fs::create_dir_all(dest.parent().unwrap())?;
-            for (n, d) in &self.files { fs::write(tmp.join(n), d)? } fs::rename(&tmp, &dest)
-        };
-        makes().map_err(|e| { let _ = fs::remove_dir_all(&tmp); format!("could not save: {e}") })
+        let dest = pieces.join(&self.slot).join(format!("{}.{}", self.id, frand::EXT)); if dest.exists() { return Err("there is already a piece with that code".into()) }
+        frand::write(&dest, &self.files)
     }
 }
 /// The body's bones, read from its file.
-pub fn bones_of(loose_res: &Standalones, body: &str) -> Option<BTreeSet<String>> {
-    let d = fs::read(standalone::assets().join(format!("{}.glb", loose_res.model(body)?))).ok()?; let n = u32::from_le_bytes(d.get(12..16)?.try_into().ok()?) as usize; let j: Value = serde_json::from_slice(d.get(20..20 + n)?).ok()?;
+pub fn bones_of(body: &str) -> Option<BTreeSet<String>> {
+    let d = frand::read(&frand::body_file(body), "body.glb")?; let n = u32::from_le_bytes(d.get(12..16)?.try_into().ok()?) as usize; let j: Value = serde_json::from_slice(d.get(20..20 + n)?).ok()?;
     Some(j["nodes"].as_array()?.iter().filter(|n| n.get("mesh").is_none()).filter_map(|n| n["name"].as_str()).filter(|n| !n.starts_with("spring_")).map(str::to_string).collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::{Cursor, Write};
+    use std::{fs, io::{Cursor, Write}};
     fn makes(a: &[(&str, Vec<u8>)]) -> Cursor<Vec<u8>> { let mut z = zip::ZipWriter::new(Cursor::new(vec![])); for (n, d) in a { z.start_file(*n, zip::write::SimpleFileOptions::default()).unwrap(); z.write_all(d).unwrap(); } let mut c = z.finish().unwrap(); c.set_position(0); c }
     fn glb(j: Value) -> Vec<u8> { let mut t = serde_json::to_vec(&j).unwrap(); while !t.len().is_multiple_of(4) { t.push(b' ') } let mut r = b"glTF".to_vec(); for x in [2u32, 20 + t.len() as u32, t.len() as u32, 0x4E4F534A] { r.extend(x.to_le_bytes()) } r.extend(t); r }
     fn mesh() -> Value { json!({"nodes": [{"name": "Head"}, {"name": "spring_a"}, {"name": "back__new", "mesh": 0, "skin": 0}], "skins": [{"joints": [0, 1]}]}) }
@@ -147,8 +143,8 @@ mod tests {
     #[test] fn good_one_opens_and_installs() {
         let p = opens_(&piece(), glb(mesh()), &spring(), &[("original.glb", vec![1]), ("extra.png", vec![2])]).unwrap(); assert_eq!((p.slot.as_str(), p.id.as_str(), p.fields.len()), ("back", "new", 1));
         let d = std::env::temp_dir().join(format!("frand_test_{}", std::process::id())); let _ = fs::remove_dir_all(&d); p.install(&d).unwrap();
-        let mut n: Vec<String> = fs::read_dir(d.join("back/new")).unwrap().map(|f| f.unwrap().file_name().to_string_lossy().into()).collect(); n.sort(); assert_eq!(n, ["female_body.glb", "male_body.glb", "male_body.json", "original.glb", "piece.json"], "the extra does not get in");
-        assert!(fs::read_to_string(d.join("back/new/piece.json")).unwrap().contains("\"origin\": \"frand\"")); assert!(p.install(&d).is_err(), "does not overwrite"); assert_eq!(fs::read_dir(&d).unwrap().count(), 1, "nothing is left over"); fs::remove_dir_all(&d).unwrap();
+        let f = d.join("back/new.frand"); let mut n: Vec<String> = frand::entries(&f).into_iter().map(|x| x.0).collect(); n.sort(); assert_eq!(n, ["female_body.glb", "male_body.glb", "male_body.json", "original.glb", "piece.json"], "the extra does not get in");
+        assert_eq!(frand::read_json(&f, "piece.json").unwrap()["origin"], "frand"); assert!(p.install(&d).is_err(), "does not overwrite"); assert_eq!(fs::read_dir(&d).unwrap().count(), 1, "nothing is left over"); fs::remove_dir_all(&d).unwrap();
     }
     #[test] fn file_name_cannot_escape_the_folder() {
         for n in ["../x.json", "/tmp/x.json", "a/b.json", "..\\x.json", "C:x.json", "x.exe", "x", ".json", "a.b.json", "A.json"] { let e = opens_(&piece(), glb(mesh()), &spring(), &[(n, vec![1])]).unwrap_err(); assert!(e.contains("unexpected"), "{n}: {e}") }

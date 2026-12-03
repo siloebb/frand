@@ -1,12 +1,12 @@
 //! Import tab: brings in a 3D model and puts it on the puppet without closing the program. Blender does the work (blender/import.sh).
 use crate::lang::tr;
-use crate::{standalone::{self, Standalones}, measures::Measures, package::{self, Package, Rules}, parts::{Catalog, Part}, State};
+use crate::{frand, standalone::Standalones, measures::Measures, package::{self, Package, Rules}, parts::{Catalog, Part}, State};
 use bevy::{ecs::system::NonSendMarker, prelude::*, tasks::{block_on, poll_once, IoTaskPool, Task}, window::FileDragAndDrop};
 use bevy_egui::egui::{self, RichText};
 use std::{io::{BufRead, BufReader}, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc::{channel, Receiver}, Mutex}};
 
 pub const KINDS: [&str; 5] = ["glb", "gltf", "fbx", "obj", "blend"];
-pub const FRAND: &str = "frand";
+pub const FRAND: &str = frand::EXT;
 const SEWN: [&str; 4] = ["nose", "ear", "hand", "foot"];
 #[derive(Clone, Copy, PartialEq, Debug)] enum Sway { Alone, Not, Bottom }
 #[derive(Debug, PartialEq)] enum Warning { Step(String), Note(String), Error(String), Ready }
@@ -70,7 +70,7 @@ impl Importer {
         self.message.clear(); self.notes.clear(); self.package = None; self.photo = None; self.failed = false;
         if p.extension().is_some_and(|x| x.eq_ignore_ascii_case(FRAND)) {
             self.file.clear(); self.title.clear();
-            match std::fs::File::open(&p).map_err(|e| e.to_string()).and_then(|f| package::opens(f, &Rules { cat, loose_res, bones: &|c| package::bones_of(loose_res, c) })) { Ok(x) => { self.package = Some(x); self.file = p.to_string_lossy().into() } Err(e) => { self.message = format!("Could not open: {e}"); self.failed = true } }
+            match std::fs::File::open(&p).map_err(|e| e.to_string()).and_then(|f| package::opens(f, &Rules { cat, loose_res, bones: &package::bones_of })) { Ok(x) => { self.package = Some(x); self.file = p.to_string_lossy().into() } Err(e) => { self.message = format!("Could not open: {e}"); self.failed = true } }
             return
         }
         if self.title.trim().is_empty() && let Some(n) = p.file_stem() { let mut n: Vec<char> = n.to_string_lossy().replace(['_', '-'], " ").chars().collect(); if let Some(c) = n.first_mut() { *c = c.to_ascii_uppercase() } self.title = n.into_iter().collect() }
@@ -86,7 +86,7 @@ pub fn follow(mut im: ResMut<Importer>, mut loose_res: ResMut<Standalones>, mut 
     if let Some(t) = &mut im.win && let Some(r) = block_on(poll_once(t)) { im.win = None; if let Some(p) = r { im.receive(p, &med.cat, &loose_res) } }
     if std::mem::take(&mut im.open_up) && let Some(p) = im.package.take() {
         im.photo = None; im.file.clear();
-        match p.install(&standalone::assets().join("pieces")) { Ok(()) => arrived(im, &mut loose_res, &mut med, &mut est, &p.slot, &p.id, &p.name), Err(e) => { im.message = e; im.failed = true } }
+        match p.install(&frand::folder().join("pieces")) { Ok(()) => arrived(im, &mut loose_res, &mut med, &mut est, &p.slot, &p.id, &p.name), Err(e) => { im.message = e; im.failed = true } }
     }
     let Some(o) = &mut im.job else { return }; let new_list: Vec<Warning> = o.listen.lock().unwrap().try_iter().collect();
     for a in new_list { match a {
@@ -183,7 +183,7 @@ mod tests {
     #[test] fn check_first() {
         let cat = Measures::load(&crate::BODIES).cat; let mut i = Importer::default(); let f = |i: &Importer| i.missing(&cat).unwrap_or_default();
         assert_eq!(f(&i), "Choose a file"); i.file = "/x/a.png".into(); assert!(f(&i).starts_with("Use")); i.file = "/x/a.glb".into(); assert!(f(&i).contains("does not exist"));
-        i.file = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/male.glb").into(); assert!(f(&i).contains("name")); i.title = "Straw".into(); assert!(f(&i).contains("There is already")); i.title = "New".into(); assert_eq!(f(&i), "");
+        i.file = concat!(env!("CARGO_MANIFEST_DIR"), "/../blender/pieces/hat/straw.blend").into(); assert!(f(&i).contains("name")); i.title = "Straw".into(); assert!(f(&i).contains("There is already")); i.title = "New".into(); assert_eq!(f(&i), "");
         assert_eq!(i.options(), ["--title", "New"]); i.size = 0.5; i.move_ = [0.0, -0.1, 0.0]; i.sway = Sway::Not; assert_eq!(i.options(), ["--title", "New", "--scale", "0.5000", "--move", "0.0000", "-0.1000", "0.0000", "--sways", "no"]);
     }
 }

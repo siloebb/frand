@@ -1,29 +1,23 @@
-"""Exports pieces, each in its own folder, for the open scene's body. Neither saves nor changes the .blend.
-Blender -b <body scene>.blend -P export_piece.py -- <Bevy assets folder> hat/straw [other/piece...]   (or --all: the ones that already have a folder)
-  pieces/<slot>/<piece>/piece.json     name, colors and which bodies it fits (same for all bodies)
-  pieces/<slot>/<piece>/<body>.glb     the mesh fitted to that body, with only the bones it uses
-  pieces/<slot>/<piece>/<body>.json    if needed: how it sways and which skin it hides, on that body
-  bodies/*.json                        copy of blender/body_kinds
+"""Exports pieces, each in its own .frand, for the open scene's body. Neither saves nor changes the .blend.
+Blender -b <body scene>.blend -P export_piece.py -- <frand folder> hat/straw [other/piece...]   (or --all: every piece of the scene)
+  pieces/<slot>/<piece>.frand     see frand_file.py. Each body changes only its own part of the file
 """
-import bpy, json, os, shutil, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import pieces_panel as pp, slim_glb
+import bpy, json, os, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import pieces_panel as pp, slim_glb, frand_file
 OUT, *WHICH = sys.argv[sys.argv.index('--') + 1:]
-if WHICH == ['--all']:      # the ones that already have a folder. One that no longer exists in Blender loses its folder
-    WHICH = []; root = os.path.join(OUT, 'pieces')
+if WHICH == ['--all']:      # every piece. A .frand that no longer exists in Blender leaves
+    WHICH = [f'{s}/{v}' for s, p in pp.info().items() for v in p['variants']]; root = os.path.join(OUT, 'pieces')
     for slot in sorted(os.listdir(root)) if os.path.isdir(root) else []:
-        for piece in sorted(os.listdir(os.path.join(root, slot))) if os.path.isdir(os.path.join(root, slot)) else []:
-            d = os.path.join(root, slot, piece)
-            if not os.path.exists(os.path.join(d, 'piece.json')): continue
-            with open(os.path.join(d, 'piece.json'), encoding='utf-8') as f:
-                if json.load(f).get('origin') == 'frand': continue      # came from a .frand: does not live in Blender
-            if piece in pp.info().get(slot, dict(variants={}))['variants']: WHICH.append(f'{slot}/{piece}')
-            else: shutil.rmtree(d); print('REMOVED', f'{slot}/{piece}', '(no longer exists in Blender)')
+        for f in sorted(os.listdir(os.path.join(root, slot))) if os.path.isdir(os.path.join(root, slot)) else []:
+            p = os.path.join(root, slot, f)
+            # one that came ready from outside does not live in Blender
+            if f.endswith('.frand') and f'{slot}/{f[:-6]}' not in WHICH and frand_file.sheet(p).get('origin') != 'frand': os.remove(p); print('REMOVED', f'{slot}/{f[:-6]}', '(no longer exists in Blender)')
 KINDS = os.path.join(HERE, '..', 'body_kinds'); loaded = {}
 for f in sorted(os.listdir(KINDS)):
     if f.endswith('.json'):
         with open(os.path.join(KINDS, f), encoding='utf-8') as a: j = json.load(a)
         assert j['id'] == f[:-5], f'{f}: the id must be the file name'; loaded[j['id']] = j
-shutil.copytree(KINDS, os.path.join(OUT, 'bodies'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('.*'))
+IMPORTED = os.environ.get('PIECES') or os.path.join(HERE, '..', 'pieces')
 body = next(i for i, j in loaded.items() if j.get('model') == pp.current_body())
 chain, x = [], body      # female_body -> human_body -> body
 while x: chain.append(x); x = loaded[x].get('base')
@@ -44,22 +38,26 @@ def loose(o):      # in the game the code drives the shape keys: no drivers and 
         for kb in sk.key_blocks[1:]: kb.value = 0
 for who in WHICH:
     slot, piece = who.split('/'); p = pp.info()[slot]; v = p['variants'][piece]
-    if not set(v.get('fits', ['human_body'])) & set(chain): print('SKIPPED', who, '(does not fit', body + ')'); continue
+    dest = os.path.join(OUT, 'pieces', slot, piece + '.frand'); mine = {body + '.glb': None, body + '.json': None}
+    if not set(v.get('fits', ['human_body'])) & set(chain):
+        print('SKIPPED', who, '(does not fit', body + ')')
+        if os.path.exists(dest): frand_file.update(dest, mine)
+        continue
     objs = [bpy.data.objects[f'{s}__{piece}'] for s in pp.slots(slot)]
     has_key = any(o.data.shape_keys for o in objs)      # eyebrow: the expressions go along
     for o in objs: loose(o)
     for o in bpy.data.objects: o.select_set(False)
     for o in [esq] + objs: o.hide_viewport = o.hide_render = False; o.hide_set(False); o.location = (0, 0, 0); o.select_set(True)
     bpy.context.view_layer.update(); bpy.context.view_layer.objects.active = esq
-    folder = os.path.join(OUT, 'pieces', slot, piece); os.makedirs(folder, exist_ok=True); src_file = os.path.join(folder, body + '.glb')
+    tmp = tempfile.TemporaryDirectory(); src_file = os.path.join(tmp.name, body + '.glb')
     bpy.ops.export_scene.gltf(filepath=src_file, use_selection=True, export_yup=True, export_extras=False, export_skins=True, export_animations=False, export_apply=False, export_morph=has_key, export_morph_normal=has_key)
     slim_glb.slim(src_file, ''); slim_glb.only_the_piece(src_file)
-    with open(os.path.join(folder, 'piece.json'), 'w', encoding='utf-8') as f:
-        json.dump(dict(id=piece, slot=slot, name=v['name'], covers=v['covers'], fits=v.get('fits', ['human_body']), fields=v['fields']), f, indent=1, ensure_ascii=False); f.write('\n')
+    with open(src_file, 'rb') as f: mine[body + '.glb'] = f.read()
+    tmp.cleanup(); origin = 'imported' if os.path.exists(os.path.join(IMPORTED, slot, piece + '.json')) else 'factory'
+    mine['piece.json'] = frand_file.text(dict(file_format=frand_file.FORMAT, id=piece, slot=slot, name=v['name'], origin=origin, order=list(p['variants']).index(piece), covers=v['covers'], fits=v.get('fits', ['human_body']), fields=v['fields']))
     # what only applies to this body: the springs and the hidden skin
     only = {}; springs = {n.partition('#')[2] or '0': m for n, m in json.loads(esq['springs']).items() if n.split('#')[0] == f'{slot}__{piece}'}
     if springs: only['springs'] = list(springs.values())
     if any(o.get('skin') for o in objs): only['skin'] = skin(sorted({f for o in objs for f in o.get('skin', [])}))
-    if only or os.path.exists(os.path.join(folder, body + '.json')):
-        with open(os.path.join(folder, body + '.json'), 'w', encoding='utf-8') as f: json.dump(only, f, ensure_ascii=False, separators=(',', ':')); f.write('\n')
-    print('PIECE', who, body, os.path.getsize(src_file), 'bytes')
+    if only: mine[body + '.json'] = frand_file.text(only, short=True)
+    frand_file.update(dest, mine); print('PIECE', who, body, len(mine[body + '.glb']), 'bytes')

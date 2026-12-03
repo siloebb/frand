@@ -1,5 +1,7 @@
 # Teste 22: arquivo .frand
 
+> Hoje o app todo usa `.frand`: veja o [teste 27](27-so-frand.md).
+
 Um `.frand` é um zip com a peça pronta para todos os corpos. **Quem importa não precisa do Blender.** Como usar: [importar peça](../importar-peca.md).
 
 ## O que tem dentro

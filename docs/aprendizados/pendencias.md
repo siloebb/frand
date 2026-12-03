@@ -1,6 +1,6 @@
 # Pendências
 **Otimização** (feita no teste 10; o que sobrou)
-- [ ] Carregar só as peças em uso. Medido: com 40 bonecos ganha 0,6 ms por quadro. Fica para quando houver muitas peças.
+- [x] Carregar só as peças em uso (teste 27).
 
 **Acabamento**
 - [ ] A luva troca a mão escolhida por uma mão comum (o gancho some).
@@ -40,3 +40,6 @@
 - [ ] Textura nas roupas de fábrica.
 - [ ] Abrir `.frand` e fichas antigas (nomes em português).
 - [ ] Traduzir estas docs para o inglês.
+- [x] O corpo e as peças em `.frand`; o app só lê isso (teste 27).
+- [ ] Ver na janela o app lendo só `.frand` (as fotos saíram pretas).
+- [ ] Personagens salvos em `.frand`.

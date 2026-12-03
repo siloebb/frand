@@ -1,11 +1,10 @@
-//! frand2 modular character test in Bevy.
+//! frand2 modular character test in Bevy. The body and the pieces come from .frand files (frand.rs).
 //!  cargo run --offline                  window with panel
 //!  cargo run --offline -- --piece X     opens showing a single piece (hand/default, hat/straw, body...). With |female at the end, on that body
-//!  cargo run --offline -- --together       ignores the standalone pieces: everything comes from the body .glb (to compare; works with the other options)
 //!  cargo run --offline -- --test DIR    no window: takes the check photos into DIR and exits
 mod standalone; mod camera;
 mod cel; mod body;
-mod expression;
+mod expression; mod frand;
 mod sheet; mod backdrop; mod importer;
 mod lang; mod package; mod visual;
 mod measures; mod spring; mod panel; mod parts; mod trim; mod piece_view;
@@ -22,10 +21,14 @@ use measures::Measures;
 use parts::{Paint, FieldValue};
 use trim::Part;
 use standalone::{Standalone, Standalones, Full, Bones};
-use std::{collections::BTreeMap, path::PathBuf, time::Duration};
+use std::{collections::BTreeMap, path::PathBuf, sync::LazyLock, time::Duration};
 
-/// Bodies that exist: name and control table. The mesh is <name>.glb; it all comes from Blender (export_glb.py).
-const BODIES: [(&str, &str); 2] = [("male", include_str!("../assets/male.json")), ("female", include_str!("../assets/female.json"))];
+/// Bodies that exist, read once from the .frand files: name and character.json (with what it inherits).
+static BODIES: LazyLock<Vec<(&'static str, &'static str)>> = LazyLock::new(|| {
+    let s = Standalones::load(); let keep = |t: String| -> &'static str { t.leak() };
+    let r: Vec<_> = s.names().into_iter().map(|(n, _)| { let c = frand::character(&s.body(&n).unwrap().chain); (keep(n), keep(c.to_string())) }).collect();
+    if r.is_empty() { eprintln!("no body in {}: run blender/update.sh", frand::folder().display()); std::process::exit(1) } r
+});
 const SKIN: [f32; 3] = [0.90, 0.50, 0.32];
 
 #[derive(Clone, PartialEq)]
@@ -58,7 +61,6 @@ impl Default for State {
     }
 }
 #[derive(Component)] struct Puppet(&'static str);
-#[derive(Component)] struct Piece { slot: String, variant: String }
 /// A chunk that only shows when it has a color (a nail, for example).
 #[derive(Component)] struct Optional(String);
 #[derive(Component)] struct PostIdle(Transform);
@@ -69,13 +71,11 @@ struct Inks { normal: Handle<StandardMaterial>, cel: Handle<Toon>, line: Handle<
 /// The two ways to paint the same chunk.
 #[derive(Component)] struct Both(Handle<StandardMaterial>, Handle<Toon>);
 #[derive(Component)] struct Line;
-/// How many pieces come from each body's .glb.
-#[derive(Resource)] struct Joints(usize);
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let teste = args.iter().position(|a| a == "--test").map(|i| PathBuf::from(args.get(i + 1).unwrap_or_else(|| { eprintln!("usage: --test <folder>"); std::process::exit(1) })));
-    let mut app = App::new();
+    let mut app = App::new(); app.register_asset_source(frand::SOURCE, frand::source());
     let assets = AssetPlugin { file_path: concat!(env!("CARGO_MANIFEST_DIR"), "/assets").into(), ..default() };
     let swap = args.iter().any(|a| a == "--swaps");
     let gauge = args.iter().position(|a| a == "--bench").map(|i| args.get(i + 1).and_then(|x| x.parse().ok()).unwrap_or(40usize));
@@ -101,8 +101,7 @@ fn main() {
             .add_systems(PostUpdate, piece_view::draw.after(TransformSystems::Propagate));
     }
     app.add_plugins((MaterialPlugin::<Toon>::default(), MaterialPlugin::<Outline>::default(), MaterialPlugin::<backdrop::Painting>::default()));
-    let loose_res = if args.iter().any(|a| a == "--together") { Standalones::default() } else { Standalones::load() };
-    let mut med = Measures::load(&BODIES); let joints = loose_res.joints(&med.cat); loose_res.complete(&mut med.cat);
+    let (loose_res, med) = (Standalones::load(), Measures::load(&BODIES));
     if let Some(i) = args.iter().position(|a| a == "--piece") {
         let leaves = |e: String| -> ! { eprintln!("--piece: {e}"); std::process::exit(1) }; let who = args.get(i + 1).map_or("", |x| x); let (who, asked) = who.split_once('|').map_or((who, None), |(a, b)| (a, Some(b)));
         let mut v = piece_view::PieceView::default(); if let Err(e) = v.opens(&med.cat, who) { leaves(e) }
@@ -112,7 +111,7 @@ fn main() {
         app.insert_resource(State { body: body.to_string(), ..default() });
         let mut t = panel::Screen::default(); t.tab = piece_view::TAB.into(); app.insert_resource(v).insert_resource(t);
     }
-    app.insert_resource(Joints(joints)).insert_resource(loose_res).insert_resource(med);
+    app.insert_resource(loose_res).insert_resource(med);
     app.insert_resource(ClearColor(Color::srgb(0.82, 0.84, 0.88)))
         .insert_resource(GlobalAmbientLight { brightness: 180.0, ..default() })
         .init_resource::<State>().init_resource::<Colors>().init_resource::<trim::Dups>()
@@ -129,10 +128,11 @@ fn light(mut c: Commands) {
     }
 }
 fn wear_default(mut est: ResMut<State>, med: Res<Measures>) { est.parts = med.cat.factory() }
-fn per_puppet(c: &mut Commands, srv: &AssetServer, graphs: &mut Assets<AnimationGraph>, src_file: &'static str) {
-    let (g, i) = AnimationGraph::from_clip(srv.load(GltfAssetLabel::Animation(0).from_asset(format!("{src_file}.glb"))));
+fn per_puppet(c: &mut Commands, srv: &AssetServer, graphs: &mut Assets<AnimationGraph>, loose_res: &Standalones, name: &'static str) {
+    let Some(file) = loose_res.id(name).map(frand::body_model) else { return };
+    let (g, i) = AnimationGraph::from_clip(srv.load(GltfAssetLabel::Animation(0).from_asset(file.clone())));
     let g = graphs.add(g);
-    c.spawn((Puppet(src_file), WorldAssetRoot(srv.load(GltfAssetLabel::Scene(0).from_asset(format!("{src_file}.glb")))), AnimationGraphHandle(g), Play(i))).observe(ready);
+    c.spawn((Puppet(name), WorldAssetRoot(srv.load(GltfAssetLabel::Scene(0).from_asset(file))), AnimationGraphHandle(g), Play(i))).observe(ready);
 }
 fn open_window(mut c: Commands) {
     c.spawn((Camera3d::default(), Projection::Perspective(PerspectiveProjection { near: 0.02, ..default() }), Tonemapping::None, Gaze, Transform::default())); // close up: to see small pieces
@@ -144,7 +144,7 @@ fn ready(
     root: Query<(&AnimationGraphHandle, &Play, &Puppet)>, players: Query<Entity, With<AnimationPlayer>>,
     mats: Query<(&GltfMaterialName, &MeshMaterial3d<StandardMaterial>)>, mut std: ResMut<Assets<StandardMaterial>>, mut imgs: ResMut<Assets<Image>>,
     mesh_list: Query<(&Mesh3d, &ChildOf, Option<&SkinnedMesh>, Option<&MeshMorphWeights>)>, mut toons: ResMut<Assets<Toon>>, mut lines: ResMut<Assets<Outline>>,
-    mut colors: ResMut<Colors>, med: Res<Measures>, parents: Query<&ChildOf>, (loose_res, mut loose_set, bones, mut cloths): (Res<Standalones>, Query<&mut Standalone>, Query<&Bones>, Query<&mut spring::Cloths>),
+    mut colors: ResMut<Colors>, med: Res<Measures>, parents: Query<&ChildOf>, (mut loose_set, bones, mut cloths): (Query<&mut Standalone>, Query<&Bones>, Query<&mut spring::Cloths>),
 ) {
     // a standalone piece starts using the body's bones; the ones it came with leave at the end
     let mut loose_one = loose_set.get_mut(ev.entity).ok(); let mut leftover = vec![];
@@ -153,7 +153,7 @@ fn ready(
         let Some(o) = loose_one.as_ref().and_then(|a| bones.get(a.owner).ok()) else { return x.clone() };
         SkinnedMesh { joints: x.joints.iter().map(|j| { let n = names.get(*j).map(|n| n.as_str()).unwrap_or(""); if n.starts_with("spring_") { return *j } o.name.get(n).copied().unwrap_or_else(|| { eprintln!("PIECE asks for bone '{n}', which the body does not have"); *j }) }).collect(), ..x.clone() }
     };
-    let (mut np, mut no, mut nm) = (0, 0, 0);
+    let (mut no, mut nm) = (0, 0);
     for e in children.iter_descendants(ev.entity) {
         if players.contains(e) { c.entity(e).insert((AnimationGraphHandle(g.0.clone()), Play(t.0))); }
         if loose_one.is_some() && let Ok((_, _, Some(x), _)) = mesh_list.get(e) { c.entity(e).insert(swap(x)); }
@@ -175,9 +175,10 @@ fn ready(
                 let l = Outline { color: LinearRgba::BLACK, measure: Vec4::new(2.5, 0.006, texture.is_some() as u8 as f32, 0.0), texture: texture.clone() };
                 Inks { normal: m.0.clone(), cel: toons.add(t), line: lines.add(l), color, texture: texture.clone() }
             });
-            if toon.normal != m.0 { toon.normal = m.0.clone() } // body loaded again: the file's material is a different one
-            let (toon, line) = (toon.cel.clone(), toon.line.clone());
-            c.entity(e).insert(Both(m.0.clone(), toon));
+            // the same paint in several files (each side of a pair may come from a different one): everyone uses the first
+            let (normal, toon, line) = (toon.normal.clone(), toon.cel.clone(), toon.line.clone());
+            if normal != m.0 { c.entity(e).insert(MeshMaterial3d(normal.clone())); }
+            c.entity(e).insert(Both(normal, toon));
             let loose = n.0.contains('+').then(|| n.0.clone());
             if let Some(x) = &loose { c.entity(e).insert(Optional(x.clone())); }
             // outline: twin of the skin, on the same node, with the same bones and shape keys
@@ -191,14 +192,8 @@ fn ready(
         }
         let Ok(n) = names.get(e) else { continue };
         if loose_one.is_some() { if n.as_str() == "root" || n.split_once("__").is_some_and(|x| loose_one.as_ref().is_some_and(|a| a.slot != x.0)) { leftover.push(e) } continue }
-        if let Some(o) = tr.get(e).ok().and_then(|t| med.bone(if b.0 == "merged" { BODIES[0].0 } else { b.0 }, n, t)) { c.entity(e).insert(o); }
+        if let Some(o) = tr.get(e).ok().and_then(|t| med.bone(b.0, n, t)) { c.entity(e).insert(o); }
         if n.starts_with("mixamorig") { no += 1; if let Ok(x) = tr.get(e) { c.entity(e).insert(PostIdle(*x)); } }
-        else if let Some((slot, var)) = n.split_once("__") {
-            if mats.contains(e) || var.contains('.') { continue } // child primitives
-            np += 1;
-            if loose_res.has(parts::base(slot), var) { leftover.push(e) } // it is in its own file
-            c.entity(e).insert(Piece { slot: slot.to_string(), variant: var.to_string() });
-        }
     }
     for e in leftover { c.entity(e).try_despawn(); } // the primitives already come out together with the mesh
     colors.1 += 1;
@@ -214,34 +209,30 @@ fn ready(
     if let Some((_, txt)) = BODIES.iter().find(|x| x.0 == b.0) {
         let by_name: bevy::platform::collections::HashMap<String, Entity> = children.iter_descendants(ev.entity).filter_map(|e| Some((names.get(e).ok()?.to_string(), e))).collect();
         let stored = by_name.values().map(|e| (*e, idle(*e, ev.entity))).collect();
-        c.entity(ev.entity).insert((spring::on(txt, &by_name, |e| idle(e, ev.entity), |b, v| loose_res.has(b, v)), Bones { name: by_name, idle: stored }));
+        c.entity(ev.entity).insert((spring::on(txt, &by_name), Bones { name: by_name, idle: stored }));
     }
-    println!("READY {} pieces={np} bones={no} chunks={nm}", b.0);
+    println!("READY {} bones={no} chunks={nm}", b.0);
 }
 /// Keeps only the chosen body loaded. The old one leaves when the new one is ready, so the screen does not flicker.
-fn swap_body(mut c: Commands, est: Res<State>, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>, teste: Option<Res<Script>>, q: Query<(Entity, &Puppet, Has<Full>)>, mut colors: ResMut<Colors>, mut dups: ResMut<trim::Dups>) {
+fn swap_body(mut c: Commands, est: Res<State>, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>, loose_res: Res<Standalones>, teste: Option<Res<Script>>, q: Query<(Entity, &Puppet, Has<Full>)>, mut colors: ResMut<Colors>, mut dups: ResMut<trim::Dups>) {
     if teste.is_some() { return } // the photo test uses them all at the same time
     let Some((name, _)) = BODIES.iter().find(|x| x.0 == est.body) else { return };
-    if !q.iter().any(|x| x.1.0 == *name) { per_puppet(&mut c, &srv, &mut graphs, name); return }
+    if !q.iter().any(|x| x.1.0 == *name) { per_puppet(&mut c, &srv, &mut graphs, &loose_res, name); return }
     if q.iter().any(|x| x.1.0 == *name && !x.2) { return }
     for (e, b, _) in &q { if b.0 != *name {
         c.entity(e).despawn(); trim::clean(&mut dups); let old = format!("{}|", b.0); colors.0.retain(|k, _| !k.starts_with(&old));
     } }
 }
 fn show_body(est: Res<State>, mut q: Query<(&Puppet, &mut Visibility, Has<Full>)>) {
-    let arrived = q.iter().any(|x| x.0.0 == est.body && x.2) || est.body == "merged";
+    let arrived = q.iter().any(|x| x.0.0 == est.body && x.2);
     for (b, mut v, _) in &mut q {
         let new_one = if b.0 == est.body || !arrived { Visibility::Inherited } else { Visibility::Hidden };
         if *v != new_one { *v = new_one }
     }
 }
-fn apply_pieces(est: Res<State>, med: Res<Measures>, loose_res: Res<Standalones>, mut q: Query<(&Piece, &mut Visibility)>, mut skin: Query<(&Part, &mut Visibility), (Without<Piece>, Without<Line>)>, mut loose_list: Query<(&Optional, &mut Visibility), (Without<Piece>, Without<Part>, Without<Line>)>) {
+fn apply_pieces(est: Res<State>, med: Res<Measures>, loose_res: Res<Standalones>, mut skin: Query<(&Part, &mut Visibility), Without<Line>>, mut loose_list: Query<(&Optional, &mut Visibility), (Without<Part>, Without<Line>)>) {
     if loose_res.wait { return }
     let (some, outside) = (med.cat.covered(&est.parts), med.cat.off(&est.parts));
-    for (p, mut v) in &mut q {
-        let new_one = if est.parts.get(&p.slot).is_some_and(|x| x.piece == p.variant) && !some.iter().any(|x| x == parts::base(&p.slot)) { Visibility::Inherited } else { Visibility::Hidden };
-        if *v != new_one { *v = new_one }
-    }
     for (o, mut v) in &mut loose_list {
         let new_one = if outside.contains(&o.0) { Visibility::Hidden } else { Visibility::Inherited };
         if *v != new_one { *v = new_one }
@@ -354,19 +345,19 @@ impl Script {
     fn new_one(dir: PathBuf) -> Self {
         std::fs::create_dir_all(&dir).unwrap();
         let mut f = vec![];
-        // 1. seam: separate pieces x merged, same pose, same camera
+        // 1. seam between the pieces, in several poses
         for (ti, t) in [0.0f32, 0.3, 0.625, 1.3, 1.875].into_iter().enumerate() {
             for (ci, cam) in [(0.35, 1.25, 0.5), (1.9, 1.25, 0.5), (std::f32::consts::PI, 1.25, 0.5), (0.2, 0.55, 0.8)].into_iter().enumerate() {
-                for src_file in ["male", "merged"] {
-                    f.push(Photo { name: format!("seam_{ti}_{ci}_{}", if src_file == "merged" { "merged" } else { "pieces" }), src_file, choice: vec![], clock: t, face: vec![], cam, by_part: false, cel: 0, body: &[] });
+                {
+                    f.push(Photo { name: format!("seam_{ti}_{ci}_pieces"), src_file: "male", choice: vec![], clock: t, face: vec![], cam, by_part: false, cel: 0, body: &[] });
                 }
             }
         }
         // 2. face
         for (n, r) in [("idle", vec![]), ("middle", vec![("blink_L", 0.6), ("blink_R", 0.6)]), ("closed", vec![("blink_L", 1.0), ("blink_R", 1.0)]), ("wink", vec![("blink_L", 1.0)]),
             ("A", vec![("mouth_A", 1.0)]), ("E", vec![("mouth_E", 1.0)]), ("I", vec![("mouth_I", 1.0)]), ("O", vec![("mouth_O", 1.0)]), ("U", vec![("mouth_U", 1.0)]), ("mouth_closed", vec![("mouth_closed", 1.0)])] {
-            for src_file in ["male", "merged"] {
-                f.push(Photo { name: format!("face_{n}_{}", if src_file == "merged" { "merged" } else { "pieces" }), src_file, choice: vec![], clock: 0.0, face: r.clone(), cam: (0.2, 0.55, 0.78), by_part: false, cel: 0, body: &[] });
+            {
+                f.push(Photo { name: format!("face_{n}_pieces"), src_file: "male", choice: vec![], clock: 0.0, face: r.clone(), cam: (0.2, 0.55, 0.78), by_part: false, cel: 0, body: &[] });
             }
         }
         // close up: closed eye and open mouth, to see the light on the shape keys
@@ -384,8 +375,8 @@ impl Script {
         for (n, cam) in [("front", (0.2, 1.25, 0.5)), ("side", (1.57, 1.25, 0.5)), ("back", (std::f32::consts::PI, 1.25, 0.5)), ("face", (0.25, 0.55, 0.78)), ("hand", (0.5, 0.4, 0.4)), ("far", (0.3, 2.5, 0.5))] {
             for k in 0..4u8 { f.push(Photo { name: format!("cel_{n}_{k}"), src_file: eu, choice: vec![], clock: 0.0, face: vec![], cam, by_part: false, cel: k, body: &[] }); }
         }
-        for (ti, t) in [0.3f32, 0.625, 1.3].into_iter().enumerate() { for src_file in [eu, "merged"] {
-            f.push(Photo { name: format!("celpose_{ti}_{}", if src_file == eu { "pieces" } else { "merged" }), src_file, choice: vec![], clock: t, face: vec![], cam: (0.35, 1.25, 0.5), by_part: false, cel: 1, body: &[] });
+        for (ti, t) in [0.3f32, 0.625, 1.3].into_iter().enumerate() { {
+            f.push(Photo { name: format!("celpose_{ti}_pieces"), src_file: eu, choice: vec![], clock: t, face: vec![], cam: (0.35, 1.25, 0.5), by_part: false, cel: 1, body: &[] });
         } }
         for (n, r) in [("middle", vec![("blink_L", 0.6), ("blink_R", 0.6)]), ("closed", vec![("blink_L", 1.0), ("blink_R", 1.0)]), ("A", vec![("mouth_A", 1.0)]), ("O", vec![("mouth_O", 1.0)])] {
             f.push(Photo { name: format!("celface_{n}"), src_file: eu, choice: vec![], clock: 0.0, face: r, cam: (0.25, 0.55, 0.78), by_part: false, cel: 1, body: &[] });
@@ -396,8 +387,8 @@ impl Script {
             for pp in [false, true] { f.push(Photo { name: format!("celswap_{n}_{}", if pp { "color" } else { "skin" }), src_file: eu, choice: e.clone(), clock: 0.625, face: vec![], cam: (0.35, 1.3, 0.5), by_part: pp, cel: 1, body: &[] }); }
         }
         // 6. body controls (the same types as in photos.py)
-        for (n, v) in KINDS { for (t, cam) in [(0.0f32, (0.35, 1.75, 0.55)), (0.625, (0.35, 1.75, 0.55)), (1.875, (1.3, 1.75, 0.55))] { for src_file in [eu, "merged"] {
-            f.push(Photo { name: format!("body_{n}_{}_{}", (t * 1000.0) as u32, if src_file == eu { "pieces" } else { "merged" }), src_file, choice: vec![], clock: t, face: vec![], cam, by_part: false, cel: 1, body: v });
+        for (n, v) in KINDS { for (t, cam) in [(0.0f32, (0.35, 1.75, 0.55)), (0.625, (0.35, 1.75, 0.55)), (1.875, (1.3, 1.75, 0.55))] { {
+            f.push(Photo { name: format!("body_{n}_{}_pieces", (t * 1000.0) as u32), src_file: eu, choice: vec![], clock: t, face: vec![], cam, by_part: false, cel: 1, body: v });
         } } }
         // 9. clothes
         for (b, src_file) in [("m", "male"), ("f", "female")] { for l in 0..LOOKS.len() {
@@ -494,17 +485,17 @@ impl Script {
         Self { dir, photos: f, i: 0, wait: 0, requested: false, target: None }
     }
 }
-fn open_test(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>, mut imgs: ResMut<Assets<Image>>, mut r: ResMut<Script>) {
-    for a in ["male", "female", "merged"] { per_puppet(&mut c, &srv, &mut graphs, a); }
+fn open_test(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>, mut imgs: ResMut<Assets<Image>>, loose_res: Res<Standalones>, mut r: ResMut<Script>) {
+    for (a, _) in BODIES.iter() { per_puppet(&mut c, &srv, &mut graphs, &loose_res, a); }
     let mut im = Image::new_target_texture(700, 700, TextureFormat::Rgba8UnormSrgb, None);
     im.texture_descriptor.usage |= TextureUsages::COPY_SRC;
     let h = imgs.add(im); r.target = Some(h.clone());
     c.spawn((Camera3d::default(), RenderTarget::Image(h.into()), Tonemapping::None, Gaze, Transform::default()));
 }
-fn run_test(mut c: Commands, mut r: ResMut<Script>, mut est: ResMut<State>, mut med: ResMut<Measures>, bones: Query<(Entity, &Name, &GlobalTransform)>, parents: Query<&ChildOf>, puppets: Query<&Puppet>, pieces: Query<&Piece>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>, (loose_res, loose_set, joints): (Res<Standalones>, Query<&Standalone>, Res<Joints>)) {
+fn run_test(mut c: Commands, mut r: ResMut<Script>, mut est: ResMut<State>, mut med: ResMut<Measures>, bones: Query<(Entity, &Name, &GlobalTransform)>, parents: Query<&ChildOf>, puppets: Query<&Puppet>, ready: Query<&Bones>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>, (loose_res, loose_set): (Res<Standalones>, Query<&Standalone>)) {
     *t0 += 1;
     if *t0 > 30000 { println!("TEST RAN OUT OF TIME at photo {}", r.i); sair.write(AppExit::error()); return }
-    if pieces.iter().count() < 2 * joints.0 { return }
+    if ready.iter().count() < BODIES.len() { return }
     if r.i >= r.photos.len() {
         if shots.iter().count() == 0 { println!("TEST END {} photos", r.photos.len()); sair.write(AppExit::Success); }
         return;
@@ -575,8 +566,8 @@ fn run_test(mut c: Commands, mut r: ResMut<Script>, mut est: ResMut<State>, mut 
 
 // ---------- measure performance: --bench [how many puppets] ----------
 #[derive(Resource)] struct Gauge { n: usize, frames: usize, times: Vec<f32>, before: std::time::Instant }
-fn open_bench(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>, mut imgs: ResMut<Assets<Image>>, m: Res<Gauge>, mut est: ResMut<State>) {
-    for _ in 0..m.n { per_puppet(&mut c, &srv, &mut graphs, BODIES[0].0); }
+fn open_bench(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>, mut imgs: ResMut<Assets<Image>>, m: Res<Gauge>, loose_res: Res<Standalones>, mut est: ResMut<State>) {
+    for _ in 0..m.n { per_puppet(&mut c, &srv, &mut graphs, &loose_res, BODIES[0].0); }
     est.walk = true; est.view.zoom = 3.0;
     let mut im = Image::new_target_texture(1280, 720, TextureFormat::Rgba8UnormSrgb, None); im.texture_descriptor.usage |= TextureUsages::COPY_SRC;
     c.spawn((Camera3d::default(), RenderTarget::Image(imgs.add(im).into()), Tonemapping::None, Gaze, Transform::default()));

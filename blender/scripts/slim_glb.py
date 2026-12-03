@@ -68,3 +68,19 @@ def only_the_piece(src_file):
     for s in j['scenes']: s['nodes'] = [new_one[q] for q in s['nodes'] if q in new_one]
     j['nodes'] = [N[x] for x in sorted(stays)]; t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); rest = d[20 + n:]
     open(src_file, 'wb').write(struct.pack('<4sII', b'glTF', 2, 20 + len(t) + len(rest)) + struct.pack('<I4s', len(t), b'JSON') + t + rest)
+
+def no_springs(src_file):
+    """Removes from the body's file the bones of the clothes that sway: each piece brings its own."""
+    d = open(src_file, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + n]); N = j['nodes']
+    stays = [i for i, x in enumerate(N) if not x.get('name', '').startswith('spring_')]; new_one = {x: k for k, x in enumerate(stays)}
+    for x in N:
+        if 'children' in x: x['children'] = [new_one[c] for c in x['children'] if c in new_one]
+        if not x.get('children', [1]): del x['children']
+    for s in j['skins']:
+        s['joints'] = [new_one[q] for q in s['joints']]
+        if 'skeleton' in s: s['skeleton'] = new_one[s['skeleton']]
+    for a in j.get('animations', []):
+        for c in a['channels']: c['target']['node'] = new_one[c['target']['node']]
+    for s in j['scenes']: s['nodes'] = [new_one[q] for q in s['nodes'] if q in new_one]
+    j['nodes'] = [N[x] for x in stays]; t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); rest = d[20 + n:]
+    open(src_file, 'wb').write(struct.pack('<4sII', b'glTF', 2, 20 + len(t) + len(rest)) + struct.pack('<I4s', len(t), b'JSON') + t + rest)

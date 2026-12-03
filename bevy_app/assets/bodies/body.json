@@ -1,5 +1,0 @@
-{
-  "id": "body",
-  "abstract": true,
-  "fields": { "skin": { "name": "Skin", "kind": "color", "default": "#F3BC97" } }
-}
