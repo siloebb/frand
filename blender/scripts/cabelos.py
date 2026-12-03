@@ -79,7 +79,8 @@ def fazer(ctx, slot, variante, r):
                 chv = f'{num:02d}'; num += 1
                 for k, t in enumerate(g['mola']['juntas']):
                     u = U[ini] + (1 - U[ini]) * t; x = next(y for y in range(1, len(U)) if U[y] >= u - 1e-9); ff = (u - U[x - 1]) / (U[x] - U[x - 1]); w = cai['corpo'] * t
-                    js.append((u, dict(osso=f'mola_{slot}_{variante}_{chv}_{k}', pos=P[x - 1].lerp(P[x], ff), segue={'mixamorig:Head': 1 - w, **({'mixamorig:Spine2': w} if w else {})})))
+                    gro = min(1, g.get('raiz', .55) + u * 1.6) * max(0, 1 - max(0, (u - .4) / .6) ** g.get('ponta', 1.8))
+                    js.append((u, dict(raio=min(g['larg'], g['esp']) * .5 * gro, osso=f'mola_{slot}_{variante}_{chv}_{k}', pos=P[x - 1].lerp(P[x], ff), segue={'mixamorig:Head': 1 - w, **({'mixamorig:Spine2': w} if w else {})})))
                 m = {k: v for k, v in g['mola'].items() if k != 'juntas'}; molas.setdefault(str(m), dict(**m, correntes=[]))['correntes'].append([j for _, j in js])
             def peso(u):
                 if not js or u <= js[0][0]: return dict(cab)

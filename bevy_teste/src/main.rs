@@ -375,6 +375,12 @@ impl Roteiro {
                 f.push(Foto { nome: format!("cabelo_twintails_{b}_mola_{n}_{}_f{forca}", (t * 1000.0) as u32), arq, escolha: vec![], tempo: t, rosto: vec![], cam: (0.5, 1.8, 0.5), por_parte: false, cel: 1, corpo: &[] });
             } }
         }
+        // 17. bracos empurrando o cabelo: os momentos em que ele mais atravessava
+        for (b, arq) in [("m", "masculino"), ("f", "feminino")] { for (v, n, t) in [("twintails", "anda", 0.65f32), ("twintails", "gira", 0.78), ("twintails", "gira", 0.9), ("longo", "anda", 0.68), ("longo", "gira", 0.68), ("longo", "gira", 0.75)] {
+            for (k, giro) in [0.4f32, 1.6, 3.1, 4.7].into_iter().enumerate() {
+                f.push(Foto { nome: format!("cabelo_{v}_{b}_braco{k}_mola_{n}_{}", (t * 1000.0) as u32), arq, escolha: vec![], tempo: t, rosto: vec![], cam: (giro, 1.2, 0.45), por_parte: false, cel: 1, corpo: &[] });
+            }
+        } }
         // 10. saia balancando
         for (b, arq) in [("m", "masculino"), ("f", "feminino")] { for (tp, v) in [("normal", &[][..]), ("forte", TIPOS[3].1), ("gordo", TIPOS[4].1)] {
             for (n, t) in [("anda", 0.4f32), ("anda", 0.8), ("anda", 1.1), ("anda", 1.5), ("anda", 1.9), ("anda", 2.3), ("gira", 1.2), ("gira", 1.7), ("gira", 2.2)] {

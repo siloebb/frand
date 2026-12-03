@@ -3086,12 +3086,14 @@
     [
      {
       "osso": "mola_cabelo-lados_chanel_00_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-lados_chanel_00_1",
+      "raio": 0.0132,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3099,6 +3101,7 @@
      },
      {
       "osso": "mola_cabelo-lados_chanel_00_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3108,12 +3111,14 @@
     [
      {
       "osso": "mola_cabelo-lados_chanel_01_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-lados_chanel_01_1",
+      "raio": 0.0132,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3121,6 +3126,7 @@
      },
      {
       "osso": "mola_cabelo-lados_chanel_01_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3130,12 +3136,14 @@
     [
      {
       "osso": "mola_cabelo-lados_chanel_02_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-lados_chanel_02_1",
+      "raio": 0.0132,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3143,6 +3151,7 @@
      },
      {
       "osso": "mola_cabelo-lados_chanel_02_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3152,12 +3161,14 @@
     [
      {
       "osso": "mola_cabelo-lados_chanel_03_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-lados_chanel_03_1",
+      "raio": 0.0132,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3165,6 +3176,7 @@
      },
      {
       "osso": "mola_cabelo-lados_chanel_03_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3181,12 +3193,14 @@
     [
      {
       "osso": "mola_cabelo-lados_longo_00_0",
+      "raio": 0.0128,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-lados_longo_00_1",
+      "raio": 0.009,
       "segue": {
        "mixamorig:Head": 0.8,
        "mixamorig:Spine2_forma": 0.2
@@ -3194,6 +3208,7 @@
      },
      {
       "osso": "mola_cabelo-lados_longo_00_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.6,
        "mixamorig:Spine2_forma": 0.4
@@ -3203,12 +3218,14 @@
     [
      {
       "osso": "mola_cabelo-lados_longo_01_0",
+      "raio": 0.0128,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-lados_longo_01_1",
+      "raio": 0.009,
       "segue": {
        "mixamorig:Head": 0.8,
        "mixamorig:Spine2_forma": 0.2
@@ -3216,6 +3233,7 @@
      },
      {
       "osso": "mola_cabelo-lados_longo_01_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.6,
        "mixamorig:Spine2_forma": 0.4
@@ -3225,12 +3243,14 @@
     [
      {
       "osso": "mola_cabelo-lados_longo_02_0",
+      "raio": 0.0128,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-lados_longo_02_1",
+      "raio": 0.0091,
       "segue": {
        "mixamorig:Head": 0.8,
        "mixamorig:Spine2_forma": 0.2
@@ -3238,6 +3258,7 @@
      },
      {
       "osso": "mola_cabelo-lados_longo_02_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.6,
        "mixamorig:Spine2_forma": 0.4
@@ -3247,12 +3268,14 @@
     [
      {
       "osso": "mola_cabelo-lados_longo_03_0",
+      "raio": 0.0128,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-lados_longo_03_1",
+      "raio": 0.0091,
       "segue": {
        "mixamorig:Head": 0.8,
        "mixamorig:Spine2_forma": 0.2
@@ -3260,6 +3283,7 @@
      },
      {
       "osso": "mola_cabelo-lados_longo_03_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.6,
        "mixamorig:Spine2_forma": 0.4
@@ -3276,12 +3300,14 @@
     [
      {
       "osso": "mola_cabelo-tras_chanel_00_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_chanel_00_1",
+      "raio": 0.0131,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3289,6 +3315,7 @@
      },
      {
       "osso": "mola_cabelo-tras_chanel_00_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3298,12 +3325,14 @@
     [
      {
       "osso": "mola_cabelo-tras_chanel_01_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_chanel_01_1",
+      "raio": 0.0133,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3311,6 +3340,7 @@
      },
      {
       "osso": "mola_cabelo-tras_chanel_01_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3320,12 +3350,14 @@
     [
      {
       "osso": "mola_cabelo-tras_chanel_02_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_chanel_02_1",
+      "raio": 0.013,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3333,6 +3365,7 @@
      },
      {
       "osso": "mola_cabelo-tras_chanel_02_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3342,12 +3375,14 @@
     [
      {
       "osso": "mola_cabelo-tras_chanel_03_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_chanel_03_1",
+      "raio": 0.0133,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3355,6 +3390,7 @@
      },
      {
       "osso": "mola_cabelo-tras_chanel_03_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3364,12 +3400,14 @@
     [
      {
       "osso": "mola_cabelo-tras_chanel_04_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_chanel_04_1",
+      "raio": 0.0131,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3377,6 +3415,7 @@
      },
      {
       "osso": "mola_cabelo-tras_chanel_04_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3386,12 +3425,14 @@
     [
      {
       "osso": "mola_cabelo-tras_chanel_05_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_chanel_05_1",
+      "raio": 0.0133,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3399,6 +3440,7 @@
      },
      {
       "osso": "mola_cabelo-tras_chanel_05_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3408,12 +3450,14 @@
     [
      {
       "osso": "mola_cabelo-tras_chanel_06_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_chanel_06_1",
+      "raio": 0.0131,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3421,6 +3465,7 @@
      },
      {
       "osso": "mola_cabelo-tras_chanel_06_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3430,12 +3475,14 @@
     [
      {
       "osso": "mola_cabelo-tras_chanel_07_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_chanel_07_1",
+      "raio": 0.0133,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3443,6 +3490,7 @@
      },
      {
       "osso": "mola_cabelo-tras_chanel_07_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3452,12 +3500,14 @@
     [
      {
       "osso": "mola_cabelo-tras_chanel_08_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_chanel_08_1",
+      "raio": 0.0131,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3465,6 +3515,7 @@
      },
      {
       "osso": "mola_cabelo-tras_chanel_08_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3474,12 +3525,14 @@
     [
      {
       "osso": "mola_cabelo-tras_chanel_09_0",
+      "raio": 0.015,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_chanel_09_1",
+      "raio": 0.0134,
       "segue": {
        "mixamorig:Head": 0.945,
        "mixamorig:Spine2_forma": 0.055
@@ -3487,6 +3540,7 @@
      },
      {
       "osso": "mola_cabelo-tras_chanel_09_2",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.9,
        "mixamorig:Spine2_forma": 0.1
@@ -3503,12 +3557,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_00_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_00_1",
+      "raio": 0.0157,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3516,6 +3572,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_00_2",
+      "raio": 0.0101,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3523,6 +3580,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_00_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3532,12 +3590,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_01_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_01_1",
+      "raio": 0.0159,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3545,6 +3605,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_01_2",
+      "raio": 0.0103,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3552,6 +3613,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_01_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3561,12 +3623,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_02_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_02_1",
+      "raio": 0.0157,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3574,6 +3638,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_02_2",
+      "raio": 0.01,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3581,6 +3646,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_02_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3590,12 +3656,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_03_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_03_1",
+      "raio": 0.0159,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3603,6 +3671,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_03_2",
+      "raio": 0.0103,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3610,6 +3679,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_03_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3619,12 +3689,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_04_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_04_1",
+      "raio": 0.0157,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3632,6 +3704,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_04_2",
+      "raio": 0.01,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3639,6 +3712,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_04_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3648,12 +3722,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_05_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_05_1",
+      "raio": 0.0159,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3661,6 +3737,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_05_2",
+      "raio": 0.0103,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3668,6 +3745,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_05_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3677,12 +3755,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_06_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_06_1",
+      "raio": 0.0157,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3690,6 +3770,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_06_2",
+      "raio": 0.01,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3697,6 +3778,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_06_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3706,12 +3788,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_07_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_07_1",
+      "raio": 0.0159,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3719,6 +3803,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_07_2",
+      "raio": 0.0103,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3726,6 +3811,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_07_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3735,12 +3821,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_08_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_08_1",
+      "raio": 0.0157,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3748,6 +3836,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_08_2",
+      "raio": 0.01,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3755,6 +3844,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_08_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3764,12 +3854,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_09_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_09_1",
+      "raio": 0.0159,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3777,6 +3869,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_09_2",
+      "raio": 0.0103,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3784,6 +3877,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_09_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3793,12 +3887,14 @@
     [
      {
       "osso": "mola_cabelo-tras_longo_10_0",
+      "raio": 0.017,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_longo_10_1",
+      "raio": 0.0157,
       "segue": {
        "mixamorig:Head": 0.8075,
        "mixamorig:Spine2_forma": 0.1925
@@ -3806,6 +3902,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_10_2",
+      "raio": 0.0101,
       "segue": {
        "mixamorig:Head": 0.615,
        "mixamorig:Spine2_forma": 0.385
@@ -3813,6 +3910,7 @@
      },
      {
       "osso": "mola_cabelo-tras_longo_10_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.45,
        "mixamorig:Spine2_forma": 0.55
@@ -3829,12 +3927,14 @@
     [
      {
       "osso": "mola_cabelo-tras_rabo_00_0",
+      "raio": 0.0421,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_rabo_00_1",
+      "raio": 0.0497,
       "segue": {
        "mixamorig:Head": 0.955,
        "mixamorig:Spine2_forma": 0.045
@@ -3842,6 +3942,7 @@
      },
      {
       "osso": "mola_cabelo-tras_rabo_00_2",
+      "raio": 0.0353,
       "segue": {
        "mixamorig:Head": 0.9025,
        "mixamorig:Spine2_forma": 0.0975
@@ -3849,6 +3950,7 @@
      },
      {
       "osso": "mola_cabelo-tras_rabo_00_3",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.85,
        "mixamorig:Spine2_forma": 0.15
@@ -3865,12 +3967,14 @@
     [
      {
       "osso": "mola_cabelo-tras_twintails_00_0",
+      "raio": 0.0349,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_twintails_00_1",
+      "raio": 0.0567,
       "segue": {
        "mixamorig:Head": 0.9784,
        "mixamorig:Spine2_forma": 0.0216
@@ -3878,6 +3982,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_00_2",
+      "raio": 0.0786,
       "segue": {
        "mixamorig:Head": 0.9568,
        "mixamorig:Spine2_forma": 0.0432
@@ -3885,6 +3990,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_00_3",
+      "raio": 0.0817,
       "segue": {
        "mixamorig:Head": 0.9352,
        "mixamorig:Spine2_forma": 0.0648
@@ -3892,6 +3998,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_00_4",
+      "raio": 0.0587,
       "segue": {
        "mixamorig:Head": 0.9076,
        "mixamorig:Spine2_forma": 0.0924
@@ -3899,6 +4006,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_00_5",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.88,
        "mixamorig:Spine2_forma": 0.12
@@ -3908,12 +4016,14 @@
     [
      {
       "osso": "mola_cabelo-tras_twintails_01_0",
+      "raio": 0.0349,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_twintails_01_1",
+      "raio": 0.0567,
       "segue": {
        "mixamorig:Head": 0.9784,
        "mixamorig:Spine2_forma": 0.0216
@@ -3921,6 +4031,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_01_2",
+      "raio": 0.0786,
       "segue": {
        "mixamorig:Head": 0.9568,
        "mixamorig:Spine2_forma": 0.0432
@@ -3928,6 +4039,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_01_3",
+      "raio": 0.0817,
       "segue": {
        "mixamorig:Head": 0.9352,
        "mixamorig:Spine2_forma": 0.0648
@@ -3935,6 +4047,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_01_4",
+      "raio": 0.0587,
       "segue": {
        "mixamorig:Head": 0.9076,
        "mixamorig:Spine2_forma": 0.0924
@@ -3942,6 +4055,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_01_5",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.88,
        "mixamorig:Spine2_forma": 0.12
@@ -3958,12 +4072,14 @@
     [
      {
       "osso": "mola_cabelo-tras_twintails_02_0",
+      "raio": 0.0192,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_twintails_02_1",
+      "raio": 0.0339,
       "segue": {
        "mixamorig:Head": 0.97,
        "mixamorig:Spine2_forma": 0.03
@@ -3971,6 +4087,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_02_2",
+      "raio": 0.04,
       "segue": {
        "mixamorig:Head": 0.94,
        "mixamorig:Spine2_forma": 0.06
@@ -3978,6 +4095,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_02_3",
+      "raio": 0.0267,
       "segue": {
        "mixamorig:Head": 0.91,
        "mixamorig:Spine2_forma": 0.09
@@ -3985,6 +4103,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_02_4",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.88,
        "mixamorig:Spine2_forma": 0.12
@@ -3994,12 +4113,14 @@
     [
      {
       "osso": "mola_cabelo-tras_twintails_03_0",
+      "raio": 0.0192,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_twintails_03_1",
+      "raio": 0.034,
       "segue": {
        "mixamorig:Head": 0.97,
        "mixamorig:Spine2_forma": 0.03
@@ -4007,6 +4128,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_03_2",
+      "raio": 0.04,
       "segue": {
        "mixamorig:Head": 0.94,
        "mixamorig:Spine2_forma": 0.06
@@ -4014,6 +4136,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_03_3",
+      "raio": 0.0267,
       "segue": {
        "mixamorig:Head": 0.91,
        "mixamorig:Spine2_forma": 0.09
@@ -4021,6 +4144,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_03_4",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.88,
        "mixamorig:Spine2_forma": 0.12
@@ -4037,12 +4161,14 @@
     [
      {
       "osso": "mola_cabelo-tras_twintails_04_0",
+      "raio": 0.0186,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_twintails_04_1",
+      "raio": 0.0335,
       "segue": {
        "mixamorig:Head": 0.97,
        "mixamorig:Spine2_forma": 0.03
@@ -4050,6 +4176,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_04_2",
+      "raio": 0.0401,
       "segue": {
        "mixamorig:Head": 0.94,
        "mixamorig:Spine2_forma": 0.06
@@ -4057,6 +4184,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_04_3",
+      "raio": 0.0269,
       "segue": {
        "mixamorig:Head": 0.91,
        "mixamorig:Spine2_forma": 0.09
@@ -4064,6 +4192,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_04_4",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.88,
        "mixamorig:Spine2_forma": 0.12
@@ -4073,12 +4202,14 @@
     [
      {
       "osso": "mola_cabelo-tras_twintails_05_0",
+      "raio": 0.0186,
       "segue": {
        "mixamorig:Head": 1.0
       }
      },
      {
       "osso": "mola_cabelo-tras_twintails_05_1",
+      "raio": 0.0335,
       "segue": {
        "mixamorig:Head": 0.97,
        "mixamorig:Spine2_forma": 0.03
@@ -4086,6 +4217,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_05_2",
+      "raio": 0.0401,
       "segue": {
        "mixamorig:Head": 0.94,
        "mixamorig:Spine2_forma": 0.06
@@ -4093,6 +4225,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_05_3",
+      "raio": 0.0269,
       "segue": {
        "mixamorig:Head": 0.91,
        "mixamorig:Spine2_forma": 0.09
@@ -4100,6 +4233,7 @@
      },
      {
       "osso": "mola_cabelo-tras_twintails_05_4",
+      "raio": 0.0,
       "segue": {
        "mixamorig:Head": 0.88,
        "mixamorig:Spine2_forma": 0.12
@@ -4116,6 +4250,7 @@
     [
      {
       "osso": "mola_calca_saia_00_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.67565,
        "mixamorig:Hips_forma": 0.31261,
@@ -4125,6 +4260,7 @@
      },
      {
       "osso": "mola_calca_saia_00_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4134,6 +4270,7 @@
      },
      {
       "osso": "mola_calca_saia_00_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4145,6 +4282,7 @@
     [
      {
       "osso": "mola_calca_saia_01_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.65531,
        "mixamorig:Hips_forma": 0.32032,
@@ -4154,6 +4292,7 @@
      },
      {
       "osso": "mola_calca_saia_01_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4163,6 +4302,7 @@
      },
      {
       "osso": "mola_calca_saia_01_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4174,6 +4314,7 @@
     [
      {
       "osso": "mola_calca_saia_02_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.5404,
        "mixamorig:Hips_forma": 0.35984,
@@ -4183,6 +4324,7 @@
      },
      {
       "osso": "mola_calca_saia_02_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.72175,
        "mixamorig:Hips_forma": 0.2,
@@ -4192,6 +4334,7 @@
      },
      {
       "osso": "mola_calca_saia_02_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.74003,
        "mixamorig:Hips_forma": 0.2,
@@ -4203,6 +4346,7 @@
     [
      {
       "osso": "mola_calca_saia_03_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:Hips_forma": 0.4453,
        "mixamorig:RightUpLeg_forma": 0.26298,
@@ -4212,6 +4356,7 @@
      },
      {
       "osso": "mola_calca_saia_03_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.40001,
        "mixamorig:LeftUpLeg_forma": 0.39999,
@@ -4221,6 +4366,7 @@
      },
      {
       "osso": "mola_calca_saia_03_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.40001,
        "mixamorig:LeftUpLeg_forma": 0.39999,
@@ -4232,6 +4378,7 @@
     [
      {
       "osso": "mola_calca_saia_04_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.55533,
        "mixamorig:Hips_forma": 0.35073,
@@ -4241,6 +4388,7 @@
      },
      {
       "osso": "mola_calca_saia_04_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.72135,
        "mixamorig:Hips_forma": 0.2,
@@ -4250,6 +4398,7 @@
      },
      {
       "osso": "mola_calca_saia_04_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.73953,
        "mixamorig:Hips_forma": 0.2,
@@ -4261,6 +4410,7 @@
     [
      {
       "osso": "mola_calca_saia_05_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.66564,
        "mixamorig:Hips_forma": 0.31328,
@@ -4270,6 +4420,7 @@
      },
      {
       "osso": "mola_calca_saia_05_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4279,6 +4430,7 @@
      },
      {
       "osso": "mola_calca_saia_05_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4290,6 +4442,7 @@
     [
      {
       "osso": "mola_calca_saia_06_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.67791,
        "mixamorig:Hips_forma": 0.31127,
@@ -4299,6 +4452,7 @@
      },
      {
       "osso": "mola_calca_saia_06_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4308,6 +4462,7 @@
      },
      {
       "osso": "mola_calca_saia_06_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4319,6 +4474,7 @@
     [
      {
       "osso": "mola_calca_saia_07_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.65257,
        "mixamorig:Hips_forma": 0.34393,
@@ -4328,6 +4484,7 @@
      },
      {
       "osso": "mola_calca_saia_07_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4337,6 +4494,7 @@
      },
      {
       "osso": "mola_calca_saia_07_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4348,6 +4506,7 @@
     [
      {
       "osso": "mola_calca_saia_08_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:Hips_forma": 0.48516,
        "mixamorig:RightUpLeg_forma": 0.45842,
@@ -4356,6 +4515,7 @@
      },
      {
       "osso": "mola_calca_saia_08_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.721,
        "mixamorig:Hips_forma": 0.2,
@@ -4364,6 +4524,7 @@
      },
      {
       "osso": "mola_calca_saia_08_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.73908,
        "mixamorig:Hips_forma": 0.2,
@@ -4374,6 +4535,7 @@
     [
      {
       "osso": "mola_calca_saia_09_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:Hips_forma": 0.56728,
        "mixamorig:RightUpLeg_forma": 0.21744,
@@ -4382,6 +4544,7 @@
      },
      {
       "osso": "mola_calca_saia_09_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.40004,
        "mixamorig:LeftUpLeg_forma": 0.39996,
@@ -4390,6 +4553,7 @@
      },
      {
       "osso": "mola_calca_saia_09_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:RightUpLeg_forma": 0.40006,
        "mixamorig:LeftUpLeg_forma": 0.39994,
@@ -4400,6 +4564,7 @@
     [
      {
       "osso": "mola_calca_saia_10_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:Hips_forma": 0.49328,
        "mixamorig:LeftUpLeg_forma": 0.44948,
@@ -4409,6 +4574,7 @@
      },
      {
       "osso": "mola_calca_saia_10_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.7208,
        "mixamorig:Hips_forma": 0.2,
@@ -4418,6 +4584,7 @@
      },
      {
       "osso": "mola_calca_saia_10_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.73883,
        "mixamorig:Hips_forma": 0.2,
@@ -4429,6 +4596,7 @@
     [
      {
       "osso": "mola_calca_saia_11_0",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.65108,
        "mixamorig:Hips_forma": 0.34371,
@@ -4438,6 +4606,7 @@
      },
      {
       "osso": "mola_calca_saia_11_1",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4447,6 +4616,7 @@
      },
      {
       "osso": "mola_calca_saia_11_2",
+      "raio": 0.004,
       "segue": {
        "mixamorig:LeftUpLeg_forma": 0.8,
        "mixamorig:Hips_forma": 0.2,
@@ -4476,6 +4646,48 @@
    "ate": "mixamorig:Neck",
    "escala": "mixamorig:Spine2_forma",
    "raio": 0.0609
+  },
+  {
+   "de": "mixamorig:LeftArm",
+   "ate": "mixamorig:LeftForeArm",
+   "escala": "mixamorig:LeftArm_forma",
+   "raio": 0.0319,
+   "braco": true
+  },
+  {
+   "de": "mixamorig:LeftForeArm",
+   "ate": "mixamorig:LeftHand",
+   "escala": "mixamorig:LeftForeArm_forma",
+   "raio": 0.0274,
+   "braco": true
+  },
+  {
+   "de": "mixamorig:LeftHand",
+   "ate": "mixamorig:LeftHandMiddle2",
+   "escala": "mixamorig:LeftHand",
+   "raio": 0.032,
+   "braco": true
+  },
+  {
+   "de": "mixamorig:RightArm",
+   "ate": "mixamorig:RightForeArm",
+   "escala": "mixamorig:RightArm_forma",
+   "raio": 0.0311,
+   "braco": true
+  },
+  {
+   "de": "mixamorig:RightForeArm",
+   "ate": "mixamorig:RightHand",
+   "escala": "mixamorig:RightForeArm_forma",
+   "raio": 0.0283,
+   "braco": true
+  },
+  {
+   "de": "mixamorig:RightHand",
+   "ate": "mixamorig:RightHandMiddle2",
+   "escala": "mixamorig:RightHand",
+   "raio": 0.0323,
+   "braco": true
   }
  ]
 }

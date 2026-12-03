@@ -919,6 +919,16 @@ for v in {v for k in FACES if k.startswith('torso') for vs, _ in FACES[k] for v 
     t_ = (POS[v] - a_).dot(b_ - a_) / (b_ - a_).length_squared
     if 0 < t_ < 1 and POS[v].y > 0: ds.append((POS[v] - a_.lerp(b_, t_)).length)
 COL.append(dict(de='mixamorig:Spine1', ate='mixamorig:Neck', escala='mixamorig:Spine2_forma', raio=round(sorted(ds)[len(ds) // 2], 4)))
+# bracos e maos: se mexem, entao empurram mesmo quando entram no lugar de repouso do cabelo ou da saia ("braco")
+def raio_de(classe, a_, b_):
+    ds = []
+    for v in {v for k in FACES if k == classe for vs, _ in FACES[k] for v in vs}:
+        t_ = (POS[v] - a_).dot(b_ - a_) / (b_ - a_).length_squared
+        if 0 <= t_ <= 1: ds.append((POS[v] - a_.lerp(b_, t_)).length)
+    return round(sorted(ds)[len(ds) * 3 // 4], 4)
+for s, nl in {'E': 'Left', 'D': 'Right'}.items():
+    for de_, ate_, classe, esc_ in (('Arm', 'ForeArm', 'braco_', 'Arm_forma'), ('ForeArm', 'Hand', 'antebraco_', 'ForeArm_forma'), ('Hand', 'HandMiddle2', 'mao_', 'Hand')):
+        COL.append(dict(de=f'mixamorig:{nl}{de_}', ate=f'mixamorig:{nl}{ate_}', escala=f'mixamorig:{nl}{esc_}', raio=raio_de(classe + s, cabeca(nl + de_), cabeca(nl + ate_)), braco=True))
 print('COLISORES', COL); molas.preparar(arm, MOLAS, COL)
 painel_pecas.register(); painel_pecas.de_fabrica()
 for scr in bpy.data.screens:

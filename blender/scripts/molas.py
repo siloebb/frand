@@ -6,7 +6,7 @@ import bpy, json
 from medidas import ESCALA
 
 def preparar(arm, molas, colisores):
-    """molas: {peca: dict(freq, amortece, cone, correntes=[[dict(osso, pos, segue)]])}. Chamar depois de medidas.preparar."""
+    """molas: {peca: dict(freq, amortece, cone, correntes=[[dict(osso, pos, segue, raio)]])}. raio: grossura da mecha ali, para o braco encostar por fora. Chamar depois de medidas.preparar."""
     inv = arm.matrix_world.inverted(); forma = lambda n: n + '_forma' if n + '_forma' in ESCALA else n
     juntas = [(j, c[k + 1] if k + 1 < len(c) else None, c[k - 1]) for m in molas.values() for c in m['correntes'] for k, j in enumerate(c)]
     for ob in bpy.data.objects: ob.select_set(False)
@@ -21,7 +21,7 @@ def preparar(arm, molas, colisores):
         for n, w in j['segue'].items():
             t = c.targets.new(); t.target = arm; t.subtarget = forma(n); t.weight = w
     arm['molas'] = json.dumps({n: {**{k: v for k, v in m.items() if k != 'correntes'},
-        'correntes': [[dict(osso=j['osso'], segue={forma(n_): round(w, 5) for n_, w in j['segue'].items()}) for j in c] for c in m['correntes']]} for n, m in molas.items()})
+        'correntes': [[dict(osso=j['osso'], raio=round(j.get('raio', .004), 4), segue={forma(n_): round(w, 5) for n_, w in j['segue'].items()}) for j in c] for c in m['correntes']]} for n, m in molas.items()})
     arm['colisores'] = json.dumps(colisores)
 
 def tabela(arm): return dict(molas=json.loads(arm['molas']), colisores=json.loads(arm['colisores']))
