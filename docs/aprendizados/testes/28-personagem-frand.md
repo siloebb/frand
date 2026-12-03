@@ -6,7 +6,7 @@ Um arquivo só, para guardar, mandar para alguém e continuar editando.
 | Quero... | Onde |
 |---|---|
 | Salvar | aba **Ficha** → **Salvar** (vai para `characters/`) |
-| Exportar para outro lugar | aba **Ficha** → **Exportar .frand...** |
+| Exportar para outro lugar | aba **Ficha** → Exportar **.frand** |
 | Abrir um salvo | aba **Ficha**, clicando na foto |
 | Abrir um que recebi | arraste para a janela, ou aba **Importar** |
 

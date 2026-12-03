@@ -4,7 +4,7 @@
 //!  credits.txt                 who made the pieces that ask for credit
 //!  pieces/<slot>/<piece>.frand the same files of the pieces folder, whole. Factory pieces stay out: every app has them
 //! The file may come from anyone: each piece inside goes through the same checks as a loose one (package.rs).
-use crate::{camera::CamView, frand, glb, lang::tr, measures::Measures, package::{self, Package, Rules}, sheet, standalone::Standalones, State};
+use crate::{camera::CamView, frand, glb, lang::tr, measures::Measures, package::{self, Package, Rules}, sheet, standalone::Standalones, vrm, State};
 use bevy::{camera::RenderTarget, core_pipeline::tonemapping::Tonemapping, ecs::system::NonSendMarker, prelude::*, render::{render_resource::{TextureFormat, TextureUsages}, view::screenshot::{Screenshot, ScreenshotCaptured}}, tasks::{block_on, poll_once, IoTaskPool, Task}};
 use std::{collections::BTreeMap, fs, io::{Cursor, Read, Seek}, path::{Path, PathBuf}};
 
@@ -81,7 +81,8 @@ pub fn ask(_here: NonSendMarker, mut s: ResMut<Saver>, mut est: ResMut<State>, m
         s.win = Some((ext, IoTaskPool::get().spawn(async move { d.await.map(|f| f.path().to_path_buf()) })));
     }
     let Some((ext, t)) = &mut s.win else { return }; let ext = *ext; let Some(r) = block_on(poll_once(t)) else { return }; s.win = None;
-    if let Some(p) = r { let p = p.with_extension(ext); let r = if ext == glb::EXT { glb::build(&est, &med, &loose_res).and_then(|d| fs::write(&p, d).map_err(|e| e.to_string())) } else { s.save(p.clone(), &est, &med, &loose_res) }; est.message = match r { Ok(()) => format!("exported: {}", p.display()), Err(e) => format!("not exported: {e}") } }
+    if let Some(p) = r { let p = p.with_extension(ext); let model = match ext { glb::EXT => Some(glb::build(&est, &med, &loose_res)), vrm::EXT => Some(vrm::build(&est, &med, &loose_res)), _ => None };
+        let r = match model { Some(d) => d.and_then(|d| fs::write(&p, d).map_err(|e| e.to_string())), None => s.save(p.clone(), &est, &med, &loose_res) }; est.message = match r { Ok(()) => format!("exported: {}", p.display()), Err(e) => format!("not exported: {e}") } }
 }
 /// A second camera, which draws to an image: it works even with the window hidden.
 pub fn shoot(mut c: Commands, mut s: ResMut<Saver>, loose_res: Res<Standalones>, med: Res<Measures>, mut imgs: ResMut<Assets<Image>>) {

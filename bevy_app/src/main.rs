@@ -4,7 +4,7 @@
 //!  cargo run --offline -- --test DIR    no window: takes the check photos into DIR and exits
 mod standalone; mod camera;
 mod cel; mod body; mod character;
-mod expression; mod frand; mod glb;
+mod expression; mod frand; mod glb; mod vrm;
 mod sheet; mod backdrop; mod importer;
 mod lang; mod package; mod visual;
 mod measures; mod spring; mod panel; mod parts; mod trim; mod piece_view;
@@ -45,6 +45,7 @@ struct State {
     face: expression::Look, // what the person chose; blinking and talking go on top (expression.rs)
     view: CamView,
     name: String, message: String, // character sheet
+    author: String, // goes in the .vrm; kept with the Visual options
     fixed_time: Option<f32>, // test only: frozen moment of the animation
     step: Option<f32>, // test only: sways the clothes, one fixed step per frame
     cut_away: bool, // hides the skin under the clothes; only the test turns it off, to compare
@@ -56,7 +57,7 @@ impl Default for State {
             parts: default(),
             walk: false, blink: true, talk: false, by_part: false, body: BODIES[0].0.into(), skin: SKIN, cel: Cel::default(), backdrop: default(),
             face: default(),
-            view: CamView::default(), name: String::new(), message: String::new(), fixed_time: None, step: None, cut_away: true, spring: true, spin: false,
+            view: CamView::default(), name: String::new(), message: String::new(), author: String::new(), fixed_time: None, step: None, cut_away: true, spring: true, spin: false,
         }
     }
 }

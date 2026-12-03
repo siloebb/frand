@@ -51,6 +51,7 @@ Start here: [README](README.md) (folders and how to run), [decisions](docs/apren
 | Writing `.frand` files | `blender/scripts/frand_file.py` |
 | Saving, opening and exporting a character | `bevy_app/src/character.rs` |
 | Exporting the finished character as `.glb` | `bevy_app/src/glb.rs` |
+| Exporting it as `.vrm` (names and permissions in `bevy_app/assets/vrm.json`) | `bevy_app/src/vrm.rs` |
 | Wearing the pieces | `bevy_app/src/standalone.rs` |
 | Importing in the app and opening `.frand` | `bevy_app/src/importer.rs` and `package.rs` |
 | Piece tab | `bevy_app/src/piece_view.rs` |

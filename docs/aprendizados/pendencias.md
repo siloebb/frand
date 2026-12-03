@@ -46,5 +46,7 @@
 - [ ] Ver na janela a aba Ficha com fotos e testar Exportar com o mouse.
 - [x] Exportar o personagem em `.glb` (teste 29).
 - [ ] Abrir o `.glb` exportado numa engine de jogo.
-- [ ] Exportar o personagem em `.vrm`.
+- [x] Exportar o personagem em `.vrm` (teste 30).
+- [ ] Abrir o `.vrm` num programa que leia VRM.
+- [ ] Exportar em VRM 0.x, para programas antigos.
 - [ ] Crédito dos desenhos da íris dentro do `.frand`.

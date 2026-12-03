@@ -124,9 +124,9 @@ fn tab_sheet(ui: &mut egui::Ui, est: &mut State, med: &mut Measures, loose_res: 
             *sheets = sheet::listing();
         }
     });
-    ui.horizontal(|ui| { let w = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0;
-        if ui.add_sized([w, 28.0], egui::Button::new(tr("Export .frand..."))).on_hover_text(tr("One file with everything, to keep or send to someone")).clicked() { saver.ask = Some(crate::frand::EXT) }
-        if ui.add_sized([w, 28.0], egui::Button::new(tr("Export .glb..."))).on_hover_text(tr("3D model for games and other programs")).clicked() { saver.ask = Some(crate::glb::EXT) } });
+    ui.horizontal(|ui| { ui.label(tr("Export")); let w = (ui.available_width() - ui.spacing().item_spacing.x * 2.0) / 3.0;
+        for (ext, hint) in [(crate::frand::EXT, tr("One file with everything, to keep or send to someone")), (crate::glb::EXT, tr("3D model for games and other programs")), (crate::vrm::EXT, tr("Avatar for streaming and virtual worlds"))] { if ui.add_sized([w, 28.0], egui::Button::new(format!(".{ext}"))).on_hover_text(hint).clicked() { saver.ask = Some(ext) } } });
+    ui.horizontal(|ui| { ui.label(tr("Author")); ui.add(egui::TextEdit::singleline(&mut est.author).hint_text(tr("your name, for the .vrm")).desired_width(f32::INFINITY)); });
     if !est.message.is_empty() { ui.add_space(4.0); ui.label(RichText::new(tr(&est.message)).italics().color(GRAY)); } });
     card(ui, |ui| { ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Open")).strong().size(15.0));

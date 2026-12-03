@@ -11,7 +11,7 @@
 - **Peça pode servir num corpo só** (`fits` no `piece.json`). Ex.: o corpete é só do feminino, a pedido do usuário.
 - **Modelo baixado precisa de crédito** em `CREDITS.md`: autor, licença e o que mudou.
 - **Só `.frand`:** o corpo e cada peça são um `.frand`, e o app só mostra o que está neles ([teste 27](testes/27-so-frand.md)).
-- **Exportar, nesta ordem:** `.frand` do personagem ([teste 28](testes/28-personagem-frand.md), feito), depois `.glb` ([teste 29](testes/29-exportar-glb.md), feito) e, por último, `.vrm`.
+- **Exportar, nesta ordem:** `.frand` do personagem ([teste 28](testes/28-personagem-frand.md), feito), depois `.glb` ([teste 29](testes/29-exportar-glb.md), feito) e, por último, `.vrm` ([teste 30](testes/30-exportar-vrm.md), feito).
 - **Um nome só, `.frand`:** corpo, peça e personagem. O arquivo principal de dentro diz qual é.
 - **Tudo em inglês**, menos estas docs. A UI tem pt e en ([teste 26](testes/26-ingles-e-idiomas.md)).
 - Versões usadas: Blender 5.3.0, Bevy 0.20.1, bevy_egui 0.43.1.

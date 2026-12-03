@@ -13,9 +13,9 @@ pub const EXT: &str = "glb";
 const SHAPE: &str = "_shape";
 
 // ---------- reading ----------
-#[derive(Clone)] struct Node { name: String, parent: Option<usize>, t: Transform }
+#[derive(Clone)] pub struct Node { pub name: String, parent: Option<usize>, pub t: Transform }
 /// A .glb in memory.
-struct Src { j: Value, bin: Vec<u8>, nodes: Vec<Node> }
+pub struct Src { pub j: Value, bin: Vec<u8>, pub nodes: Vec<Node> }
 fn idx(v: &Value) -> Option<usize> { v.as_u64().map(|x| x as usize) }
 fn list(v: &Value) -> &[Value] { v.as_array().map_or(&[], |x| x) }
 fn nums<const N: usize>(v: &Value, or: [f32; N]) -> [f32; N] { std::array::from_fn(|i| v[i].as_f64().map_or(or[i], |x| x as f32)) }
@@ -51,7 +51,7 @@ impl Src {
     }
     fn vec3(&self, i: &Value) -> Option<Vec<Vec3>> { Some(self.numbers(i)?.as_chunks::<3>().0.iter().map(|x| Vec3::from_array(*x)).collect()) }
     /// Where each node is, with each one's place given by `f`.
-    fn places(&self, f: impl Fn(usize) -> Transform) -> Vec<Mat4> {
+    pub fn places(&self, f: impl Fn(usize) -> Transform) -> Vec<Mat4> {
         let own: Vec<Mat4> = (0..self.nodes.len()).map(|i| f(i).to_matrix()).collect();
         (0..own.len()).map(|i| { let (mut m, mut p) = (own[i], self.nodes[i].parent); for _ in 0..own.len() { let Some(x) = p else { break }; m = own[x] * m; p = self.nodes[x].parent } m }).collect()
     }
@@ -60,7 +60,7 @@ impl Src {
         let a = &self.j["animations"][0]; list(&a["channels"]).iter().map(|c| { let s = &a["samplers"][idx(&c["sampler"])?]; Some(Curve { node: idx(&c["target"]["node"])?, path: text(&c["target"]["path"]).into(), times: self.numbers(&s["input"])?, values: self.numbers(&s["output"])?, step: s["interpolation"] == "STEP" }) }).collect()
     }
 }
-struct Curve { node: usize, path: String, times: Vec<f32>, values: Vec<f32>, step: bool }
+pub struct Curve { node: usize, path: String, times: Vec<f32>, values: Vec<f32>, step: bool }
 impl Curve {
     fn at(&self, t: f32) -> [f32; 4] {
         let w = if self.path == "rotation" { 4 } else { 3 }; let v = |i: usize| -> [f32; 4] { std::array::from_fn(|k| if k < w { self.values[i * w + k] } else { 0.0 }) };
@@ -76,27 +76,28 @@ fn posed(src: &Src, curves: &[Curve], t: f32) -> Vec<Transform> {
 
 // ---------- the character ----------
 /// A bone of the finished skeleton: no scale, `place` and `turn` in the world.
-struct Bone { name: String, parent: Option<usize>, place: Vec3, turn: Quat }
+pub struct Bone { pub name: String, pub parent: Option<usize>, pub place: Vec3, pub turn: Quat }
 /// A joint of a loose lock or cloth: the body bones it follows, how much, and where it is as seen from each.
+/// What pushes the cloth, and the chains that sway: each joint's bone and thickness. Only the .vrm can hold it (vrm.rs).
+pub struct Collider { pub bone: usize, pub from: Vec3, pub until: Vec3, pub radius: f32, pub arm: bool, pub leg: bool }
+pub struct Spring { pub freq: f32, pub damping: f32, pub motion: f32, pub legs: bool, pub chains: Vec<Vec<(usize, f32)>> }
 struct Sway { bone: usize, follows: Vec<(usize, f32, Mat4)> }
-#[derive(Default)] struct Chunk { pos: Vec<Vec3>, nor: Vec<Vec3>, uv: Vec<f32>, joints: Vec<[u16; 4]>, weights: Vec<[f32; 4]>, tri: Vec<u32>, keys: Vec<(Vec<Vec3>, Vec<Vec3>)> }
+#[derive(Default)] pub struct Chunk { pub pos: Vec<Vec3>, nor: Vec<Vec3>, uv: Vec<f32>, joints: Vec<[u16; 4]>, weights: Vec<[f32; 4]>, tri: Vec<u32>, pub keys: Vec<(Vec<Vec3>, Vec<Vec3>)> }
 /// A mesh: its name, shape keys and chunks, one for each material.
-struct Shape { name: String, keys: Vec<String>, chunks: BTreeMap<usize, Chunk> }
+pub struct Shape { pub name: String, pub keys: Vec<String>, pub chunks: BTreeMap<usize, Chunk> }
 /// What a model's mesh may use: the skin matrix and the finished bone of each joint.
 type Joints = Vec<(Mat4, usize)>;
 
 pub fn build(est: &State, med: &Measures, loose_res: &Standalones) -> Result<Vec<u8>, String> {
-    let id = loose_res.id(&est.body).ok_or("this body does not exist")?;
-    let body = frand::read(&frand::body_file(id), "body.glb").and_then(|d| Src::new(&d)).ok_or("broken body model")?;
-    make(est, med, loose_res, &body).map(|f| f.write(&est.name))
+    let f = make(est, med, loose_res)?; let idle: Vec<_> = f.bones.iter().map(|b| (b.turn, b.place)).collect(); let (j, bin) = f.json(&est.name, &idle); Ok(pack(&j, &bin))
 }
-struct Finished { bones: Vec<Bone>, shapes: Vec<Shape>, mats: Vec<Value>, images: Vec<(String, Vec<u8>, &'static str)>, textures: Vec<Value>, samplers: Vec<Value>, curves: Vec<Curve>, weights: expression::Look, credits: Vec<String> }
+pub struct Finished { pub bones: Vec<Bone>, pub shapes: Vec<Shape>, mats: Vec<Value>, images: Vec<(String, Vec<u8>, &'static str)>, textures: Vec<Value>, samplers: Vec<Value>, pub curves: Vec<Curve>, pub weights: expression::Look, pub credits: Vec<String>, pub colliders: Vec<Collider>, pub springs: Vec<Spring> }
 
-fn make(est: &State, med: &Measures, loose_res: &Standalones, body: &Src) -> Result<Finished, String> {
-    let id = loose_res.id(&est.body).ok_or("this body does not exist")?; let broken = |n: &str| format!("broken model: {n}"); let measured = |n: &Node, t: Transform| { let (scale, translation) = med.place(&est.body, &n.name, t.scale, t.translation); Transform { scale, translation, ..t } };
+pub fn make(est: &State, med: &Measures, loose_res: &Standalones) -> Result<Finished, String> {
+    let id = loose_res.id(&est.body).ok_or("this body does not exist")?; let body = &frand::read(&frand::body_file(id), "body.glb").and_then(|d| Src::new(&d)).ok_or("broken body model")?; let broken = |n: &str| format!("broken model: {n}"); let measured = |n: &Node, t: Transform| { let (scale, translation) = med.place(&est.body, &n.name, t.scale, t.translation); Transform { scale, translation, ..t } };
     let idle = body.places(|i| body.nodes[i].t); let now = body.places(|i| measured(&body.nodes[i], body.nodes[i].t));
     let skeleton = skeleton(body, &idle, &now);
-    let mut f = Finished { bones: skeleton.0, shapes: vec![], mats: vec![], images: vec![], textures: vec![], samplers: vec![], curves: vec![], weights: default(), credits: vec![] }; let to = skeleton.1;
+    let mut f = Finished { bones: skeleton.0, shapes: vec![], mats: vec![], images: vec![], textures: vec![], samplers: vec![], curves: vec![], weights: default(), credits: vec![], colliders: vec![], springs: vec![] }; let to = skeleton.1;
     let bone: HashMap<&str, usize> = body.nodes.iter().enumerate().map(|(i, n)| (n.name.as_str(), i)).collect();
     let (covered, off) = (med.cat.covered(&est.parts), med.cat.off(&est.parts)); let mut ink = Ink { paints: med.cat.paints(&est.parts, est.skin), skin: est.skin, done: default() };
     let (mut skins, mut sways): (Vec<Skin>, Vec<Sway>) = default();
@@ -108,16 +109,17 @@ fn make(est: &State, med: &Measures, loose_res: &Standalones, body: &Src) -> Res
         if let Some(s) = Skin::load(&j["skin"]) { skins.push(s) }
         if let Some(c) = loose_res.sheet(b, &u.piece).and_then(|x| x["credit"].as_str()).filter(|c| !c.is_empty()) { let c = format!("{who}: {c}"); if !f.credits.contains(&c) { f.credits.push(c) } }
         let spots = src.places(|i| src.nodes[i].t); let mut spring: HashMap<String, (Mat4, usize)> = HashMap::new(); let used = used_joints(&src, &format!("{slot}__{}", u.piece)).ok_or_else(|| broken(&who))?;
-        for chain in list(&j["springs"]).iter().flat_map(|m| list(&m["chains"])) {
+        for (m, chain) in list(&j["springs"]).iter().flat_map(|m| list(&m["chains"]).iter().map(move |c| (m, c))) {
             if !list(chain).iter().any(|e| used.contains(text(&e["bone"]))) { continue } // the other side's
-            let mut parent = None;
+            let (mut parent, mut links) = (None, vec![]); let num = |v: &Value| v.as_f64().unwrap_or(0.0) as f32; let before = f.bones.len();
             for e in list(chain) {
                 let n = text(&e["bone"]); let i = src.nodes.iter().position(|x| x.name == n).ok_or_else(|| broken(&who))?;
                 let mut follows: Vec<(usize, f32, Mat4)> = e["follows"].as_object().into_iter().flatten().filter_map(|(s, w)| { let (s, w) = (*bone.get(s.as_str())?, w.as_f64()? as f32); (w > 0.0).then(|| (s, w, idle[s].inverse() * spots[i])) }).collect();
                 follows.sort_by(|a, b| b.1.total_cmp(&a.1)); let strongest = follows.first().map(|x| to[x.0]).ok_or_else(|| broken(&who))?; let home = blend(&follows, &now);
                 let k = f.bones.iter().position(|x| x.name == n).unwrap_or_else(|| { f.bones.push(Bone { name: n.into(), parent: Some(parent.unwrap_or(strongest)), place: home.w_axis.truncate(), turn: spots[i].to_scale_rotation_translation().1 }); sways.push(Sway { bone: f.bones.len() - 1, follows }); f.bones.len() - 1 });
-                spring.insert(n.into(), (home, k)); parent = Some(k);
+                spring.insert(n.into(), (home, k)); parent = Some(k); links.push((k, num(&e["radius"]) * home.x_axis.truncate().length()));
             }
+            if f.bones.len() > before && links.len() > 1 { f.springs.push(Spring { freq: num(&m["freq"]), damping: num(&m["damping"]), motion: med.cat.motion(&est.parts, slot), legs: m["legs"] == true, chains: vec![links] }) }
         }
         for (i, n) in src.nodes.iter().enumerate().filter(|x| x.1.name == format!("{slot}__{}", u.piece)) {
             let joints = joints(&src, i, |n| spring.get(n).copied().or_else(|| bone.get(n).map(|b| (now[*b], to[*b])))).ok_or_else(|| broken(&who))?;
@@ -129,6 +131,11 @@ fn make(est: &State, med: &Measures, loose_res: &Standalones, body: &Src) -> Res
         if idx(&body.j["nodes"][i]["mesh"]).is_none() { continue }
         let joints = joints(body, i, |n| bone.get(n).map(|b| (now[*b], to[*b]))).ok_or_else(|| broken("body"))?;
         f.take(body, i, &n.name, &joints, &mut ink, |m| !m.strip_prefix("part_").is_some_and(|c| covered.iter().any(|x| x == c)), Some(&skins)).ok_or_else(|| broken("body"))?;
+    }
+    let rules: Value = crate::BODIES.iter().find(|x| x.0 == est.body).and_then(|x| serde_json::from_str(x.1).ok()).unwrap_or_default();
+    for c in list(&rules["colliders"]) {
+        let node = |k: &str| bone.get(text(&c[k])).copied(); let (Some(a), Some(b), Some(s)) = (node("from"), node("until"), node("scale")) else { continue }; let at = |i: usize| now[i].w_axis.truncate();
+        f.colliders.push(Collider { bone: to[a], from: at(a), until: at(b), radius: c["radius"].as_f64().unwrap_or(0.0) as f32 * now[s].x_axis.truncate().length(), arm: c["arm"] == true, leg: c["leg"] == true });
     }
     f.shapes.retain(|s| !s.chunks.is_empty());
     let face = med.expressions.clean(&est.face); f.weights = med.expressions.controls.iter().map(|k| (k.clone(), expression::weight(k, &face, &med.expressions))).collect();
@@ -240,9 +247,10 @@ impl Finished {
     }
     /// The bone as seen from its parent.
     fn local(&self, i: usize) -> (Quat, Vec3) { let b = &self.bones[i]; match b.parent { Some(p) => { let p = &self.bones[p]; ((p.turn.inverse() * b.turn).normalize(), p.turn.inverse() * (b.place - p.place)) } None => (b.turn, b.place) } }
-    fn write(&self, name: &str) -> Vec<u8> {
+    /// The file's text and data. `rest`: where each bone is (turn, place) when nothing moves it.
+    pub fn json(&self, name: &str, rest: &[(Quat, Vec3)]) -> (Value, Vec<u8>) {
         let mut o = Out::default(); let n = self.bones.len();
-        let mut nodes: Vec<Value> = (0..n).map(|i| { let (q, v) = self.local(i); let kids: Vec<usize> = (0..n).filter(|k| self.bones[*k].parent == Some(i)).collect(); let mut x = json!({"name": self.bones[i].name, "rotation": q.to_array(), "translation": v.to_array()}); if !kids.is_empty() { x["children"] = json!(kids) } x }).collect();
+        let mut nodes: Vec<Value> = (0..n).map(|i| { let (q, v) = match self.bones[i].parent { Some(p) => ((rest[p].0.inverse() * rest[i].0).normalize(), rest[p].0.inverse() * (rest[i].1 - rest[p].1)), None => rest[i] }; let kids: Vec<usize> = (0..n).filter(|k| self.bones[*k].parent == Some(i)).collect(); let mut x = json!({"name": self.bones[i].name, "rotation": q.to_array(), "translation": v.to_array()}); if !kids.is_empty() { x["children"] = json!(kids) } x }).collect();
         let inv: Vec<f32> = self.bones.iter().flat_map(|b| Mat4::from_rotation_translation(b.turn, b.place).inverse().to_cols_array()).collect();
         let skin = json!({"name": "Skeleton", "joints": (0..n).collect::<Vec<_>>(), "inverseBindMatrices": o.floats(&inv, "MAT4", None, false), "skeleton": 0});
         let mut meshes = vec![]; let mut top: Vec<usize> = (0..n).filter(|i| self.bones[*i].parent.is_none()).collect();
@@ -268,9 +276,12 @@ impl Finished {
         let mut j = json!({"asset": asset, "scene": 0, "scenes": [{"name": "Scene", "nodes": [nodes.len() - 1]}], "nodes": nodes, "meshes": meshes, "skins": [skin], "materials": self.mats, "accessors": o.accessors, "bufferViews": o.views, "buffers": [{"byteLength": o.bin.len()}]});
         if !channels.is_empty() { j["animations"] = json!([{"name": "walk", "channels": channels, "samplers": samplers}]) }
         for (k, v) in [("images", images), ("textures", self.textures.clone()), ("samplers", self.samplers.clone())] { if !v.is_empty() { j[k] = json!(v) } }
-        let mut t = serde_json::to_vec(&j).unwrap_or_default(); while !t.len().is_multiple_of(4) { t.push(b' ') }
-        let mut r = b"glTF".to_vec(); for x in [2, (28 + t.len() + o.bin.len()) as u32, t.len() as u32, 0x4E4F534A] { r.extend(u32::to_le_bytes(x)) } r.extend(t); r.extend((o.bin.len() as u32).to_le_bytes()); r.extend(b"BIN\0"); r.extend(&o.bin); r
+        (j, o.bin)
     }
+}
+pub fn pack(j: &Value, bin: &[u8]) -> Vec<u8> {
+    let mut t = serde_json::to_vec(j).unwrap_or_default(); while !t.len().is_multiple_of(4) { t.push(b' ') }
+    let mut r = b"glTF".to_vec(); for x in [2, (28 + t.len() + bin.len()) as u32, t.len() as u32, 0x4E4F534A] { r.extend(u32::to_le_bytes(x)) } r.extend(t); r.extend((bin.len() as u32).to_le_bytes()); r.extend(b"BIN\0"); r.extend(bin); r
 }
 /// The turn inside a matrix that may be a little stretched.
 fn turn(m: Mat4) -> Quat { let x = m.x_axis.truncate().normalize_or(Vec3::X); let z = x.cross(m.y_axis.truncate()).normalize_or(Vec3::Z); Quat::from_mat3(&Mat3::from_cols(x, z.cross(x), z)).normalize() }
@@ -290,10 +301,10 @@ impl Out {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use crate::character;
-    fn app(body: &str) -> (State, Measures, Standalones) { let m = Measures::load(&crate::BODIES); let e = State { body: body.into(), parts: m.cat.factory(), ..default() }; (e, m, Standalones::load()) }
+    pub fn app(body: &str) -> (State, Measures, Standalones) { let m = Measures::load(&crate::BODIES); let e = State { body: body.into(), parts: m.cat.factory(), ..default() }; (e, m, Standalones::load()) }
     fn extremes(m: &mut Measures, high: impl Fn(usize) -> bool) { for (i, (k, a, z)) in m.limits.clone().into_iter().enumerate() { m.value.insert(k, if high(i) { z } else { a }); } }
     fn body_src(e: &State, s: &Standalones) -> Src { Src::new(&frand::read(&frand::body_file(s.id(&e.body).unwrap()), "body.glb").unwrap()).unwrap() }
     /// Every corner of every triangle, by material: where it is with the bones in `at`, and one shape key fully on.
@@ -332,7 +343,7 @@ mod tests {
         }
         r
     }
-    fn valid(d: &[u8], who: &str) -> Src {
+    pub fn valid(d: &[u8], who: &str) -> Src {
         let g = gltf::Gltf::from_slice(d).unwrap_or_else(|e| panic!("{who}: {e}")); assert_eq!(g.skins().count(), 1, "{who}"); let n = g.skins().next().unwrap().joints().count(); let blob = g.blob.clone().unwrap();
         let mut names = BTreeSet::new(); for x in g.nodes() { assert!(names.insert(x.name().unwrap().to_string()), "{who}: two nodes called {}", x.name().unwrap()); assert_eq!(x.transform().decomposed().2, [1.0; 3], "{who}") }
         for p in g.meshes().flat_map(|m| m.primitives().collect::<Vec<_>>()) {

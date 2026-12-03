@@ -3,7 +3,7 @@
 O personagem pronto num arquivo 3D comum, para jogos e outros programas.
 
 ## Como usar
-Aba **Ficha** → **Exportar .glb...**
+Aba **Ficha** → Exportar **.glb**
 
 | Arquivo | Para quê |
 |---|---|
