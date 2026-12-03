@@ -4,7 +4,8 @@
   "order": 90,
   "kind": "clothing",
   "default": "tshirt",
-  "fields": {"color": {"uses": "color", "default": "#3F78B5"}},
+  "fields": {"color": {"uses": "color", "default": "#3F78B5"}, "pattern": {"uses": "pattern"}},
+  "paints": {"fabric": [{"drawing": "pattern.drawing", "color": "pattern.color", "repeat": "pattern.repeat"}]},
   "variants": {
     "tshirt": {
       "layer": 2,

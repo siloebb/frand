@@ -268,16 +268,16 @@ fn colors(est: Res<State>, cs: Res<Colors>, mut mats: ResMut<Assets<StandardMate
     *before = Some(now);
     let k = &est.cel;
     // the shadow table is only rebuilt when the shadow rule changes, and only if there is a textured piece
-    if cs.0.values().any(|x| x.texture.is_some()) && !tab.as_ref().is_some_and(|x| (x.0.own, x.0.strength, x.0.shadow) == (k.own, k.strength, k.shadow)) { *tab = Some((k.clone(), imgs.add(cel::table(k)))) }
-    let paints = med.cat.paints(&est.parts, est.skin);
-    for (m, p) in &paints { if let Paint::Palette(side, c) = p {
+    let paints = med.cat.paints(&est.parts, est.skin); let cloth = paints.values().any(|p| matches!(p, Paint::Fabric(_)));
+    if (cloth || cs.0.values().any(|x| x.texture.is_some())) && !tab.as_ref().is_some_and(|x| (x.0.own, x.0.strength, x.0.shadow) == (k.own, k.strength, k.shadow)) { *tab = Some((k.clone(), imgs.add(cel::table(k)))) }
+    for (m, p) in &paints { if !matches!(p, Paint::Color(_)) {
         if pals.get(m).is_some_and(|x| x.2 == *p) { continue }
-        let (a, b) = parts::palette(*side, c);
+        let (a, b) = match p { Paint::Palette(side, c) => parts::palette(*side, c), Paint::Fabric(l) => (parts::fabric(l), Image::default()), Paint::Color(_) => continue };
         pals.insert(m.clone(), (imgs.add(a), imgs.add(b), p.clone())); // new image: swapping the pixels of an existing one only updates the largest size, and from afar the old color stays
     } }
     for (n, Inks { normal: h, cel: t, line, color: orig, texture }) in &cs.0 {
         let (body, n) = n.split_once('|').unwrap();
-        if let Some((a, b, c)) = pals.get(n).filter(|_| paints.contains_key(n)) {
+        if let Some((a, b, c)) = pals.get(n).filter(|_| matches!(paints.get(n), Some(Paint::Palette(..)))) {
             let glows = c.glows();
             if let Some(mut m) = mats.get_mut(h) { m.base_color = Color::WHITE; m.base_color_texture = Some(a.clone()); m.emissive_texture = Some(b.clone()); m.emissive = if glows { LinearRgba::WHITE * 4.0 } else { LinearRgba::BLACK }; m.alpha_mode = AlphaMode::Opaque; }
             if let Some(mut m) = toons.get_mut(t) { m.color = LinearRgba::WHITE; m.glow = Vec4::new(0.0, 1.0, 0.0, 0.0); m.palette = Some(a.clone()); }
@@ -285,14 +285,18 @@ fn colors(est: Res<State>, cs: Res<Colors>, mut mats: ResMut<Assets<StandardMate
         }
         let color = if let Some(x) = n.split_once('+').filter(|_| est.by_part && paints.get(n) == Some(&Paint::Color(est.skin))).and_then(|x| cs.0.get(&format!("{body}|part_{}", parts::base(x.0.trim_start_matches("fabric_"))))) { x.color } // follows the skin
             else if let Some(Paint::Color(c)) = paints.get(n) { Color::linear_rgb(c[0], c[1], c[2]) }
+            else if let Some(Paint::Fabric(_)) = paints.get(n) { Color::WHITE }
             else if !n.starts_with("part_") { continue }
             else if est.by_part { *orig } else { Color::linear_rgb(est.skin[0], est.skin[1], est.skin[2]) };
-        if let Some(mut m) = mats.get_mut(h) { m.base_color = color; }
+        // the image of a patterned cloth comes and goes; the one the piece brought stays
+        let texture = &pals.get(n).filter(|_| matches!(paints.get(n), Some(Paint::Fabric(_)))).map(|x| x.0.clone()).or(texture.clone());
+        if let Some(mut m) = mats.get_mut(h) { m.base_color = color; m.base_color_texture = texture.clone(); }
         if let Some(mut m) = toons.get_mut(t) {
+            m.palette = texture.clone(); m.glow.x = texture.is_some() as u8 as f32;
             m.color = color.into(); m.shadow = cel::shadow(m.color, k); m.shadows = tab.as_ref().filter(|_| texture.is_some()).map(|x| x.1.clone());
             m.tweak = Vec4::new(k.cut, k.softness, if k.three { 3.0 } else { 2.0 }, k.border);
         }
-        if let Some(mut m) = lines.get_mut(line) { m.measure.x = k.outline; let c = LinearRgba::from(color); m.color = if texture.is_some() && k.own_line { LinearRgba::rgb(c.red, c.green, c.blue) * (0.10 + k.line_light).powi(3) } else { cel::line(c, k) }; m.measure.z = (texture.is_some() && k.own_line) as u8 as f32; }
+        if let Some(mut m) = lines.get_mut(line) { m.texture = texture.clone(); m.measure.x = k.outline; let c = LinearRgba::from(color); m.color = if texture.is_some() && k.own_line { LinearRgba::rgb(c.red, c.green, c.blue) * (0.10 + k.line_light).powi(3) } else { cel::line(c, k) }; m.measure.z = (texture.is_some() && k.own_line) as u8 as f32; }
     }
 }
 /// Swaps each chunk's material and shows/hides the outline.
@@ -334,6 +338,12 @@ const PAIRS: [(&str, &str); 4] = [("eyes", r##"{"eye_L": {"piece": "angry", "iri
     ("hands", r##"{"hand_L": {"piece": "hook", "paint": "#9AA3AD"}, "hand_R": {"piece": "default", "nail": "#D8405F"}, "foot_L": {"piece": "hoof", "paint": "#3A2A20"}, "foot_R": {"piece": "block", "paint": "#4060C0"}, "nose": {"piece": "ball", "paint": "#D83A2E"}, "footwear": {"piece": "none"}}"##),
     ("nails", r##"{"hand_L": {"piece": "default", "nail": "#2050D0"}, "hand_R": {"piece": "big", "nail": "#D8405F"}}"##),
     ("hairs", r##"{"hair-base": {"color": "#202028"}, "hair-front": {"piece": "straight", "color": "#E03060"}, "hair-sides": {"piece": "long", "color": "#40A0E0", "motion": 0.5}, "hair-back": {"piece": "twintails", "motion": 2, "elastic": {"color": "#FFE040"}}, "pants": {"piece": "skirt", "motion": 1.5}}"##)];
+const PATTERNS: [(&str, &str); 6] = [("stripes", r##"{"shirt": {"piece": "long_sleeve", "color": "#FFFFFF", "pattern": {"drawing": "stripes", "color": "#D03030"}}, "pants": {"piece": "pants", "color": "#2E4A80", "pattern": {"drawing": "denim"}}, "footwear": {"piece": "shoe", "pattern": {"drawing": "checks", "repeat": 4}}}"##),
+    ("plaid", r##"{"shirt": {"piece": "tshirt", "color": "#B02A2A", "pattern": {"drawing": "plaid", "color": "#101020"}}, "pants": {"piece": "skirt", "color": "#E8D8B0", "pattern": {"drawing": "gingham", "color": "#805020", "repeat": 3}}, "footwear": {"piece": "boot", "pattern": {"drawing": "zigzag", "color": "#E0B060"}}}"##),
+    ("dots", r##"{"shirt": {"piece": "tank_top", "color": "#F28AB0", "pattern": {"drawing": "hearts"}}, "pants": {"piece": "shorts", "color": "#3A3F55", "pattern": {"drawing": "dots", "color": "#FFD040", "repeat": 3}}, "glove": {"piece": "glove", "pattern": {"drawing": "stars", "color": "#FFE080"}}}"##),
+    ("camo", r##"{"shirt": {"piece": "long_sleeve", "color": "#7A8A4A", "pattern": {"drawing": "knit", "color": "#E0E8C0"}}, "pants": {"piece": "pants", "color": "#7A8A4A", "pattern": {"drawing": "camouflage", "color": "#2A3A20", "repeat": 1}}}"##),
+    ("vertical", r##"{"shirt": {"piece": "tshirt", "color": "#204080", "pattern": {"drawing": "vertical_stripes", "color": "#F0F0F0"}}, "pants": {"piece": "skirt", "color": "#603080", "pattern": {"drawing": "flowers", "color": "#FFC0E0"}}, "footwear": {"piece": "boot", "pattern": {"drawing": "diagonal"}}}"##),
+    ("plain", r##"{"shirt": {"pattern": {"color": "#FF0000"}}}"##)];
 const SHADOWS: [(&str, &str, &str); 6] = [("brown", "#F3BC97", r##"{}"##),
     ("blond", "#FFE0C8", r##"{"hair-base": {"color": "#F2D06B"}, "hair-front": {"color": "#F2D06B"}, "hair-sides": {"color": "#F2D06B"}, "hair-back": {"color": "#F2D06B"}, "shirt": {"color": "#FFFFFF"}, "pants": {"color": "#3A4A7A"}}"##),
     ("black", "#8A5A3C", r##"{"hair-base": {"color": "#202028"}, "hair-front": {"color": "#202028"}, "hair-sides": {"color": "#202028"}, "hair-back": {"color": "#202028"}, "shirt": {"color": "#FFD83A"}, "pants": {"color": "#202020"}}"##),
@@ -469,6 +479,7 @@ impl Script {
             f.push(Photo { name: format!("iris_{r}-{b}-{n}"), src_file, choice: vec![], clock: 0.0, face: vec![], cam: (yaw, zoom, if n == "far" { 0.5 } else { z }), by_part: false, cel, body: &[] });
         } } }
         // 18. shadow in the piece's color and backdrops
+        for (b, src_file) in [("m", "male"), ("f", "female")] { for p in PATTERNS { for (n, yaw, cel) in [("front", 0.3f32, 1u8), ("back", 2.8, 1), ("side", 1.57, 1), ("no_cel", 0.3, 0)] { f.push(Photo { name: format!("pattern_{}-{b}_{n}", p.0), src_file, choice: vec![], clock: 0.0, face: vec![], cam: (yaw, 1.25, 0.45), by_part: false, cel, body: &[] }); } } }
         for n in SHADOWS { for k in [1u8, 3] { f.push(Photo { name: format!("shadow_{}_{k}", n.0), src_file: eu, choice: vec![], clock: 0.0, face: vec![], cam: (0.6, 1.25, 0.5), by_part: false, cel: k, body: &[] }); } }
         for i in 0..backdrop::preset_list().len() + backdrop::images().len() { f.push(Photo { name: format!("backdrop_{i}"), src_file: eu, choice: vec![], clock: 0.0, face: vec![], cam: (0.35, 1.25, 0.5), by_part: false, cel: 1, body: &[] }); }
         // 19. imported pieces (the examples): on both bodies, idle, walking and with other measures
@@ -538,7 +549,7 @@ fn run_test(mut c: Commands, mut r: ResMut<Script>, mut est: ResMut<State>, mut 
         if x.starts_with("pink") { for s in ["eyebrow_L", "eyebrow_R"] { est.parts.get_mut(s).unwrap().values.insert("color".into(), FieldValue::Color([0.80, 0.20, 0.86])); } }
         for k in ["left", "right", "up", "down"] { if x.ends_with(k) { est.face.insert(format!("gaze_{k}"), 1.0); } }
     }
-    if let Some(x) = f.name.strip_prefix("pair_").or(f.name.strip_prefix("iris_")) { let r = x.split('-').next().unwrap(); let mut a = vec![]; est.parts = parts::read_in(&cat, Some(&serde_json::from_str(PAIRS.iter().chain(&IRIS).find(|p| p.0 == r).unwrap().1).unwrap()), &mut a); assert!(a.is_empty(), "{a:?}") }
+    if let Some(x) = f.name.strip_prefix("pair_").or(f.name.strip_prefix("iris_")).or(f.name.strip_prefix("pattern_")) { let r = x.split('-').next().unwrap(); let mut a = vec![]; est.parts = parts::read_in(&cat, Some(&serde_json::from_str(PAIRS.iter().chain(&IRIS).chain(&PATTERNS).find(|p| p.0 == r).unwrap().1).unwrap()), &mut a); assert!(a.is_empty(), "{a:?}") }
     est.cel.own = std::env::var("SHADOW_SINGLE").is_err(); est.cel.own_line = std::env::var("LINE_SINGLE").is_err(); est.backdrop = default();
     if f.name.starts_with("import_") { est.parts = cat.factory(); let l = std::env::var("PIECES_PHOTO").unwrap_or("hat/straw,glasses/round,back/backpack,shirt/striped,nose/pig,ear/cat".into()); for (b, v) in l.split(',').filter_map(|x| x.split_once('/')) { assert!(cat.part(b).is_some_and(|p| p.has(v)), "{b}/{v}"); cat.wear(&mut est.parts, b, v) } }
     if let Some(x) = f.name.strip_prefix("shadow_") { let s = SHADOWS.iter().find(|s| x.starts_with(s.0)).unwrap(); let c = LinearRgba::from(Srgba::hex(s.1).unwrap()); est.skin = [c.red, c.green, c.blue]; let mut a = vec![]; est.parts = parts::read_in(&cat, Some(&serde_json::from_str(s.2).unwrap()), &mut a); assert!(a.is_empty(), "{a:?}") }

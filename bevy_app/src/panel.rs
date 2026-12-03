@@ -143,7 +143,7 @@ fn tab_sheet(ui: &mut egui::Ui, est: &mut State, med: &mut Measures, loose_res: 
 }
 /// One field on one row. Returns the new value.
 fn line(ui: &mut egui::Ui, id: &str, label: &str, d: &Field, v: FieldValue) -> Option<FieldValue> {
-    if let FieldValue::Number(n) = v { let mut l = [(label.to_string(), n, d.limits.0, d.limits.1, true)]; return sliders(ui, id, &mut l).map(|_| FieldValue::Number(l[0].1)) }
+    if let FieldValue::Number(n) = v { let mut l = [(label.to_string(), n, d.limits.0, d.limits.1, true)]; return sliders(ui, id, &mut l).map(|_| FieldValue::Number(if d.step > 0.0 { (l[0].1 / d.step).round() * d.step } else { l[0].1 })) }
     if let FieldValue::Choice(i) = v {
         ui.label(tr(label)); let l: Vec<(String, String)> = d.options.iter().map(|x| (x.clone(), tr(name(x)))).collect();
         return options(ui, Some(&d.options[i]), &l).and_then(|x| d.options.iter().position(|o| *o == x)).map(FieldValue::Choice)

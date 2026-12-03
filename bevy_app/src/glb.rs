@@ -184,9 +184,11 @@ impl Finished {
             p.insert("baseColorTexture".into(), json!({"index": self.image(n, png(side, cut(color))?, "image/png", smooth.clone())}));
             if glows { r["emissiveTexture"] = json!({"index": self.image(&format!("{n}_glow"), png(side, cut(light))?, "image/png", smooth)}); r["emissiveFactor"] = json!([1, 1, 1]) }
         } else {
-            let c = if skin { Some(ink.skin) } else if let Some(Paint::Color(c)) = ink.paints.get(n) { Some(*c) } else { None };
+            let cloth = if let Some(Paint::Fabric(l)) = ink.paints.get(n) { Some(png(parts::CLOTH, { let mut d = parts::fabric(l).data?; d.truncate(parts::CLOTH * parts::CLOTH * 4); d })?) } else { None };
+            let c = if skin { Some(ink.skin) } else if cloth.is_some() { Some([1.0; 3]) } else if let Some(Paint::Color(c)) = ink.paints.get(n) { Some(*c) } else { None };
             p.insert("baseColorFactor".into(), match c { Some(c) => json!([c[0], c[1], c[2], 1.0]), None => pbr.get("baseColorFactor").cloned().unwrap_or(json!([1, 1, 1, 1])) });
-            if let Some(t) = idx(&pbr["baseColorTexture"]["index"]) {
+            if let Some(d) = cloth { let k = self.image(n, d, "image/png", json!({"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497})); p.insert("baseColorTexture".into(), json!({"index": k})); }
+            else if let Some(t) = idx(&pbr["baseColorTexture"]["index"]) {
                 let t = &src.j["textures"][t]; let im = &src.j["images"][idx(&t["source"])?]; let d = src.view(&im["bufferView"])?.0.to_vec(); let kind = if im["mimeType"] == "image/jpeg" { "image/jpeg" } else { "image/png" };
                 let s = idx(&t["sampler"]).map_or(json!({}), |i| src.j["samplers"][i].clone()); let k = self.image(text(&im["name"]), d, kind, s); p.insert("baseColorTexture".into(), json!({"index": k}));
             }
@@ -383,6 +385,11 @@ pub mod tests {
         let dressed = count(&e); for p in &m.cat.parts { if p.clothing { m.cat.wear(&mut e.parts, &p.base, "none") } } assert!(dressed < count(&e));
         let g = Src::new(&build(&e, &m, &s).unwrap()).unwrap(); assert!(!g.nodes.iter().any(|n| n.name.ends_with(SHAPE)) && !g.nodes.iter().any(|n| n.name.starts_with("spring_shirt")));
         let off = m.cat.off(&e.parts); assert!(!off.is_empty() && !list(&g.j["materials"]).iter().any(|x| off.contains(text(&x["name"]))));
+    }
+    #[test] fn pattern_goes_along() {
+        let (mut e, m, s) = app("male"); e.parts = parts::read_in(&m.cat, Some(&json!({"shirt": {"piece": "tshirt", "pattern": {"drawing": "stripes"}}})), &mut vec![]); let d = build(&e, &m, &s).unwrap(); let g = valid(&d, "pattern");
+        if let Ok(p) = std::env::var("GLB_OUT") { std::fs::write(format!("{p}/pattern.glb"), &d).unwrap() }
+        let x = list(&g.j["materials"]).iter().find(|x| x["name"] == "fabric_shirt").unwrap(); let t = &g.j["textures"][idx(&x["pbrMetallicRoughness"]["baseColorTexture"]["index"]).unwrap()]; assert_eq!(g.j["samplers"][idx(&t["sampler"]).unwrap()]["wrapS"], 10497); assert_eq!(x["pbrMetallicRoughness"]["baseColorFactor"], json!([1.0, 1.0, 1.0, 1.0]));
     }
     #[test] fn expression_and_credit_go_along() {
         let (mut e, m, s) = app("female"); e.face.insert("mouth_smile".into(), 1.0); m.cat.wear(&mut e.parts, "hat", "cowboy"); let g = valid(&build(&e, &m, &s).unwrap(), "face"); assert!(text(&g.j["asset"]["copyright"]).contains("hat/cowboy"));

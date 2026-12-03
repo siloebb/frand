@@ -42,8 +42,8 @@ def new_mat(name, color):
 for k, c in COLORS.items():
     MATS[k] = new_mat('part_' + k, c); MATS[k]['part_color'] = c
 # palette: one image per slot (eye_L, mouth...). Each color takes a little square; the layered painted area (the iris) is on the left. The whole piece becomes a single draw
-SIDE_P = {b: 256 if ps.get('paints') else 64 for b, ps in PARTS.items()}; AREA = 192
-AREAS = {b: sorted(ps.get('paints', {})) for b, ps in PARTS.items()}
+SIDE_P = {b: 256 if set(ps.get('paints', {})) - {'fabric'} else 64 for b, ps in PARTS.items()}; AREA = 192
+AREAS = {b: sorted(set(ps.get('paints', {})) - {'fabric'}) for b, ps in PARTS.items()}
 CELLS, USED = defaultdict(dict), defaultdict(set)      # place of each color in the part's palette; what each piece uses
 def cell(b, m):
     cs = CELLS[b]
@@ -853,7 +853,7 @@ for b_, R_ in CLOTHES_P.items():
             ob['slot'] = slot_; ob['clothing'] = b_; ob['variant'] = var_; ob['active'] = var_ == R_['default']; ob['covers'] = ','.join(rec.get('covers', [])); ob.hide_viewport = ob.hide_render = not ob['active']
             print('CLOTHING', ob.name, 'v', len(data[0]), 'f', len(data[1]))
 # what each piece lets you change: only the fields it can use
-def uses(b, v): return lambda d: '*spring' in USED[b, v] if d['channel'] == 'motion' else bool((set(parts.materials(d)) | {m for m, x in parts.paint(PARTS[b]).items() if d['id'] in x}) & USED[b, v])
+def uses(b, v): return lambda d: '*spring' in USED[b, v] if d['channel'] == 'motion' else bool((set(parts.materials(d)) | {m for m, x in parts.paint(PARTS[b]).items() if d['id'] in x and not (m == 'fabric' and 'imported' in PARTS[b]['variants'][v])}) & USED[b, v])      # an imported piece has no place for the fabric's pattern
 INFO = {}
 for b_, p_ in PARTS.items():
     INFO[b_] = {k: p_.get(k, x) for k, x in (('name', b_), ('tab', ''), ('order', 0), ('sides', False), ('default', ''))} | dict(clothing=p_.get('kind') == 'clothing', optional=p_.get('optional', False), variants={})

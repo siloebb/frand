@@ -19,7 +19,7 @@ Status: **testing phase**. What works, what is missing and what we learned is in
 | `blender/bodies/` | One file per body: base mesh, divisions and sockets |
 | `blender/parts/` | One file per part (eye, hand, hair, shirt...): the pieces, the recipe and what can be changed in each |
 | `blender/hairstyles.json` | The ready hairstyles |
-| `blender/drawings/` | The PNGs of the iris and pupil. Add a file and it becomes an option (after rebuilding) |
+| `blender/drawings/` | The PNGs of the iris, the pupil and the fabric patterns. Add a file and it becomes an option (after rebuilding) |
 | `blender/expressions.json` | The recipe for mouths, eyelids, eyebrows and ready expressions |
 | `blender/parts_*.blend` | The finished scenes, one per body. Made by script: manual changes are lost |
 | `blender/pieces/` | Imported pieces ([how to, in Portuguese](docs/aprendizados/importar-peca.md)) |

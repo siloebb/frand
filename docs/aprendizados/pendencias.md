@@ -37,7 +37,8 @@
 - [ ] Corpete: três frestas finas na malha (não aparecem nas fotos) e a faixa de enfeite que ficou de fora.
 - [ ] Mão `default`: abertura minúscula na ponta do polegar esquerdo.
 - [ ] Com o zoom das letras mudado, o boneco fica fora do centro.
-- [ ] Textura nas roupas de fábrica.
+- [x] Textura nas roupas de fábrica: estampas (teste 32).
+- [ ] Estampa em peça importada, chapéu e acessório; ver a estampa num leitor de VRM.
 - [ ] Abrir `.frand` e fichas antigas (nomes em português).
 - [ ] Traduzir estas docs para o inglês.
 - [x] O corpo e as peças em `.frand`; o app só lê isso (teste 27).

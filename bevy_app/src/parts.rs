@@ -8,7 +8,7 @@ use std::{collections::{BTreeMap, BTreeSet}, sync::LazyLock};
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum FieldValue { Color([f32; 3]), Number(f32), Nothing, /** Drawing: which of the options list. */ Choice(usize) }
 /// A field: a color or a number. "iris.top" lives in the Iris group.
 #[derive(Clone, PartialEq)]
-pub struct Field { pub id: String, pub group: Vec<String>, pub name: String, pub kind: String, pub default_val: FieldValue, pub on: [f32; 3], pub limits: (f32, f32), pub options: Vec<String>, folder: String, pub targets: Vec<String>, palette: bool, pub channel: String, pub follows: String }
+pub struct Field { pub id: String, pub group: Vec<String>, pub name: String, pub kind: String, pub default_val: FieldValue, pub on: [f32; 3], pub limits: (f32, f32), /** It goes in steps of this (0 = any number). */ pub step: f32, pub options: Vec<String>, folder: String, pub targets: Vec<String>, palette: bool, pub channel: String, pub follows: String }
 #[derive(Clone, PartialEq)] pub struct Variant { pub id: String, pub name: String, pub covers: Vec<String>, pub fields: Vec<Field> }
 #[derive(Clone, PartialEq)] pub struct Part { pub base: String, pub name: String, pub tab: String, pub sides: bool, pub clothing: bool, pub optional: bool, pub default_val: String, pub variants: Vec<Variant> }
 #[derive(Clone, PartialEq, Default)] pub struct Catalog { pub parts: Vec<Part>, palettes: BTreeMap<String, Palette> }
@@ -25,7 +25,7 @@ fn field(d: &Value) -> Field {
     let t = |k: &str| d[k].as_str().unwrap_or("").to_string(); let n = |k: &str| d[k].as_f64().unwrap_or(0.0) as f32; let l = |k: &str| -> Vec<String> { d[k].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect() };
     let options: Vec<String> = l("options");
     let default_val = match &d["default"] { Value::String(x) if t("kind") == "drawing" => FieldValue::Choice(options.iter().position(|o| o == x).expect("drawing")), Value::String(h) => FieldValue::Color(color(h).expect("color")), Value::Number(_) => FieldValue::Number(n("default")), _ => FieldValue::Nothing };
-    Field { id: t("id"), group: l("group"), name: t("name"), kind: t("kind"), default_val, on: color(&t("on")).unwrap_or_default(), limits: (n("min"), n("max")), options, folder: t("folder"), targets: l("targets"), palette: d["palette"] == json!(true), channel: t("channel"), follows: t("follows") }
+    Field { id: t("id"), group: l("group"), name: t("name"), kind: t("kind"), default_val, on: color(&t("on")).unwrap_or_default(), limits: (n("min"), n("max")), step: n("step"), options, folder: t("folder"), targets: l("targets"), palette: d["palette"] == json!(true), channel: t("channel"), follows: t("follows") }
 }
 impl Field {
     /// Only the part's own pieces know how to use it: painted on the palette, inside a group or a drawing.
@@ -92,14 +92,18 @@ impl Catalog {
             let color = |k: &Value| self.color(u, skin, s, k.as_str()?, 4); let found = |k: &Value| fields.iter().find(|d| Some(d.id.as_str()) == k.as_str()).map(|d| (*d, x.value(d)));
             let num = |k: &Value, without: f32| if k.is_null() { Some(without) } else { match found(k)?.1 { FieldValue::Number(n) => Some(n), _ => None } };
             let four = |v: &Value| -> [f32; 4] { std::array::from_fn(|i| v[i].as_f64().unwrap_or(0.0) as f32) };
-            for (m, cs) in &pal.paints { let Some(l) = pal.cells.get(m) else { continue };
+            for (m, cs) in &pal.paints {
                 // a layer using a field the piece does not have is left out
                 let layers: Vec<Layer> = cs.iter().filter_map(|c| { let glow = num(&c["glow"], 0.0)?; Some(
                     if c["gradient"].is_array() { Layer { shape: Shape::Gradient(color(&c["gradient"][0])?), color: color(&c["gradient"][1])?, glow } }
                     else if c["ellipse"].is_array() { Layer { shape: Shape::Ellipse(four(&c["ellipse"]), false), color: color(&c["color"])?, glow } }
                     else if c["outside"].is_array() { Layer { shape: Shape::Ellipse(four(&c["outside"]), true), color: color(&c["color"])?, glow } }
-                    else { let (d, FieldValue::Choice(i)) = found(&c["drawing"])? else { return None }; if d.options[i] == "none" { return None } let mut at = four(&c["at"]); let e = num(&c["scale"], 1.0)?; at[2] *= e; at[3] *= e; Layer { shape: Shape::Drawing(format!("{}/{}", d.folder, d.options[i]), at), color: color(&c["color"])?, glow } }) }).collect();
-                if !layers.is_empty() { cels.push(Cel { place: *l, layers }) }
+                    else { let (d, FieldValue::Choice(i)) = found(&c["drawing"])? else { return None }; if d.options[i] == "none" { return None } let file = format!("{}/{}", d.folder, d.options[i]);
+                        if !c["repeat"].is_null() { return Some(Layer { shape: Shape::Pattern(file, (num(&c["repeat"], 1.0)?.round() as usize).max(1)), color: color(&c["color"])?, glow }) }
+                        let mut at = four(&c["at"]); let e = num(&c["scale"], 1.0)?; at[2] *= e; at[3] *= e; Layer { shape: Shape::Drawing(file, at), color: color(&c["color"])?, glow } }) }).collect();
+                if layers.is_empty() { continue }
+                if m == "fabric" { let k = format!("fabric_{s}"); if let Some(Paint::Color(c)) = r.get(&k) { let c = *c; r.insert(k, Paint::Fabric(std::iter::once(Layer { shape: Shape::Full, color: c, glow: 0.0 }).chain(layers).collect())); } continue }
+                if let Some(l) = pal.cells.get(m) { cels.push(Cel { place: *l, layers }) }
             }
             if !cels.is_empty() { r.insert(format!("palette_{s}"), Paint::Palette(pal.side, cels)); }
         }
@@ -112,10 +116,10 @@ impl Catalog {
 }
 /// One paint layer. Measures from -1 to 1 inside the area.
 #[derive(Clone, PartialEq, Debug)] pub struct Layer { shape: Shape, color: [f32; 3], glow: f32 }
-#[derive(Clone, PartialEq, Debug)] pub enum Shape { Full, /** bottom color */ Gradient([f32; 3]), /** x, y, width, height; paint outside? */ Ellipse([f32; 4], bool), /** file and place */ Drawing(String, [f32; 4]) }
+#[derive(Clone, PartialEq, Debug)] pub enum Shape { Full, /** bottom color */ Gradient([f32; 3]), /** x, y, width, height; paint outside? */ Ellipse([f32; 4], bool), /** file and place */ Drawing(String, [f32; 4]), /** file, side by side this many times */ Pattern(String, usize) }
 /// A chunk of the palette and what is painted on it, back to front.
 #[derive(Clone, PartialEq, Debug)] pub struct Cel { place: [usize; 4], layers: Vec<Layer> }
-#[derive(Clone, PartialEq, Debug)] pub enum Paint { Color([f32; 3]), Palette(usize, Vec<Cel>) }
+#[derive(Clone, PartialEq, Debug)] pub enum Paint { Color([f32; 3]), Palette(usize, Vec<Cel>), /** Cloth with a pattern. */ Fabric(Vec<Layer>) }
 impl Paint { pub fn glows(&self) -> bool { matches!(self, Paint::Palette(_, cs) if cs.iter().any(|c| c.layers.iter().any(|x| x.glow > 0.0))) } }
 /// The PNGs in the bodies' .frand, read once: "iris/rays" -> width, height, pixels.
 static DRAWINGS: LazyLock<BTreeMap<String, (usize, usize, Vec<u8>)>> = LazyLock::new(|| {
@@ -135,13 +139,24 @@ impl Layer {
             Shape::Gradient(a) => { let (a, z) = (s(*a), self.color); let t = (((y + 1.0) / 2.0 - 0.15) / 0.7).clamp(0.0, 1.0); let t = t * t * (3.0 - 2.0 * t); (std::array::from_fn(|i| a[i] + (z[i] - a[i]) * t), 1.0) }
             Shape::Ellipse([cx, cy, rx, ry], outside) => { let d = (1.0 - (((x - cx) / rx).powi(2) + ((y - cy) / ry).powi(2)).sqrt()) * (rx * w).min(ry * h) / 2.0; (self.color, (if *outside { -d } else { d } + 0.5).clamp(0.0, 1.0)) }
             Shape::Drawing(_, [cx, cy, rx, ry]) => {
-                let Some((dw, dh, px)) = des else { return (self.color, 0.0) }; let (u, v) = ((x - cx) / rx, (y - cy) / ry); if u.abs() > 1.0 || v.abs() > 1.0 { return (self.color, 0.0) }
-                let (fx, fy) = (((u + 1.0) / 2.0 * *dw as f32 - 0.5).clamp(0.0, (dw - 1) as f32), ((v + 1.0) / 2.0 * *dh as f32 - 0.5).clamp(0.0, (dh - 1) as f32)); let (i, j) = (fx as usize, fy as usize); let (i2, j2) = ((i + 1).min(dw - 1), (j + 1).min(dh - 1)); let (fx, fy) = (fx - i as f32, fy - j as f32);
+                let (u, v) = ((x - cx) / rx, (y - cy) / ry); if u.abs() > 1.0 || v.abs() > 1.0 { return (self.color, 0.0) }
+                self.at(des, (u + 1.0) / 2.0, (v + 1.0) / 2.0)
+            }
+            // the average of 4 spots: a small drawing does not get jagged
+            Shape::Pattern(_, n) => {
+                let n = *n as f32; let (mut k, mut a) = ([0.0; 3], 0.0f32);
+                for (i, j) in [(-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25), (0.25, 0.25)] { let go = |x: f32, d: f32, side: f32| (((x + 1.0) / 2.0 + d / side) * n).rem_euclid(1.0); let (q, z) = self.at(des, go(x, i, w), go(y, j, h)); for p in 0..3 { k[p] += q[p] * z } a += z }
+                (if a > 0.0 { k.map(|x| x / a) } else { self.color }, a / 4.0)
+            }
+        }
+    }
+    /// The drawing at a point (0 to 1).
+    fn at(&self, des: Option<&(usize, usize, Vec<u8>)>, u: f32, v: f32) -> ([f32; 3], f32) {
+                let Some((dw, dh, px)) = des else { return (self.color, 0.0) };
+                let (fx, fy) = ((u * *dw as f32 - 0.5).clamp(0.0, (dw - 1) as f32), (v * *dh as f32 - 0.5).clamp(0.0, (dh - 1) as f32)); let (i, j) = (fx as usize, fy as usize); let (i2, j2) = ((i + 1).min(dw - 1), (j + 1).min(dh - 1)); let (fx, fy) = (fx - i as f32, fy - j as f32);
                 let p = |i: usize, j: usize, q: usize| px[((dh - 1 - j) * dw + i) * 4 + q] as f32 / 255.0; // in the file the first row is the top one
                 let q = |q: usize| (p(i, j, q) * (1.0 - fx) + p(i2, j, q) * fx) * (1.0 - fy) + (p(i, j2, q) * (1.0 - fx) + p(i2, j2, q) * fx) * fy;
                 ([q(0) * self.color[0], q(1) * self.color[1], q(2) * self.color[2]], q(3))
-            }
-        }
     }
 }
 /// A slot's palette and only the part that glows. In the first one's alpha: how much it glows (cel shading uses it).
@@ -150,7 +165,7 @@ pub fn palette(side: usize, cs: &[Cel]) -> (Image, Image) {
     let (mut color, mut light) = (vec![255u8; side * side * 4], vec![0u8; side * side * 4]);
     for p in color.chunks_exact_mut(4) { p[3] = 0 } for p in light.chunks_exact_mut(4) { p[3] = 255 }
     for c in cs {
-        let [x0, y0, w, h] = c.place; let layers: Vec<(Layer, Option<&(usize, usize, Vec<u8>)>)> = c.layers.iter().map(|k| (Layer { color: s(k.color), ..k.clone() }, if let Shape::Drawing(n, _) = &k.shape { DRAWINGS.get(n) } else { None })).collect();
+        let [x0, y0, w, h] = c.place; let layers: Vec<(Layer, Option<&(usize, usize, Vec<u8>)>)> = c.layers.iter().map(|k| (Layer { color: s(k.color), ..k.clone() }, if let Shape::Drawing(n, _) | Shape::Pattern(n, _) = &k.shape { DRAWINGS.get(n) } else { None })).collect();
         for j in 0..h { for i in 0..w {
             let (x, y) = ((i as f32 + 0.5) / w as f32 * 2.0 - 1.0, (j as f32 + 0.5) / h as f32 * 2.0 - 1.0); let (mut k, mut br) = ([1.0f32; 3], 0.0f32);
             for (c, d) in &layers { let (q, a) = c.point(*d, x, y, w as f32, h as f32); for n in 0..3 { k[n] += (q[n] - k[n]) * a } br += (c.glow - br) * a }
@@ -160,6 +175,12 @@ pub fn palette(side: usize, cs: &[Cel]) -> (Image, Image) {
     }
     (picture(side, color, 8), picture(side, light, 8))
 }
+/// A cloth's image, that goes side by side all over it.
+pub fn fabric(layers: &[Layer]) -> Image {
+    let n = CLOTH; let mut px = palette(n, &[Cel { place: [0, 0, n, n], layers: layers.to_vec() }]).0.data.unwrap_or_default(); px.truncate(n * n * 4); for p in px.chunks_exact_mut(4) { p[3] = 255 } repeated(picture(n, px, 1))
+}
+pub const CLOTH: usize = 512;
+fn repeated(mut im: Image) -> Image { let mut s = bevy::image::ImageSamplerDescriptor::linear(); s.set_address_mode(bevy::image::ImageAddressMode::Repeat); s.anisotropy_clamp = 8; im.sampler = bevy::image::ImageSampler::Descriptor(s); im }
 /// A piece's texture with smaller versions. Only square and with side 2, 4, 8... (the importer leaves it so).
 pub fn with_mips(im: &Image) -> Option<Image> {
     let t = im.size(); let px = im.data.clone()?;
@@ -244,7 +265,7 @@ mod tests {
     #[test] fn bad_input_warns() { let (u, a) = loaded(json!({"wing": {}, "eye": {"piece": "laser", "iris": {"top": "zz", "incandescence": 9, "x": 1}}, "foot_L": {"nail": "#FF0000"}, "mouth": 3})); assert_eq!(a.len(), 10, "{a:?}"); assert_eq!(u["eye_L"].piece, "anime"); assert_eq!(u["eye_L"].values["iris.incandescence"], FieldValue::Number(1.0)); }
     #[test] fn each_piece_shows_only_what_it_has() {
         let c = cat(); let ids = |b: &str, v: &str| c.part(b).unwrap().fields(v).iter().map(|d| d.id.clone()).collect::<Vec<_>>();
-        assert_eq!(ids("hair-back", "short"), ["color"]); assert_eq!(ids("hair-back", "ponytail"), ["color", "motion"]); assert_eq!(ids("hair-back", "twintails"), ["color", "motion", "elastic.color"]); assert_eq!(ids("pants", "skirt"), ["color", "motion"]); assert_eq!(ids("pants", "pants"), ["color"]);
+        assert_eq!(ids("hair-back", "short"), ["color"]); assert_eq!(ids("hair-back", "ponytail"), ["color", "motion"]); assert_eq!(ids("hair-back", "twintails"), ["color", "motion", "elastic.color"]); let p = ["color", "pattern.drawing", "pattern.color", "pattern.repeat"]; assert_eq!(ids("pants", "skirt"), [&p[..], &["motion"]].concat()); assert_eq!(ids("pants", "pants"), p); assert_eq!(ids("shirt", "corset")[0], "color"); assert!(!ids("shirt", "corset").contains(&p[1].to_string()));
         assert_eq!(ids("hand", "default"), ["nail"]); assert_eq!(ids("hand", "hook"), ["paint"]); assert!(ids("eye", "smooth").is_empty() && ids("mouth", "smooth").is_empty()); assert_eq!(ids("glove", "none"), ["color"]);
     }
     #[test] fn follows_another_color() {
@@ -268,5 +289,14 @@ mod tests {
         assert_eq!(px(32, 32), [255; 3]); assert_eq!(px(42, 32), [255, 0, 0]); assert_eq!(px(54, 32), [0, 0, 255]); assert_eq!(px(0, 0), [0, 255, 0]);
     }
     #[test] fn every_listed_drawing_exists() { for p in &cat().parts { for v in &p.variants { for d in v.fields.iter().filter(|d| d.kind == "drawing") { for o in d.options.iter().filter(|o| *o != "none") { assert!(DRAWINGS.contains_key(&format!("{}/{o}", d.folder)), "{o}") } } } } }
+    #[test] fn pattern_goes_over_the_cloth() {
+        let c = cat(); let (mut u, a) = loaded(json!({"shirt": {"piece": "tshirt", "color": "#FF0000", "pattern": {"drawing": "stripes", "color": "#0000FF", "repeat": 3}}})); assert!(a.is_empty(), "{a:?}");
+        let p = c.paints(&u, [0.1; 3]); let Some(Paint::Fabric(l)) = p.get("fabric_shirt") else { panic!("{:?}", p.get("fabric_shirt")) }; assert_eq!((l.len(), &l[0].shape, &l[1].shape), (2, &Shape::Full, &Shape::Pattern("pattern/stripes".into(), 3)));
+        let im = fabric(l).data.unwrap(); let px = |x: usize, y: usize| { let o = (y * CLOTH + x) * 4; [im[o], im[o + 1], im[o + 2], im[o + 3]] };
+        let column: Vec<[u8; 4]> = (0..CLOTH).map(|y| px(7, y)).collect(); let turns = (0..CLOTH).filter(|y| (column[*y][0] > 127) != (column[(y + 1) % CLOTH][0] > 127)).count(); assert_eq!(turns, 12, "3 times 2 stripes, also at the seam"); assert!(column.iter().all(|x| x[3] == 255));
+        for x in 1..CLOTH { assert_eq!(px(x, 100), px(0, 100)) }
+        c.wear(&mut u, "shirt", "striped"); assert!(!c.paints(&u, [0.1; 3]).values().any(|p| matches!(p, Paint::Fabric(_))), "an imported piece has no pattern");
+        let (u, _) = loaded(json!({"shirt": {"pattern": {"color": "#00FF00"}}})); assert!(matches!(c.paints(&u, [0.1; 3])["fabric_shirt"], Paint::Color(_)), "no drawing, plain cloth");
+    }
     #[test] fn drawing_goes_in_the_sheet() { let (u, a) = loaded(json!({"eye": {"piece": "anime", "iris": {"drawing": "rays"}, "pupil": {"shape": "cat", "size": 1.3}}})); assert!(a.is_empty(), "{a:?}"); assert_eq!(write_out(&cat(), &u)["eye"], json!({"piece": "anime", "iris": {"drawing": "rays"}, "pupil": {"shape": "cat", "size": 1.3}})); assert_eq!(loaded(json!({"eye": {"pupil": {"shape": "dragon"}}})).1.len(), 2); }
 }

@@ -92,6 +92,7 @@ def paint():
             for m in d['targets']:
                 if d['palette']: flat[m] = v
                 else: paint_mat(bpy.data.materials['fabric_' + s + ('' if m == 'fabric' else '+' + m)], v)
+        if pals.get(b, {}).get('paints', {}).get('fabric'): paint_fabric(s, pals[b]['paints']['fabric'], vals)
         if vals and 'palette_' + s in bpy.data.images: paint_palette(s, pals[b], vals, flat)
 def point_by_point(im):
     import numpy as np
@@ -108,12 +109,27 @@ def layer(c, vals, w, h):
         return color, np.clip((d if 'ellipse' in c else -d) + .5, 0, 1)[..., None], br
     name = vals[c['drawing']]
     if name == 'none': return color, one * 0, 0
-    folder = all_drawings()[c['drawing']]; D = point_by_point(bpy.data.images[f'drawing_{folder}_{name}']); H, W = D.shape[:2]; x, y, rx, ry = c['at']; e = vals[c['scale']] if 'scale' in c else 1
+    folder = all_drawings()[c['drawing']]; D = point_by_point(bpy.data.images[f'drawing_{folder}_{name}']); H, W = D.shape[:2]; x, y, rx, ry = c.get('at', (0, 0, 1, 1)); e = vals[c['scale']] if 'scale' in c else 1
+    if 'repeat' in c: n = max(round(vals[c['repeat']]), 1); X, Y = (((q + 1) / 2 * n) % 1 * 2 - 1 for q in (X, Y))      # side by side
     u, v = (X - x) / (rx * e), (Y - y) / (ry * e); outside = (np.abs(u) > 1) | (np.abs(v) > 1); px, py = np.clip((u + 1) / 2 * W - .5, 0, W - 1), np.clip((v + 1) / 2 * H - .5, 0, H - 1)
     i, j = px.astype(int), py.astype(int); i2, j2 = np.minimum(i + 1, W - 1), np.minimum(j + 1, H - 1); fx, fy = (px - i)[..., None], (py - j)[..., None]
     q = (D[j, i] * (1 - fx) + D[j, i2] * fx) * (1 - fy) + (D[j2, i] * (1 - fx) + D[j2, i2] * fx) * fy
     return q[..., :3] * color, np.where(outside[..., None], 0, q[..., 3:]), br
 def all_drawings(): return {d['id']: d['folder'] for b in info() for d in all_fields(b).values() if d['kind'] == 'drawing'}
+def paint_fabric(s, cs, vals, L=512):
+    """Pattern over the fabric's main color. Without one, the material goes back to the plain color."""
+    import numpy as np
+    m = bpy.data.materials.get('fabric_' + s); cs = [c for c in cs if all(vals.get(k) is not None for k in c_uses(c)) and vals[c['drawing']] != 'none']
+    if not m or not m.node_tree: return
+    t, b = m.node_tree, next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); no = t.nodes.get('pattern')
+    if not cs:
+        if no: t.nodes.remove(no)
+        return
+    color = np.ones((L, L, 3), 'f4') * np.array([srgb(q) for q in vals['color']], 'f4')
+    for c in cs: k, a, _ = layer(c, vals, L, L); color += (k - color) * a
+    im = bpy.data.images.get('pattern_' + s) or bpy.data.images.new('pattern_' + s, L, L); im.pixels.foreach_set(np.concatenate([color, np.ones((L, L, 1))], 2).astype('f4').ravel()); im.update(); im.pack()
+    if not no: no = t.nodes.new('ShaderNodeTexImage'); no.name = 'pattern'; t.links.new(no.outputs['Color'], b.inputs['Base Color'])
+    no.image = im
 def paint_palette(s, pal, vals, flat):
     import numpy as np
     L = pal['side']; color, light = np.ones((L, L, 3), 'f4'), np.zeros((L, L, 1), 'f4')
@@ -128,7 +144,7 @@ def paint_palette(s, pal, vals, flat):
     for n, a in (('palette_', color), ('glow_', br)): im = bpy.data.images[n + s]; im.pixels.foreach_set(np.concatenate([a, np.ones((L, L, 1))], 2).astype('f4').ravel()); im.update(); im.pack()
     for n in bpy.data.materials['palette_' + s].node_tree.nodes:
         if n.type == 'BSDF_PRINCIPLED': n.inputs['Emission Strength'].default_value = 1 if light.max() > 0 else 0
-def c_uses(c): return [x for k in ('gradient', 'drawing', 'color', 'scale', 'glow') if k in c for x in (c[k] if isinstance(c[k], list) else [c[k]])]
+def c_uses(c): return [x for k in ('gradient', 'drawing', 'color', 'scale', 'repeat', 'glow') if k in c for x in (c[k] if isinstance(c[k], list) else [c[k]])]
 def factory():
     for b, p in info().items():
         for s in slots(b):

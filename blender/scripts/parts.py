@@ -2,7 +2,7 @@
 
 Each file says how the part appears in the panel (name, tab, order, sides), the pieces that exist ("variants") and what can be changed ("fields").
 A field is:
-  a control    {"name", "kind", "default", ...}     kind: color, optional_color (may be off), number (with min and max) or drawing (a PNG from blender/drawings/<folder>)
+  a control    {"name", "kind", "default", ...}     kind: color, optional_color (may be off), number (with min, max and, if it goes in steps, step) or drawing (a PNG from blender/drawings/<folder>)
   a group      {"name", "fields": {...}}             groups inside groups, as many as you like: eye > iris > color
   a default    "motion"                              copy from _defaults.json; {"uses": "motion", "default": 2} copies and changes only what you want
 The part's fields apply to all its pieces. A piece may have its own "fields": they add, change the part's, or remove (null).
@@ -10,7 +10,8 @@ The part's fields apply to all its pieces. A piece may have its own "fields": th
   channel   color (usual) or motion
 Painting: "paints": {"iris": [layers]} paints a whole area, back to front. Each layer uses fields by name:
   {"gradient": [bottom color, top color]}   {"ellipse": [x, y, width, height], "color"}   {"outside": [...], "color"} = everything around the ellipse
-  {"drawing": field, "color", "at": [x, y, width, height], "scale"}   "glow": number that makes the layer glow. Measures from -1 to 1
+  {"drawing": field, "color", "at": [x, y, width, height], "scale"}   {"drawing": field, "color", "repeat": number}: side by side, as a pattern
+  "fabric": [layers] goes over the main color of the part's own clothes.   "glow": number that makes the layer glow. Measures from -1 to 1
   follows   when off, copies another color: "hair-base.color", ".color" (same part) or "skin". Without "follows", the chunk vanishes when off
 Imported pieces (blender/pieces, see import_piece.py) come in as variants by themselves.
 optional: true on the part = only goes into the sheet when in use.
@@ -83,7 +84,7 @@ def fields(defaults, part, variant=None, has=lambda d: True):
             if has(d): r.append(d)
     walk(c, [], []); assert len({d['id'] for d in r}) == len(r); return r
 def used(layer):      # fields used by a paint layer
-    return [x for k in ('gradient', 'drawing', 'color', 'scale', 'glow') if k in layer for x in (layer[k] if isinstance(layer[k], list) else [layer[k]])]
+    return [x for k in ('gradient', 'drawing', 'color', 'scale', 'repeat', 'glow') if k in layer for x in (layer[k] if isinstance(layer[k], list) else [layer[k]])]
 def paint(part):      # {area: fields that paint it}
     return {m: {x for c in cs for x in used(c)} for m, cs in part.get('paints', {}).items()}
 def materials(d): return [m for m in d.get('material', '').split(',') if m]

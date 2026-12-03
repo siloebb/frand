@@ -13,9 +13,45 @@ GAP = .03      # the skin only vanishes from 3 cm inside the hem
 def key(c): return tuple(round(x, 5) for x in c)
 def soft(x): x = min(max(x, 0), 1); return x * x * (3 - 2 * x)
 
+TILE = .10      # one repetition of the pattern on the fabric (10 cm)
+def pattern_uvs(faces, kinds, pts, bone, skirt):
+    """Where the pattern goes. Torso: a front and a back panel, seams at the sides, level with the floor. Sleeves and legs: wrapped around, always a whole
+    number of repetitions (no seam shows). Skirt: wrapped around too. It is never mirrored and keeps its size. kinds: (part, side) of each face."""
+    Z = Vector((0, 0, 1)); of = defaultdict(set)
+    group = lambda k: ('torso', '') if k[0] in ('torso', 'hips', 'neck') else (('arm' if k[0] in ('arm', 'forearm', 'hand') else 'foot' if k[0] == 'foot' else 'leg'), k[1])
+    for f, k in zip(faces, kinds): of[group(k)] |= set(f)
+    def wrap(ids, o, up):      # angle around an axis and place along it
+        e1 = (up.cross(Vector((0, 1, 0)) if abs(up.y) < .9 else Vector((1, 0, 0)))).normalized(); e2 = up.cross(e1)
+        p = {i: ((pts[i] - o).dot(e1), (pts[i] - o).dot(e2), (pts[i] - o).dot(up)) for i in ids}; n = max(1, round(sum(2 * math.pi * math.hypot(x, y) for x, y, _ in p.values()) / len(p) / TILE))
+        return {i: (math.atan2(y, x) / (2 * math.pi) * n, z / TILE) for i, (x, y, z) in p.items()}, n
+    maps = {}
+    for g, ids in of.items():
+        if g[0] == 'torso': continue
+        a, b = {'arm': ('Hand', 'Arm'), 'leg': ('Foot', 'UpLeg'), 'foot': ('ToeBase', 'Foot')}[g[0]]; a, b = bone(a, g[1] or 'L'), bone(b, g[1] or 'L'); maps[g] = wrap(ids, a, (b - a).normalized())
+    t = sorted(of.get(('torso', ''), ())); slices, step = {}, .01
+    if t and skirt: c = sum((pts[i] for i in t), Vector()) / len(t); maps['torso', ''] = wrap(t, Vector((c.x, c.y, 0)), Z)
+    elif t:
+        cy = sum(pts[i].y for i in t) / len(t)
+        for i in t:
+            s = slices.setdefault(round(pts[i].z / step), [.01, .01, .01]); p = pts[i]; s[0] = max(s[0], abs(p.x)); s[1] = max(s[1], cy - p.y); s[2] = max(s[2], p.y - cy)
+        lo, hi = min(slices), max(slices); mean = {}
+        for k in range(lo - 1, hi + 2):      # smoothed width and depths
+            w = [slices[q] for q in range(k - 3, k + 4) if q in slices] or [slices[min(slices, key=lambda q: abs(q - k))]]; mean[k] = [sum(x[j] for x in w) / len(w) for j in range(3)]
+        def flat(i, front):      # distance along the fabric, from the middle of the panel
+            p = pts[i]; z = p.z / step; k = math.floor(z); f = z - k; A, B = mean[min(max(k, lo - 1), hi + 1)], mean[min(max(k + 1, lo - 1), hi + 1)]; W, D = (A[j] + (B[j] - A[j]) * f for j in (0, 1 if front else 2))
+            end = math.atan2(abs(p.x) / W, ((cy - p.y) if front else (p.y - cy)) / D); n = 12; x = sum(math.hypot(W * math.cos((q + .5) / n * end), D * math.sin((q + .5) / n * end)) for q in range(n)) * end / n
+            return (math.copysign(x, p.x if front else -p.x) / TILE, p.z / TILE)
+    r = []
+    for f, k in zip(faces, kinds):
+        g = group(k)
+        if g in maps:
+            m, n = maps[g]; u0 = m[f[0]][0]; r.append([(m[i][0] + round((u0 - m[i][0]) / n) * n, m[i][1]) for i in f])
+        else: front = sum(pts[i].y for i in f) / len(f) < cy; r.append([flat(i, front) for i in f])
+    return r
+
 def make(ctx, slot, variant, r):
     """ctx: bm (base mesh with the integer layer 'class_'), class names, head(bone), normal(co), push_away(layer)"""
-    bm = ctx['bm'].copy(); CL = bm.faces.layers.int['class_']; names = ctx['names']; dl = bm.verts.layers.deform.verify(); uvl = bm.loops.layers.uv.active
+    bm = ctx['bm'].copy(); CL = bm.faces.layers.int['class_']; names = ctx['names']; dl = bm.verts.layers.deform.verify(); 
     part = lambda f: names[f[CL]].split('_')[0]; side = lambda f: (names[f[CL]].split('_') + [''])[1]
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if part(f) not in r['parts']], context='FACES')
     bone = lambda n, s: ctx['head'](n if n.startswith(('Left', 'Right')) or n in ('Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head') else SIDES[s][0] + n)
@@ -86,8 +122,8 @@ def make(ctx, slot, variant, r):
     pts = list(P); weights = []
     for v in bm.verts:
         w = sorted(v[dl].items(), key=lambda x: -x[1])[:4]; t = sum(x for _, x in w) or 1; weights.append({g: x / t for g, x in w})
-    mat = 'fabric_' + slot; faces, uvs = [], []
-    for f in bm.faces: faces.append(([v.index for v in f.verts], mat)); uvs.append([l[uvl].uv.copy() for l in f.loops])
+    mat = 'fabric_' + slot; faces, kinds = [], []
+    for f in bm.faces: faces.append(([v.index for v in f.verts], mat)); kinds.append((part(f), side(f)))
     border = [(l.vert.index, l.link_loop_next.vert.index) for e in bm.edges if e.is_boundary for l in e.link_loops]
     sk, springs = r.get('skirt'), None
     if sk:      # continues the lower hem in rings, outwards
@@ -107,11 +143,12 @@ def make(ctx, slot, variant, r):
                 for g, y in ((gH, 1 - wl), (gE, wl * x), (gD, wl * (1 - x))): w[g] += y * m_
                 w4 = sorted(w.items(), key=lambda y: -y[1])[:4]; tt = sum(y for _, y in w4); weights.append({g: y / tt for g, y in w4})
             for a, b in bottom:
-                faces.append(([ant[b], ant[a], new_one[a], new_one[b]], mat)); uvs.append([(0, 1 - t), (1, 1 - t), (1, 1), (0, 1)])
+                faces.append(([ant[b], ant[a], new_one[a], new_one[b]], mat)); kinds.append(('hips', ''))
             ant = new_one; rings.append(new_one)
         if sk.get('spring'): springs = chains(sk['spring'], f'{slot}_{variant}', rings, pts, weights, cen, ctx['G'])
         border = [(a, b) for a, b in border if not (a in ids and b in ids)] + [(ant[a], ant[b]) for a, b in bottom]
     # hem: turns inwards, almost to the skin
+    uvs = pattern_uvs([f for f, _ in faces], kinds, pts, bone, bool(sk)); at = {i: u for (f, _), us in zip(faces, uvs) for i, u in zip(f, us)}
     inside = {}
     cen_s = sum((pts[a] for a, _ in border), Vector()) / max(len(border), 1)
     for a, b in border:
@@ -120,7 +157,7 @@ def make(ctx, slot, variant, r):
             if i < len(base): q = base[i] + nor[i] * .0012
             else: u = Vector((pts[i].x - cen_s.x, pts[i].y - cen_s.y, 0)).normalized(); q = pts[i] - u * .004 + Vector((0, 0, .002))
             inside[i] = len(pts); pts.append(q); weights.append(dict(weights[i]))
-        faces.append(([b, a, inside[a], inside[b]], mat)); uvs.append([(0, 0), (1, 0), (1, 1), (0, 1)])
+        faces.append(([b, a, inside[a], inside[b]], mat)); uvs.append([at[b], at[a], at[a], at[b]])
     bm.free(); return pts, faces, weights, uvs, springs, covered
 
 

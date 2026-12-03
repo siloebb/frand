@@ -4,7 +4,8 @@
   "order": 93,
   "kind": "clothing",
   "default": "none",
-  "fields": {"color": {"uses": "color", "default": "#7A3B2E"}},
+  "fields": {"color": {"uses": "color", "default": "#7A3B2E"}, "pattern": {"uses": "pattern"}},
+  "paints": {"fabric": [{"drawing": "pattern.drawing", "color": "pattern.color", "repeat": "pattern.repeat"}]},
   "variants": {
     "glove": {
       "layer": 1,

@@ -4,7 +4,8 @@
   "order": 92,
   "kind": "clothing",
   "default": "shoe",
-  "fields": {"color": {"uses": "color", "default": "#4A2E22"}},
+  "fields": {"color": {"uses": "color", "default": "#4A2E22"}, "pattern": {"uses": "pattern"}},
+  "paints": {"fabric": [{"drawing": "pattern.drawing", "color": "pattern.color", "repeat": "pattern.repeat"}]},
   "variants": {
     "shoe": {
       "layer": 2,

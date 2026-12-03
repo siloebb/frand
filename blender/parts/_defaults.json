@@ -5,6 +5,11 @@
     "hair_color": {"name": "Own color", "kind": "optional_color", "default": null, "on": "#5A3825", "material": "fabric", "follows": "hair-base.color"},
     "motion": {"name": "Movement strength", "kind": "number", "default": 1, "min": 0, "max": 2.5, "channel": "motion"},
     "nail": {"name": "Painted nails", "kind": "optional_color", "default": null, "on": "#D8405F", "material": "nail"},
+    "pattern": {"name": "Pattern", "fields": {
+      "drawing": {"name": "Drawing", "kind": "drawing", "folder": "pattern", "default": "none"},
+      "color": {"name": "Pattern color", "kind": "color", "default": "#FFFFFF"},
+      "repeat": {"name": "Repetitions", "kind": "number", "default": 2, "min": 1, "max": 8, "step": 1}
+    }},
     "piece_color": {"name": "Piece color", "kind": "optional_color", "default": null, "on": "#9AA3AD", "material": "piece", "follows": "skin"}
   }
 }

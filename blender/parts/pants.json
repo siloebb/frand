@@ -4,7 +4,8 @@
   "order": 91,
   "kind": "clothing",
   "default": "pants",
-  "fields": {"color": {"uses": "color", "default": "#3A3F55"}},
+  "fields": {"color": {"uses": "color", "default": "#3A3F55"}, "pattern": {"uses": "pattern"}},
+  "paints": {"fabric": [{"drawing": "pattern.drawing", "color": "pattern.color", "repeat": "pattern.repeat"}]},
   "variants": {
     "pants": {
       "name": "Pants",

@@ -7,7 +7,7 @@ Where they live, inside bevy_app/assets/frand:
                                    body.glb         skeleton, skin and body animation
                                    character.json   parts, fields, colors, expressions, controls (goes along to whoever inherits)
                                    sockets.json     where each sewn piece is sewn
-                                   drawings/*/*.png iris and pupil
+                                   drawings/*/*.png iris, pupil and fabric pattern
   characters/<name>.frand        (folder of the project) sheet.json, photo.png, credits.txt and pieces/<slot>/<piece>.frand: whole, only the ones that are not from the factory. See character.rs
   pieces/<slot>/<piece>.frand    piece.json, <body>.glb for each body, <body>.json (sway and hidden skin) and, if it came from a model, original.glb and photo.png"""
 import json, os, sys, zipfile
