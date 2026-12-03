@@ -1,5 +1,5 @@
 //! Interface da janela: painel com abas na esquerda, barra de movimentos embaixo e o boneco no espaco que sobra.
-use crate::{camera::{self, Olhar, Vista}, ficha, medidas::Medidas, Estado, CORPOS};
+use crate::{camera::{self, Olhar, Vista}, ficha, medidas::Medidas, propriedade::Valor, Estado, CORPOS};
 use bevy::{camera::{CameraOutputMode, Viewport, visibility::RenderLayers}, core_pipeline::tonemapping::Tonemapping, prelude::*, render::render_resource::BlendState, window::PrimaryWindow};
 use bevy_egui::{egui::{self, RichText}, EguiContexts, EguiGlobalSettings, PrimaryEguiContext};
 
@@ -17,7 +17,7 @@ fn nome(id: &str) -> String {
         "cabeca" => "Cabeça", "pescoco" => "Pescoço", "braco_comp" | "perna_comp" => "Comprimento", "braco_gross" | "perna_gross" => "Grossura", "mao" => "Mão", "pe" => "Pé",
         "calca" => "Calça", "calcado" => "Calçado", "padrao" => "Padrão", "robo" => "Robô", "longo_retangular" => "Comprido", "aberta_O" => "Aberta", "tras" => "Atrás",
         "duvida" => "Dúvida", "boca_fechada" => "Fechada", "piscar" => "Fechar", "olho_feliz" => "Feliz", "olho_bravo" => "Bravo", "olho_triste" => "Triste", "olho_sono" => "Sono", "olho_susto" => "Susto",
-        "sobr_sobe" => "Subir", "sobr_brava" => "Brava", "sobr_triste" => "Triste", "boca_sorriso" => "Sorriso", "boca_riso" => "Riso", "boca_triste" => "Triste", "boca_brava" => "Brava", "boca_susto" => "Susto", "boca_reta" => "Reta",
+        "sobr_sobe" => "Subir", "sobr_brava" => "Brava", "sobr_triste" => "Triste", "boca_sorriso" => "Sorriso", "boca_riso" => "Riso", "boca_triste" => "Triste", "boca_brava" => "Brava", "boca_susto" => "Susto", "boca_reta" => "Reta", "olhar_esq" => "Para a esquerda", "olhar_dir" => "Para a direita", "olhar_cima" => "Para cima", "olhar_baixo" => "Para baixo",
         _ => { let mut c = id.replace('_', " ").chars().collect::<Vec<_>>(); if let Some(x) = c.first_mut() { *x = x.to_ascii_uppercase() } return c.into_iter().collect() }
     };
     t.into()
@@ -92,6 +92,27 @@ fn pecas(ui: &mut egui::Ui, est: &mut Estado, quais: &[&str]) {
         if let Some(v) = opcoes(ui, at.as_deref(), &vs, nome) { est.escolha.insert(b.to_string(), v); }
     }
 }
+/// Cores e numeros de uma parte. O que aparece vem do arquivo de propriedades.
+fn propriedades(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, parte: &str) {
+    if !med.props.iter().any(|d| d.parte == parte) { return }
+    egui::CollapsingHeader::new("Cores e detalhes").id_salt(format!("p_{parte}")).show(ui, |ui| {
+        for d in med.props.iter().filter(|d| d.parte == parte) {
+            let v = d.valor(&est.props);
+            if let Valor::Numero(n) = v {
+                let mut l = [(d.nome.clone(), n, d.faixa.0, d.faixa.1, true)];
+                if deslizes(ui, &format!("{parte}{}", d.id), &mut l).is_some() { d.por(&mut est.props, Valor::Numero(l[0].1)) }
+                continue
+            }
+            ui.horizontal(|ui| {
+                let mut liga = v != Valor::Nada; let mut c = if let Valor::Cor(c) = v { c } else { d.liga };
+                let mudou = if d.tipo == "cor_opcional" { ui.checkbox(&mut liga, d.nome.as_str()).changed() } else { ui.label(d.nome.as_str()); false };
+                let pegou = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| liga && ui.color_edit_button_rgb(&mut c).changed()).inner;
+                if mudou || pegou { d.por(&mut est.props, if liga { Valor::Cor(c) } else { Valor::Nada }) }
+            });
+        }
+        if ui.button("Voltar ao normal").clicked() { for d in med.props.iter().filter(|d| d.parte == parte) { d.por(&mut est.props, d.padrao) } }
+    });
+}
 fn aba_corpo(ui: &mut egui::Ui, est: &mut Estado, med: &mut Medidas) {
     let mut p = est.pele; if titulo_cor(ui, "Pele", &mut p) { est.pele = p }
     for (g, ks) in GRUPOS {
@@ -111,7 +132,7 @@ fn aba_rosto(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, lados: &mut boo
     ui.add_space(6.0);
     egui::CollapsingHeader::new("Ajuste fino").show(ui, |ui| {
         ui.checkbox(lados, "Um lado de cada vez");
-        for (g, p) in [("Sobrancelhas", "sobr_"), ("Olhos", "olho_"), ("Boca", "boca_"), ("Piscar", "piscar_")] {
+        for (g, p) in [("Olhar", "olhar_"), ("Sobrancelhas", "sobr_"), ("Pálpebras", "olho_"), ("Boca", "boca_"), ("Piscar", "piscar_")] {
             titulo(ui, g);
             // cada linha mexe num controle ou, com os dois lados juntos, no par
             let mut linhas: Vec<(String, Vec<String>)> = vec![];
@@ -133,8 +154,9 @@ fn aba_rosto(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, lados: &mut boo
         let mut c = cor; if titulo_cor(ui, "Sobrancelha", &mut c) { est.roupa.get_mut("sobrancelha").unwrap().1 = c }
         if let Some(v) = opcoes(ui, Some(&at), &com_nenhuma(med, "sobrancelha"), nome) { est.roupa.get_mut("sobrancelha").unwrap().0 = v }
         if let Some(c) = est.roupa.get("cabelo-base").map(|x| x.1) && ui.add_sized([ui.available_width(), 28.0], egui::Button::new("Usar a cor do cabelo")).clicked() { est.roupa.get_mut("sobrancelha").unwrap().1 = c }
+        propriedades(ui, est, med, "sobrancelha");
     }
-    pecas(ui, est, &["olho", "boca", "nariz", "orelha"]);
+    for b in ["olho", "boca", "nariz", "orelha"] { pecas(ui, est, &[b]); propriedades(ui, est, med, b); }
 }
 fn aba_cabelo(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas) {
     let partes: Vec<String> = med.roupas.keys().filter(|b| b.starts_with("cabelo-")).cloned().collect();

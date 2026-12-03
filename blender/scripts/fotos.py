@@ -4,7 +4,7 @@ from mathutils import Vector
 AQUI = os.path.dirname(os.path.abspath(__file__)); FOTOS = os.environ.get('FOTOS') or os.path.join(AQUI, '..', 'fotos'); sys.path.insert(0, AQUI)
 import painel_pecas as pp
 sc = bpy.context.scene; sc.render.engine = 'BLENDER_WORKBENCH'
-sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = False; sh.show_specular_highlight = False;
+sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'TEXTURE'; sh.show_cavity = False; sh.show_specular_highlight = False;
 sc.render.film_transparent = False; sc.view_settings.view_transform = 'Standard'
 sc.world = sc.world or bpy.data.worlds.new('w'); sh.background_type = 'VIEWPORT'; sh.background_color = (.82, .84, .88)
 cam = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cam); sc.collection.objects.link(co); sc.camera = co; cam.type = 'ORTHO'

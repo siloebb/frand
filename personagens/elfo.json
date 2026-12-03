@@ -18,6 +18,14 @@
     "pe": "padrao"
   },
   "pele": "#C4CEB3",
+  "propriedades": {
+    "olho": {
+      "aro": "#12300C",
+      "iris_baixo": "#A8E04A",
+      "iris_cima": "#1E5A14",
+      "luz": "#EAFFB0"
+    }
+  },
   "rosto": {},
   "roupas": {
     "cabelo-base": {

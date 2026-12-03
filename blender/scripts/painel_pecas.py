@@ -34,7 +34,69 @@ def cor_roupa(base, cor=None):
         m.diffuse_color = (*cor, 1)
         for n in (m.node_tree.nodes if m.node_tree else []):
             if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = (*cor, 1)
+    if cor is not None: pintar_props(base)      # a segunda cor pode estar seguindo esta
     return tuple(m.diffuse_color[:3])
+# ---------- propriedades: cores e numeros que cada parte deixa mudar (blender/propriedades.json) ----------
+def propriedades(): return json.loads(bpy.context.scene.get('propriedades', '{}'))
+def rna(b, k): return f'frand_p_{b}_{k}'
+def prop(b, k):
+    """Valor atual: cor (linear), numero, ou None quando a cor opcional esta desligada."""
+    sc, d = bpy.context.scene, propriedades()[b][k]
+    if d['tipo'] == 'numero': return round(getattr(sc, rna(b, k)), 3)
+    if d['tipo'] == 'cor_opcional' and not getattr(sc, rna(b, k) + '_liga'): return None
+    return tuple(getattr(sc, rna(b, k)))
+def por_prop(b, k, v):
+    sc, d = bpy.context.scene, propriedades()[b][k]
+    if d['tipo'] == 'cor_opcional': setattr(sc, rna(b, k) + '_liga', v is not None)
+    if d['tipo'] == 'numero': setattr(sc, rna(b, k), float(v))
+    else: setattr(sc, rna(b, k), v if v is not None else de_hexa(d['liga']))
+def prop_padrao(d): return d['padrao'] if d['tipo'] == 'numero' or d['padrao'] is None else de_hexa(d['padrao'])
+def pintar_props(quem=None):
+    for b, ps in propriedades().items():
+        if quem and b != quem: continue
+        rampas = {}
+        for k, d in ps.items():
+            v = prop(b, k); canal = d.get('canal', 'cor')
+            if v is None: v = tuple(bpy.data.materials[d['segue']].diffuse_color[:3])
+            for nm in d['material'].split(','):
+                m = bpy.data.materials[nm]; nos = [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'] if m.node_tree else []
+                if canal in ('cima', 'baixo'): rampas.setdefault(nm, {})[canal] = v
+                elif canal == 'brilho':
+                    for n in nos:
+                        n.inputs['Emission Strength'].default_value = v
+                        if not n.inputs['Emission Color'].is_linked: n.inputs['Emission Color'].default_value = m.diffuse_color
+                else:
+                    m.diffuse_color = (*v, 1)
+                    for n in nos:
+                        n.inputs['Base Color'].default_value = (*v, 1)
+                        if not n.inputs['Emission Color'].is_linked: n.inputs['Emission Color'].default_value = (*v, 1)
+        for nm, r in rampas.items():      # degrade: a mesma conta esta no Bevy (propriedade.rs)
+            a, z = [srgb(x) for x in r['baixo']], [srgb(x) for x in r['cima']]; px = []
+            for y in range(64):
+                t = min(max(((y + .5) / 64 - .15) / .7, 0), 1); t = t * t * (3 - 2 * t); px += [*(a[i] + (z[i] - a[i]) * t for i in range(3)), 1.0] * 4
+            im = bpy.data.images['rampa_' + nm]; im.pixels = px; im.update(); im.pack(); bpy.data.materials[nm].diffuse_color = (*((x + y) / 2 for x, y in zip(r['baixo'], r['cima'])), 1)
+def escreve_props():      # so o que nao esta de fabrica
+    j = {}
+    for b, ps in propriedades().items():
+        for k, d in ps.items():
+            v, p = prop(b, k), prop_padrao(d); x, y = (hexa(v), hexa(p)) if isinstance(v, tuple) and isinstance(p, tuple) else (v, p)
+            if x != y: j.setdefault(b, {})[k] = hexa(v) if isinstance(v, tuple) else v
+    return j
+def le_props(j, avisos):
+    defs = propriedades(); avisos += [f"propriedade '{b}.{k}' nao existe" for b, x in j.items() for k in (x if isinstance(x, dict) else [''])  if k not in defs.get(b, {})]
+    for b, ps in defs.items():
+        for k, d in ps.items():
+            v = prop_padrao(d); x = j[b].get(k) if isinstance(j.get(b), dict) else None
+            if x is not None:
+                if d['tipo'] == 'numero':
+                    if isinstance(x, bool) or not isinstance(x, (int, float)): avisos.append(f'{b}.{k} com erro')
+                    else:
+                        if not d['min'] <= x <= d['max']: avisos.append(f'{b}.{k} fora da faixa')
+                        v = min(max(x, d['min']), d['max'])
+                else:
+                    try: v = de_hexa(x)
+                    except ValueError: avisos.append(f'{b}.{k} com erro')
+            por_prop(b, k, v)
 def montar():
     """Cola o corpo e as pecas ativas numa malha so ("Personagem"), soldando as bordas.
     Sem isso o Blender recalcula a luz de cada peca sozinha e a emenda aparece ao dobrar."""
@@ -203,7 +265,7 @@ def escreve_ficha():
     j = dict(versao=1, corpo=corpo_atual(), pele=hexa(cor),
              pecas={b: next(o['variante'] for o in pecas(b) if o.get('ativa')) for b in ORDEM},
              roupas={b: dict(peca=vestida(b), cor=hexa(cor_roupa(b))) for b in ROUPAS if roupas(b)},
-             rosto=rosto_atual(), medidas={k: round(m[k], 3) for k in do_corpo if abs(m[k] - 1) > .0005})
+             rosto=rosto_atual(), propriedades=escreve_props(), medidas={k: round(m[k], 3) for k in do_corpo if abs(m[k] - 1) > .0005})
     return json.dumps(j, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
 def le_ficha(txt):
     """Aplica a ficha. O que faltar fica no padrao; o que nao existir e ignorado e volta na lista de avisos."""
@@ -245,7 +307,7 @@ def le_ficha(txt):
         if k not in controles() or not da_expressao(k) or isinstance(x, bool) or not isinstance(x, (int, float)): avisos.append(f"rosto '{k}' nao vale"); continue
         if not 0 <= x <= 1: avisos.append(f'{k} fora da faixa')
         cara[k] = min(max(x, 0), 1)
-    expressar(cara); sc = bpy.context.scene; pp_ = sc.get('por_parte', False)
+    expressar(cara); le_props(j.get('propriedades', {}), avisos); sc = bpy.context.scene; pp_ = sc.get('por_parte', False)
     if hasattr(sc, 'frand_pele'): sc.frand_pele = cor       # o quadradinho de cor do painel acompanha
     sc['pele'] = cor; montar(); medir(**valor); colorir(pp_); return avisos
 def salvar_ficha(nome):
@@ -315,6 +377,22 @@ class FRAND_OT_animar(bpy.types.Operator):
 class FRAND_OT_medir(bpy.types.Operator):
     bl_idname = 'frand.medir'; bl_label = 'Corpo normal'; bl_options = {'REGISTER', 'UNDO'}
     def execute(self, c): medir(); return {'FINISHED'}
+class FRAND_OT_props(bpy.types.Operator):
+    bl_idname = 'frand.props'; bl_label = 'De fabrica'; bl_options = {'REGISTER', 'UNDO'}
+    base: bpy.props.StringProperty()
+    def execute(self, c):
+        for k, d in propriedades()[self.base].items(): por_prop(self.base, k, prop_padrao(d))
+        return {'FINISHED'}
+def desenha_props(bx, sc, b):
+    ps = propriedades().get(b)
+    if not ps: return
+    col = bx.column(align=True)
+    for k, d in ps.items():
+        rw = col.row(align=True)
+        if d['tipo'] == 'cor_opcional':
+            rw.prop(sc, rna(b, k) + '_liga', text=d['nome']); s = rw.row(); s.enabled = getattr(sc, rna(b, k) + '_liga'); s.prop(sc, rna(b, k), text='')
+        else: rw.prop(sc, rna(b, k), text=d['nome'], slider=d['tipo'] == 'numero')
+    bx.operator('frand.props', icon='LOOP_BACK').base = b
 class FRAND_PT_pecas(bpy.types.Panel):
     bl_label = 'Pecas'; bl_space_type = 'VIEW_3D'; bl_region_type = 'UI'; bl_category = 'Pecas'
     def draw(self, c):
@@ -341,7 +419,7 @@ class FRAND_PT_pecas(bpy.types.Panel):
             g = bx.grid_flow(columns=3, align=True, even_columns=True)
             for n, p in ex['prontas'].items(): g.operator('frand.expressar', text=n, depress=p == at).nome = n
             bx = l.box(); bx.label(text='Mexer no rosto (piscar e fala: so se nao estiver tocando)')
-            for g_ in ('piscar', 'boca', 'olho', 'sobr'):
+            for g_ in ('piscar', 'boca', 'olhar', 'olho', 'sobr'):
                 col = bx.column(align=True)
                 for k in ex['controles']:
                     if k.startswith(g_): rw = col.row(); rw.enabled = da_expressao(k) or g_ not in ativos(); rw.prop(r, f'["{k}"]', text=k.replace('_', ' '), slider=True)
@@ -364,13 +442,15 @@ class FRAND_PT_pecas(bpy.types.Panel):
             g = bx.grid_flow(columns=2, align=True, even_columns=True); at = vestida(b)
             for v in ['nenhuma'] + variantes_roupa(b):
                 op = g.operator('frand.vestir', text=v.replace('_', ' '), depress=at == v); op.base = b; op.variante = v
+            desenha_props(bx, c.scene, b)
         for b in ORDEM:
             bx = l.box(); bx.label(text=b.capitalize())
             g = bx.grid_flow(columns=2, align=True, even_columns=True)
             for v in variantes(b):
                 at = any(o['variante'] == v and o.get('ativa') for o in pecas(b))
                 op = g.operator('frand.trocar', text=v.replace('_', ' '), depress=at); op.base = b; op.variante = v
-CLASSES = (FRAND_OT_expressar, FRAND_OT_cor_igual, FRAND_OT_pentear, FRAND_OT_vestir, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
+            desenha_props(bx, c.scene, b)
+CLASSES = (FRAND_OT_props, FRAND_OT_expressar, FRAND_OT_cor_igual, FRAND_OT_pentear, FRAND_OT_vestir, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
 def ao_mudar_cor(b):      # o Blender so aceita funcao de 2 argumentos e que nao devolve nada
     def muda(sc, c):
         for x in ROUPAS:
@@ -382,6 +462,14 @@ def register():
         if b in CABELO[1:]: continue
         setattr(bpy.types.Scene, 'frand_cor_' + grupo(b), bpy.props.FloatVectorProperty(name='Cor', subtype='COLOR', min=0, max=1, default=tuple(m['cor_padrao']) if m else (.5, .5, .5),
             update=ao_mudar_cor(grupo(b))))
+    def muda(b):
+        def f(sc, c): pintar_props(b)
+        return f
+    for b, ps in propriedades().items():
+        for k, d in ps.items():
+            if d['tipo'] == 'numero': setattr(bpy.types.Scene, rna(b, k), bpy.props.FloatProperty(name=d['nome'], min=d['min'], max=d['max'], default=d['padrao'], update=muda(b)))
+            else: setattr(bpy.types.Scene, rna(b, k), bpy.props.FloatVectorProperty(name=d['nome'], subtype='COLOR', min=0, max=1, default=de_hexa(d['padrao'] or d['liga']), update=muda(b)))
+            if d['tipo'] == 'cor_opcional': setattr(bpy.types.Scene, rna(b, k) + '_liga', bpy.props.BoolProperty(name=d['nome'], default=d['padrao'] is not None, update=muda(b)))
     bpy.types.Scene.frand_nome = bpy.props.StringProperty(name='Nome', description='Nome da ficha')
     bpy.types.Scene.frand_pele = bpy.props.FloatVectorProperty(name='Cor da pele', subtype='COLOR', min=0, max=1, default=PELE_PADRAO, update=mudou_pele)
     for k in CLASSES:

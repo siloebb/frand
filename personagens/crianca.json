@@ -15,6 +15,15 @@
     "pe": "padrao"
   },
   "pele": "#DDA27C",
+  "propriedades": {
+    "olho": {
+      "aro": "#2A140A",
+      "iris_baixo": "#B8763A",
+      "iris_cima": "#4A2410",
+      "luz": "#F0CFA0",
+      "pupila": "#1C0E08"
+    }
+  },
   "rosto": {
     "boca_sorriso": 1.0,
     "sobr_sobe_D": 0.35,

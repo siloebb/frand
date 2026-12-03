@@ -14,8 +14,11 @@ struct Toon {
     sombra: vec4<f32>,  // multiplica a cor na sombra
     luz: vec4<f32>,     // xyz = direcao ate a luz, w = 1 sem sombra nenhuma (olho, boca)
     ajuste: vec4<f32>,  // x = onde a sombra comeca, y = maciez, z = faixas (2 ou 3), w = brilho da borda
+    brilho: vec4<f32>,  // x = incandescencia, y = 1 se tem degrade
 };
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> m: Toon;
+@group(constants::MATERIAL_BIND_GROUP) @binding(1) var rampa: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(2) var rampa_s: sampler;
 
 @if(MORPH_TARGETS)
 fn deforma(entra: UncompressedVertex, inst: u32) -> UncompressedVertex {
@@ -54,6 +57,8 @@ fn vertex(entra: Vertex) -> VertexOutput {
     out.world_position = mesh_functions::mesh_position_local_to_world(mundo, vec4(v.position, 1.0));
     out.world_normal = normal;
     out.position = position_world_to_clip(out.world_position.xyz);
+@if(VERTEX_UVS_A)
+    out.uv = v.uv;
 @if(VERTEX_OUTPUT_INSTANCE_INDEX)
     out.instance_index = entra.instance_index;
     return out;
@@ -61,7 +66,10 @@ fn vertex(entra: Vertex) -> VertexOutput {
 
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) frente: bool) -> @location(0) vec4<f32> {
-    if m.luz.w > 0.5 { return m.cor; }
+    var cor = m.cor;
+@if(VERTEX_UVS_A)
+    if m.brilho.y > 0.5 { cor = textureSample(rampa, rampa_s, in.uv); }
+    if m.luz.w > 0.5 { return vec4(cor.rgb * (1.0 + 4.0 * m.brilho.x), cor.a); }
     var n = normalize(in.world_normal);
     if !frente { n = -n; }
     let l = normalize(m.luz.xyz);

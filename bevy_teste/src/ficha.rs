@@ -18,7 +18,7 @@ pub fn escreve(est: &Estado, med: &Medidas) -> String {
     let hexa = |c: [f32; 3]| Srgba::from(LinearRgba::rgb(c[0], c[1], c[2])).to_hex()[..7].to_string();
     let roupas: Map<String, Value> = est.roupa.iter().map(|(b, (v, cor))| (b.clone(), json!({ "peca": v, "cor": hexa(*cor) }))).collect();
     let rosto: Map<String, Value> = med.expressoes.limpa(&est.rosto).into_iter().map(|(k, v)| (k, json!(arredonda(v)))).collect();
-    let j = json!({ "versao": 1, "corpo": est.corpo, "pele": hexa(est.pele), "pecas": est.escolha, "roupas": roupas, "rosto": rosto, "medidas": medidas });
+    let j = json!({ "versao": 1, "corpo": est.corpo, "pele": hexa(est.pele), "pecas": est.escolha, "roupas": roupas, "rosto": rosto, "propriedades": crate::propriedade::escreve(&med.props, &est.props), "medidas": medidas });
     serde_json::to_string_pretty(&j).unwrap() + "\n"
 }
 /// Le a ficha. O que faltar fica no padrao; o que nao existir e ignorado e volta na lista de avisos.
@@ -59,6 +59,7 @@ pub fn le(txt: &str, est: &mut Estado, med: &mut Medidas) -> Result<Vec<String>,
         }
     }
     med.expressoes.expressa(&mut est.rosto, &cara);
+    est.props = crate::propriedade::le(&med.props, o.get("propriedades"), &mut avisos);
     med.medir(&[]);
     for (k, v) in o.get("medidas").and_then(Value::as_object).into_iter().flatten() {
         match (med.faixa.iter().find(|x| x.0 == *k).cloned(), v.as_f64()) {

@@ -647,6 +647,10 @@
    "boca_brava",
    "boca_reta",
    "boca_susto",
+   "olhar_esq",
+   "olhar_dir",
+   "olhar_cima",
+   "olhar_baixo",
    "olho_feliz_E",
    "olho_feliz_D",
    "olho_bravo_E",
@@ -735,6 +739,127 @@
    }
   }
  },
+ "propriedades": [
+  {
+   "parte": "olho",
+   "id": "iris_cima",
+   "nome": "\u00cdris em cima",
+   "tipo": "cor",
+   "padrao": "#0C4A50",
+   "material": "iris",
+   "canal": "cima"
+  },
+  {
+   "parte": "olho",
+   "id": "iris_baixo",
+   "nome": "\u00cdris embaixo",
+   "tipo": "cor",
+   "padrao": "#3FC9A0",
+   "material": "iris",
+   "canal": "baixo"
+  },
+  {
+   "parte": "olho",
+   "id": "luz",
+   "nome": "Luz da \u00edris",
+   "tipo": "cor",
+   "padrao": "#A4F2CF",
+   "material": "iris_luz"
+  },
+  {
+   "parte": "olho",
+   "id": "aro",
+   "nome": "Aro da \u00edris",
+   "tipo": "cor",
+   "padrao": "#0A2A33",
+   "material": "iris_aro"
+  },
+  {
+   "parte": "olho",
+   "id": "pupila",
+   "nome": "Pupila",
+   "tipo": "cor",
+   "padrao": "#081A22",
+   "material": "pupila"
+  },
+  {
+   "parte": "olho",
+   "id": "reflexo",
+   "nome": "Reflexo",
+   "tipo": "cor",
+   "padrao": "#FFFFFF",
+   "material": "reflexo"
+  },
+  {
+   "parte": "olho",
+   "id": "branco",
+   "nome": "Branco do olho",
+   "tipo": "cor",
+   "padrao": "#FAFAFC",
+   "material": "branco"
+  },
+  {
+   "parte": "olho",
+   "id": "sombra",
+   "nome": "Sombra no branco",
+   "tipo": "cor",
+   "padrao": "#C6CDE4",
+   "material": "sombra_olho"
+  },
+  {
+   "parte": "olho",
+   "id": "cilio",
+   "nome": "C\u00edlio",
+   "tipo": "cor",
+   "padrao": "#1C171C",
+   "material": "cilio"
+  },
+  {
+   "parte": "olho",
+   "id": "incandescencia",
+   "nome": "Incandesc\u00eancia",
+   "tipo": "numero",
+   "padrao": 0,
+   "min": 0,
+   "max": 1,
+   "material": "iris,iris_luz",
+   "canal": "brilho"
+  },
+  {
+   "parte": "sobrancelha",
+   "id": "borda",
+   "nome": "Segunda cor",
+   "tipo": "cor_opcional",
+   "padrao": null,
+   "liga": "#000000",
+   "material": "sobrancelha_borda",
+   "segue": "tecido_sobrancelha"
+  },
+  {
+   "parte": "boca",
+   "id": "dentro",
+   "nome": "Dentro da boca",
+   "tipo": "cor",
+   "padrao": "#A0393F",
+   "material": "boca_dentro"
+  },
+  {
+   "parte": "boca",
+   "id": "lingua",
+   "nome": "L\u00edngua",
+   "tipo": "cor",
+   "padrao": "#E78F95",
+   "material": "lingua"
+  },
+  {
+   "parte": "boca",
+   "id": "dente",
+   "nome": "Dentes",
+   "tipo": "cor",
+   "padrao": "#FAFAFC",
+   "material": "dente"
+  }
+ ],
  "mascara": [
   "camisa__camiseta",
   "camisa__manga_longa",

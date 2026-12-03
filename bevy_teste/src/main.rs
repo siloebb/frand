@@ -5,7 +5,7 @@ mod camera;
 mod cel;
 mod expressao;
 mod ficha;
-mod medidas; mod mola; mod painel; mod recorte;
+mod medidas; mod mola; mod painel; mod propriedade; mod recorte;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,
     gltf::GltfMaterialName, mesh::{morph::MeshMorphWeights, skinning::SkinnedMesh}, prelude::*,
@@ -39,6 +39,7 @@ struct Estado {
     pele: [f32; 3],
     cel: Cel,
     rosto: expressao::Cara, // o que a pessoa escolheu; piscar e falar entram por cima (expressao.rs)
+    props: propriedade::Props, // cores e numeros das partes
     vista: Vista,
     nome: String, recado: String, // ficha do personagem
     tempo_fixo: Option<f32>, // so no teste: instante parado da animacao
@@ -52,7 +53,7 @@ impl Default for Estado {
             variantes: BTreeMap::new(),
             escolha: ORDEM.iter().zip(INICIO).map(|(a, b)| (a.to_string(), b.to_string())).collect(),
             anda: false, piscar: true, falar: false, por_parte: false, corpo: CORPOS[0].0.into(), roupa: BTreeMap::new(), pele: PELE, cel: Cel::default(),
-            rosto: default(),
+            rosto: default(), props: default(),
             vista: Vista::default(), nome: String::new(), recado: String::new(), tempo_fixo: None, passo: None, corta: true, mola: true, gira: false,
         }
     }
@@ -88,7 +89,7 @@ fn main() {
         app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() }).disable::<WinitPlugin>())
             .add_plugins(ScheduleRunnerPlugin::run_loop(Duration::from_millis(8)))
             .insert_resource(Roteiro::novo(dir))
-            .add_systems(Startup, abre_teste).add_systems(Update, roda_teste.before(aplica_pecas).before(mostra_corpo));
+            .add_systems(Startup, abre_teste).add_systems(Update, roda_teste.before(aplica_pecas).before(mostra_corpo).before(anima_corpo).before(gira_boneco));
     } else {
         app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: Some(Window { title: "frand2: teste no Bevy".into(), resolution: (1280, 800).into(), ..default() }), ..default() }))
             .add_plugins(EguiPlugin::default()).init_resource::<painel::Tela>()
@@ -100,7 +101,7 @@ fn main() {
         .insert_resource(GlobalAmbientLight { brightness: 180.0, ..default() })
         .init_resource::<Estado>().init_resource::<Cores>().init_resource::<recorte::Copias>()
         .add_systems(Startup, (luz, veste_padrao))
-        .add_systems(Update, (recorte::recorta.before(aplica_pecas).before(liga_cel), aplica_pecas, troca_corpo, mostra_corpo.after(troca_corpo), (anima_corpo, medidas::aplica).chain(), expressao::rosto, cores, liga_cel, acorda_chaves, camera, gira_boneco))
+        .add_systems(Update, (recorte::recorta.before(aplica_pecas).before(liga_cel), aplica_pecas, troca_corpo, mostra_corpo.after(troca_corpo), (anima_corpo, medidas::aplica).chain(), expressao::rosto, cores, liga_cel, acorda_chaves, camera, gira_boneco, propriedade::clarao))
         .add_systems(PostUpdate, mola::balanca.after(TransformSystems::Propagate))
         .run();
 }
@@ -142,7 +143,7 @@ fn pronto(
             let pedaco = n.0.strip_prefix("parte_").filter(|_| do_corpo).map(str::to_string);
             if let Some(p) = &pedaco && let Ok(x) = malhas.get(e) { c.entity(e).insert(Parte::nova(p, &x.0.0)); }
             let toon = cores.0.entry(format!("{}|{}", b.0, n.0)).or_insert_with(|| {
-                let t = Toon { cor: cor.into(), sombra: LinearRgba::WHITE, luz: if parte { Vec4::new(-1.5, 2.5, 3.0, 0.0) } else { Vec4::W }, ajuste: Vec4::ZERO };
+                let t = Toon { cor: cor.into(), sombra: LinearRgba::WHITE, luz: if parte { Vec4::new(-1.5, 2.5, 3.0, 0.0) } else { Vec4::W }, ajuste: Vec4::ZERO, brilho: Vec4::ZERO, rampa: None };
                 (m.0.clone(), toons.add(t), cor)
             });
             if toon.0 != m.0 { toon.0 = m.0.clone() } // corpo carregado de novo: o material do arquivo e outro
@@ -222,13 +223,25 @@ fn anima_corpo(est: Res<Estado>, mut q: Query<(&mut AnimationPlayer, &Toca)>, mu
         }
     }
 }
-fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMaterial>>, mut toons: ResMut<Assets<Toon>>, mut tintas: ResMut<Assets<Contorno>>, tinta: Res<Tinta>, mut antes: Local<Option<(bool, [f32; 3], usize, Cel, BTreeMap<String, (String, [f32; 3])>)>>) {
-    let agora = (est.por_parte, est.pele, cs.1 as usize, est.cel.clone(), est.roupa.clone());
+fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMaterial>>, mut toons: ResMut<Assets<Toon>>, mut tintas: ResMut<Assets<Contorno>>, tinta: Res<Tinta>, med: Res<Medidas>, mut imgs: ResMut<Assets<Image>>, mut rampas: Local<BTreeMap<String, Handle<Image>>>, mut antes: Local<Option<(bool, [f32; 3], usize, Cel, BTreeMap<String, (String, [f32; 3])>, propriedade::Props)>>) {
+    let agora = (est.por_parte, est.pele, cs.1 as usize, est.cel.clone(), est.roupa.clone(), est.props.clone());
     if antes.as_ref() == Some(&agora) { return }
     *antes = Some(agora);
     let k = &est.cel;
+    let pinturas = propriedade::pinturas(&med.props, &est.props, |s| s.strip_prefix("tecido_").and_then(|b| est.roupa.get(b)).map(|x| x.1));
+    for (m, p) in &pinturas { if let Some((a, z)) = p.rampa {
+        let h = rampas.entry(m.clone()).or_insert_with(|| imgs.add(propriedade::rampa(a, z)));
+        if let Some(mut im) = imgs.get_mut(&*h) { *im = propriedade::rampa(a, z) }
+    } }
     for (n, (h, t, orig)) in &cs.0 {
         let n = n.split('|').nth(1).unwrap();
+        if let Some(p) = pinturas.get(n) {
+            let r = p.rampa.and_then(|_| rampas.get(n).cloned());
+            let c = if r.is_some() { Color::WHITE } else { p.cor.map_or(*orig, |c| Color::linear_rgb(c[0], c[1], c[2])) };
+            if let Some(mut m) = mats.get_mut(h) { m.base_color = c; m.base_color_texture = r.clone(); m.emissive_texture = r.clone(); m.emissive = if p.brilho > 0.0 { c.to_linear() * (p.brilho * 4.0) } else { LinearRgba::BLACK }; }
+            if let Some(mut m) = toons.get_mut(t) { m.cor = c.into(); m.brilho = Vec4::new(p.brilho, if r.is_some() { 1.0 } else { 0.0 }, 0.0, 0.0); m.rampa = r; }
+            continue;
+        }
         let cor = if let Some(x) = n.strip_prefix("tecido_").and_then(|b| est.roupa.get(b)) { Color::linear_rgb(x.1[0], x.1[1], x.1[2]) }
             else if !n.starts_with("parte_") { continue }
             else if est.por_parte { *orig } else { Color::linear_rgb(est.pele[0], est.pele[1], est.pele[2]) };
@@ -367,6 +380,12 @@ impl Roteiro {
             }
             for s in ["normal", "fina", "grossa", "reta", "arqueada", "curtinha"] { for n in ["neutro", "bravo", "triste", "susto"] { tira(format!("expr_{n}-{s}-{b}-sobr"), 0.2, 0.55, "anime", "neutra", 1) } }
         }
+        // 14. olhos: cores, incandescencia, olhar
+        for (b, arq, z) in [("m", "masculino", 0.80f32), ("f", "feminino", 0.815)] { for r in ["normal", "ambar", "fogo", "gelo", "rosa", "demonio"] {
+            for (n, giro, zoom, o, cel) in [("anime", 0.2f32, 0.42f32, "anime", 1u8), ("redondo", 0.2, 0.42, "redondo", 1), ("amendoado", 0.2, 0.42, "amendoado", 1), ("bravo", 0.2, 0.42, "bravo", 1), ("lado", 1.0, 0.42, "anime", 1), ("sem_cel", 0.2, 0.42, "anime", 0), ("longe", 0.35, 1.5, "anime", 1), ("esq", 0.0, 0.42, "anime", 1), ("dir", 0.0, 0.42, "bravo", 1), ("cima", 0.0, 0.42, "redondo", 1), ("baixo", 0.0, 0.42, "amendoado", 1)] {
+                f.push(Foto { nome: format!("olho_{r}-{b}-{n}"), arq, escolha: vec![("olho", o)], tempo: 0.0, rosto: vec![], cam: (giro, zoom, if n == "longe" { 0.5 } else { z }), por_parte: false, cel, corpo: &[] });
+            }
+        } }
         // 5. shape key depois de trocar de peca
         for k in [0u8, 1] { for (o, b) in [("bravo", "sorriso"), ("redondo", "aberta_O"), ("anime", "neutra")] { for v in [0.0f32, 1.0] {
             f.push(Foto { nome: format!("troca_rosto_{k}_{o}_{}", v as u8), arq: eu, escolha: vec![("olho", o), ("boca", b)], tempo: 0.0, rosto: vec![("piscar_E", v), ("piscar_D", v), ("boca_I", v)], cam: (0.25, 0.55, 0.78), por_parte: false, cel: k, corpo: &[] });
@@ -384,7 +403,7 @@ fn abre_teste(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<
 }
 fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, ossos: Query<(Entity, &Name, &GlobalTransform)>, pais: Query<&ChildOf>, bonecos: Query<&Boneco>, pecas: Query<&Peca>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>) {
     *t0 += 1;
-    if *t0 > 22000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
+    if *t0 > 30000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
     if pecas.iter().count() < 148 { return }
     if r.i >= r.fotos.len() {
         if shots.iter().count() == 0 { println!("TESTE FIM {} fotos", r.fotos.len()); sair.write(AppExit::Success); }
@@ -399,7 +418,7 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     // fotos mola_: a animacao anda de verdade ate o instante pedido
     let mola = f.nome.starts_with("mola_") || f.nome.contains("_mola"); est.passo = mola.then_some(1.0 / 60.0); est.gira = f.nome.contains("_gira");
     if mola { est.tempo_fixo = Some((f.tempo - (70.0 - r.espera as f32).max(0.0) / 60.0).max(0.0)) }
-    med.medir(f.corpo); est.pele = PELE; est.roupa = med.roupa_padrao();
+    med.medir(f.corpo); est.pele = PELE; est.roupa = med.roupa_padrao(); est.props.clear();
     let look: &[&str] = f.nome.strip_prefix("roupa_").or(f.nome.strip_prefix("mola_")).or(f.nome.strip_prefix("buraco_")).map(|x| LOOKS[x[..1].parse::<usize>().unwrap()]).unwrap_or(&[]);
     for (b, x) in est.roupa.iter_mut() { x.0 = look.iter().find(|y| y.split_once('/').unwrap().0 == b).map(|y| y.split_once('/').unwrap().1).unwrap_or("nenhuma").into() }
     if let Some(x) = f.nome.strip_prefix("cabelo_") {
@@ -411,6 +430,17 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     let da_ficha = f.nome.strip_prefix("ficha_").map(str::to_string);
     est.rosto = f.rosto.iter().map(|x| (x.0.to_string(), x.1)).collect();
     if let Some(x) = f.nome.strip_prefix("expr_") { let p: Vec<&str> = x.split('-').collect(); est.rosto = med.expressoes.prontas[p[0]].clone(); est.roupa.get_mut("sobrancelha").unwrap().0 = p[1].into(); if x.ends_with("fala") { est.rosto.insert("boca_A".into(), 1.0); } if x.ends_with("pisca") { for k in ["piscar_E", "piscar_D"] { est.rosto.insert(k.into(), 0.6); } } }
+    if let Some(x) = f.nome.strip_prefix("olho_") { // olho_<receita>-...: propriedades e olhar
+        let j: serde_json::Value = match x.split('-').next().unwrap() {
+            "ambar" => serde_json::json!({"olho": {"iris_cima": "#5A2106", "iris_baixo": "#FFB020", "luz": "#FFF0A0", "aro": "#2A0E04", "pupila": "#200A04"}}),
+            "fogo" => serde_json::json!({"olho": {"iris_cima": "#7A0A05", "iris_baixo": "#FF5A10", "luz": "#FFC850", "incandescencia": 1.0}}),
+            "gelo" => serde_json::json!({"olho": {"iris_cima": "#0B2E7A", "iris_baixo": "#40C8FF", "luz": "#C8F6FF", "incandescencia": 0.5}}),
+            "rosa" => serde_json::json!({"olho": {"iris_cima": "#5A1A7A", "iris_baixo": "#E77BEF", "luz": "#FFD0FF"}, "sobrancelha": {"borda": "#000000"}}),
+            "demonio" => serde_json::json!({"olho": {"iris_cima": "#8A0000", "iris_baixo": "#FF2020", "luz": "#FF9060", "branco": "#181018", "sombra": "#0A060A", "incandescencia": 0.8}}), _ => serde_json::json!({}) };
+        let mut a = vec![]; est.props = propriedade::le(&med.props, Some(&j), &mut a); assert!(a.is_empty(), "{a:?}");
+        est.roupa.get_mut("sobrancelha").unwrap().0 = "normal".into(); if x.starts_with("rosa") { est.roupa.insert("sobrancelha".into(), ("grossa".into(), [0.80, 0.20, 0.86])); }
+        for k in ["esq", "dir", "cima", "baixo"] { if x.ends_with(k) { est.rosto.insert(format!("olhar_{k}"), 1.0); } }
+    }
     est.corpo = f.arq.into();
     if let Some(n) = da_ficha {
         let recado = ficha::carrega(&n, &mut est, &mut med);

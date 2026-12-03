@@ -1,0 +1,22 @@
+{
+  "olho": {
+    "iris_cima": {"nome": "Íris em cima", "tipo": "cor", "padrao": "#0C4A50", "material": "iris", "canal": "cima"},
+    "iris_baixo": {"nome": "Íris embaixo", "tipo": "cor", "padrao": "#3FC9A0", "material": "iris", "canal": "baixo"},
+    "luz": {"nome": "Luz da íris", "tipo": "cor", "padrao": "#A4F2CF", "material": "iris_luz"},
+    "aro": {"nome": "Aro da íris", "tipo": "cor", "padrao": "#0A2A33", "material": "iris_aro"},
+    "pupila": {"nome": "Pupila", "tipo": "cor", "padrao": "#081A22", "material": "pupila"},
+    "reflexo": {"nome": "Reflexo", "tipo": "cor", "padrao": "#FFFFFF", "material": "reflexo"},
+    "branco": {"nome": "Branco do olho", "tipo": "cor", "padrao": "#FAFAFC", "material": "branco"},
+    "sombra": {"nome": "Sombra no branco", "tipo": "cor", "padrao": "#C6CDE4", "material": "sombra_olho"},
+    "cilio": {"nome": "Cílio", "tipo": "cor", "padrao": "#1C171C", "material": "cilio"},
+    "incandescencia": {"nome": "Incandescência", "tipo": "numero", "padrao": 0, "min": 0, "max": 1, "material": "iris,iris_luz", "canal": "brilho"}
+  },
+  "sobrancelha": {
+    "borda": {"nome": "Segunda cor", "tipo": "cor_opcional", "padrao": null, "liga": "#000000", "material": "sobrancelha_borda", "segue": "tecido_sobrancelha"}
+  },
+  "boca": {
+    "dentro": {"nome": "Dentro da boca", "tipo": "cor", "padrao": "#A0393F", "material": "boca_dentro"},
+    "lingua": {"nome": "Língua", "tipo": "cor", "padrao": "#E78F95", "material": "lingua"},
+    "dente": {"nome": "Dentes", "tipo": "cor", "padrao": "#FAFAFC", "material": "dente"}
+  }
+}

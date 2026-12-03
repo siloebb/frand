@@ -11,6 +11,8 @@ pub struct Toon {
     #[uniform(0)] pub sombra: LinearRgba,
     #[uniform(0)] pub luz: Vec4,
     #[uniform(0)] pub ajuste: Vec4,
+    #[uniform(0)] pub brilho: Vec4, // x = incandescencia, y = 1 se tem degrade
+    #[texture(1)] #[sampler(2)] pub rampa: Option<Handle<Image>>,
 }
 impl Material for Toon {
     fn vertex_shader() -> ShaderRef { "shaders/toon.wesl".into() }

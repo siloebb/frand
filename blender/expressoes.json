@@ -22,6 +22,12 @@
     "olho_sono": {"cima": [0.4, 0.4], "baixo": [0.9, 0.9]},
     "olho_susto": {"cima": [1.1, 1.1], "baixo": [1.06, 1.06], "iris": 0.74}
   },
+  "olhar": {
+    "olhar_esq": {"olhar": [0.25, 0]},
+    "olhar_dir": {"olhar": [-0.25, 0]},
+    "olhar_cima": {"olhar": [0, 0.2]},
+    "olhar_baixo": {"olhar": [0, -0.2]}
+  },
   "sobrancelha": {
     "cor": "#3A2419", "padrao": "normal", "altura": 0.055,
     "chaves": {
