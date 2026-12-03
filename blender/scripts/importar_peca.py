@@ -112,6 +112,10 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
         if gr:
             marcado = True
             for v, x in zip(me.vertices, vs): x[sl] = max((y.weight for y in v.groups if y.group == gr.index), default=0)
+        at = None if gr else next((x for x in me.attributes if x.name.lower() == '_balanca' and x.domain == 'POINT' and x.data_type == 'FLOAT'), None)      # o grupo, guardado num .glb (ver frand.py)
+        if at:
+            marcado = True
+            for y, x in zip(at.data, vs): x[sl] = y.value
         uv = me.uv_layers.active; sem_uv |= uv is None
         for p in me.polygons:
             m = me.materials[p.material_index] if p.material_index < len(me.materials) else None

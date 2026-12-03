@@ -32,7 +32,7 @@ impl Avulsas {
     pub fn ler() -> Self {
         let raiz = assets(); let arqs = corpo::le_pasta(&raiz.join("corpos")); let mut r = Self::default();
         for id in arqs.iter().filter(|x| x.1["modelo"].is_string()).map(|x| x.0) { match corpo::resolve(id, &arqs) { Ok(c) => { r.corpos.insert(c.modelo.clone().unwrap(), (id.clone(), c)); } Err(e) => eprintln!("CORPO {id}: {e}") } }
-        for s in fs::read_dir(raiz.join("pecas")).into_iter().flatten().flatten() { for p in fs::read_dir(s.path()).into_iter().flatten().flatten() {
+        for s in fs::read_dir(raiz.join("pecas")).into_iter().flatten().flatten().filter(|s| !s.file_name().to_string_lossy().starts_with('.')) { for p in fs::read_dir(s.path()).into_iter().flatten().flatten() {
             if let Some(j) = le(&p.path().join("peca.json")) { r.pecas.insert((s.file_name().to_string_lossy().into(), p.file_name().to_string_lossy().into()), j); }
         } }
         r
@@ -40,6 +40,9 @@ impl Avulsas {
     pub fn tem(&self, slot: &str, peca: &str) -> bool { self.pecas.contains_key(&(slot.to_string(), peca.to_string())) }
     /// Quantas pecas do .glb de um corpo continuam valendo (as de arquivo proprio ficam de fora).
     pub fn juntas(&self, de_fabrica: &Catalogo) -> usize { de_fabrica.partes.iter().map(|p| p.slots().len() * p.variantes.iter().filter(|v| !self.tem(&p.base, &v.id)).count()).sum() }
+    pub fn corpos_que_aceitam(&self, slot: &str, serve: &[String]) -> Vec<String> { self.corpos.values().filter(|(_, c)| c.aceita(slot, serve)).map(|x| x.0.clone()).collect() }
+    /// O .glb do corpo, sem a terminacao.
+    pub fn modelo(&self, id: &str) -> Option<&str> { self.corpos.iter().find(|x| x.1.0 == id).map(|x| x.0.as_str()) }
     /// Poe no catalogo as pecas que so existem em arquivo proprio (recem-importadas).
     pub fn completa(&self, cat: &mut Catalogo) {
         for ((s, id), j) in &self.pecas { match cat.partes.iter_mut().find(|p| p.base == *s) {

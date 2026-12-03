@@ -466,6 +466,28 @@ class FRAND_OT_guardar_peca(bpy.types.Operator):
         except imp.Erro as e: self.report({'ERROR'}, str(e)); return {'CANCELLED'}
         for a in av: self.report({'WARNING'}, a)
         self.report({'INFO'}, 'Guardada. Agora rode blender/atualizar.sh'); return {'FINISHED'}
+class FRAND_OT_exportar_frand(bpy.types.Operator):
+    bl_idname = 'frand.exportar_frand'; bl_label = 'Exportar .frand'; bl_description = 'Guarda as malhas selecionadas num arquivo .frand, pronto para importar no app sem o Blender. Leva uns 10 segundos'
+    filepath: bpy.props.StringProperty(subtype='FILE_PATH'); filter_glob: bpy.props.StringProperty(default='*.frand', options={'HIDDEN'})
+    def invoke(self, c, e): self.filepath = (nome_da_peca(c.scene.frand_imp_nome) or 'peca') + '.frand'; c.window_manager.fileselect_add(self); return {'RUNNING_MODAL'}
+    def execute(self, c):
+        import tempfile, shutil
+        importador(); import frand; sc = c.scene; meus = {'Corpo', 'Personagem', 'Rosto', 'Medidas', 'Esqueleto'}
+        objs = [o for o in c.selected_objects if o.type == 'MESH' and o.name not in meus and 'slot' not in o]
+        if not objs: self.report({'ERROR'}, 'Selecione as malhas da peca'); return {'CANCELLED'}
+        if c.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+        ficha = dict(nome=sc.frand_imp_nome.strip(), slot=sc.frand_imp_parte, feita_para=next(k for k, j in frand.tipos().items() if j.get('modelo') == corpo_atual()), mostra_pele=not sc.frand_imp_esconde)
+        if sc.frand_imp_osso.strip(): ficha['prende'] = sc.frand_imp_osso.strip()
+        if sc.frand_imp_balanca != 'SOZINHO': ficha['balanca'] = False if sc.frand_imp_balanca == 'NAO' else {'parte_de_baixo': round(sc.frand_imp_solto, 3)}
+        saida = bpy.path.ensure_ext(bpy.path.abspath(self.filepath), '.frand'); tmp = tempfile.mkdtemp(); sel, at = list(c.selected_objects), c.view_layer.objects.active
+        try: orig = os.path.join(tmp, 'original.glb'); modelo = os.path.join(tmp, 'modelo.blend'); bpy.data.libraries.write(modelo, set(objs), path_remap='ABSOLUTE', fake_user=True); frand.grava_original(objs, orig); avisos, _ = frand.empacotar(modelo, orig, ficha, saida)
+        except frand.Erro as e: self.report({'ERROR'}, str(e)); return {'CANCELLED'}
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+            for o in bpy.data.objects: o.select_set(o in sel)
+            c.view_layer.objects.active = at
+        for a in avisos: self.report({'WARNING'}, a)
+        self.report({'INFO'}, f'Pronto: {saida}'); return {'FINISHED'}
 def nome_da_peca(t): return importador().limpo(t).replace('-', '_')
 # ---------- o painel se monta sozinho com o que cada parte e cada peca tem ----------
 def rna_lado(b): return 'frand_lado_' + b.replace('-', '_')
@@ -526,8 +548,8 @@ class FRAND_PT_pecas(bpy.types.Panel):
         bx = l.box(); bx.label(text='Importar peca', icon='IMPORT'); sc = c.scene
         bx.operator('frand.abrir_modelo', icon='FILE_FOLDER'); col = bx.column(align=True)
         for k in ('parte', 'nome', 'osso', 'esconde', 'troca', 'balanca') + (('solto',) if sc.frand_imp_balanca == 'BAIXO' else ()): col.prop(sc, 'frand_imp_' + k)
-        bx.operator('frand.guardar_peca', icon='FILE_TICK')
-        for tx in ('Depois: rode blender/atualizar.sh', 'Esta cena e refeita: guarde o modelo', 'original em outro arquivo'): bx.label(text=tx)
+        bx.operator('frand.exportar_frand', icon='EXPORT'); bx.operator('frand.guardar_peca', icon='FILE_TICK')
+        for tx in ('Guardar como peca: depois, rode blender/atualizar.sh', 'Esta cena e refeita: guarde o modelo', 'original em outro arquivo'): bx.label(text=tx)
         for aba in dict.fromkeys(p['aba'] for p in info().values()):
             l.label(text=aba)
             if any(b in pr for b in info() if info()[b]['aba'] == aba for pr in penteados().values()):
@@ -535,7 +557,7 @@ class FRAND_PT_pecas(bpy.types.Panel):
                 for n, pr in penteados().items(): g.operator('frand.pentear', text=n, depress=all(vestida(b) == v for b, v in pr.items())).nome = n
             for b, p in info().items():
                 if p['aba'] == aba: desenha_parte(l, c.scene, b)
-CLASSES = (FRAND_OT_abrir_modelo, FRAND_OT_guardar_peca, FRAND_OT_props, FRAND_OT_expressar, FRAND_OT_pentear, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
+CLASSES = (FRAND_OT_abrir_modelo, FRAND_OT_guardar_peca, FRAND_OT_exportar_frand, FRAND_OT_props, FRAND_OT_expressar, FRAND_OT_pentear, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
 def ao_mudar(slot, k):      # o Blender so aceita funcao de 2 argumentos e que nao devolve nada
     def f(sc, c):
         if TRAVA[0]: return

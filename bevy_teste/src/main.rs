@@ -5,7 +5,7 @@
 mod avulsas; mod camera;
 mod cel; mod corpo;
 mod expressao;
-mod ficha; mod fundo; mod importa; mod visual;
+mod ficha; mod fundo; mod importa; mod pacote; mod visual;
 mod medidas; mod mola; mod painel; mod partes; mod recorte;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,

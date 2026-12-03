@@ -14,6 +14,8 @@ if QUAIS == ['--todas']:      # as que ja tem pasta. A que nao existe mais no Bl
         for peca in sorted(os.listdir(os.path.join(raiz, slot))) if os.path.isdir(os.path.join(raiz, slot)) else []:
             d = os.path.join(raiz, slot, peca)
             if not os.path.exists(os.path.join(d, 'peca.json')): continue
+            with open(os.path.join(d, 'peca.json'), encoding='utf-8') as f:
+                if json.load(f).get('origem') == 'frand': continue      # veio de um .frand: nao mora no Blender
             if peca in pp.info().get(slot, dict(variantes={}))['variantes']: QUAIS.append(f'{slot}/{peca}')
             else: shutil.rmtree(d); print('TIROU', f'{slot}/{peca}', '(nao existe mais no Blender)')
 TIPOS = os.path.join(AQUI, '..', 'tipos_de_corpo'); lidos = {}

@@ -1,16 +1,17 @@
 //! Aba Importar: traz um modelo 3D de fora e veste no boneco, sem fechar o programa. Quem faz o trabalho e o Blender (blender/importar.sh).
-use crate::{avulsas::Avulsas, medidas::Medidas, partes::{Catalogo, Parte}, Estado};
+use crate::{avulsas::{self, Avulsas}, medidas::Medidas, pacote::{self, Pacote, Regras}, partes::{Catalogo, Parte}, Estado};
 use bevy::{ecs::system::NonSendMarker, prelude::*, tasks::{block_on, poll_once, IoTaskPool, Task}, window::FileDragAndDrop};
 use bevy_egui::egui::{self, RichText};
 use std::{io::{BufRead, BufReader}, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc::{channel, Receiver}, Mutex}};
 
 pub const TIPOS: [&str; 5] = ["glb", "gltf", "fbx", "obj", "blend"];
+pub const FRAND: &str = "frand";
 #[derive(Clone, Copy, PartialEq, Debug)] enum Balanco { Sozinho, Nao, Baixo }
 #[derive(Debug, PartialEq)] enum Aviso { Passo(String), Nota(String), Erro(String), Pronto }
 #[derive(Resource)]
-pub struct Importa { pub arquivo: String, pub parte: String, pub titulo: String, tamanho: f32, gira: [f32; 3], move_: [f32; 3], balanco: Balanco, baixo: f32, escolher: bool, janela: Option<Task<Option<PathBuf>>>, obra: Option<Obra>, pub recado: String, notas: Vec<String>, deu_erro: bool }
+pub struct Importa { pub arquivo: String, pub parte: String, pub titulo: String, tamanho: f32, gira: [f32; 3], move_: [f32; 3], balanco: Balanco, baixo: f32, escolher: bool, janela: Option<Task<Option<PathBuf>>>, obra: Option<Obra>, pub recado: String, notas: Vec<String>, deu_erro: bool, pub pacote: Option<Pacote>, foto: Option<egui::TextureHandle>, abrir: bool }
 struct Obra { slot: String, nome: String, passo: String, ouve: Mutex<Receiver<Aviso>> }
-impl Default for Importa { fn default() -> Self { Self { arquivo: String::new(), parte: "chapeu".into(), titulo: String::new(), tamanho: 1.0, gira: [0.0; 3], move_: [0.0; 3], balanco: Balanco::Sozinho, baixo: 0.85, escolher: false, janela: None, obra: None, recado: String::new(), notas: vec![], deu_erro: false } } }
+impl Default for Importa { fn default() -> Self { Self { arquivo: String::new(), parte: "chapeu".into(), titulo: String::new(), tamanho: 1.0, gira: [0.0; 3], move_: [0.0; 3], balanco: Balanco::Sozinho, baixo: 0.85, escolher: false, janela: None, obra: None, recado: String::new(), notas: vec![], deu_erro: false, pacote: None, foto: None, abrir: false } } }
 
 /// Codigo da peca, tirado do nome escrito: vira nome de pasta, entao so letras simples, numeros e _.
 pub fn codigo(t: &str) -> String {
@@ -22,7 +23,7 @@ pub fn codigo(t: &str) -> String {
     r.truncate(30); r.trim_matches('_').to_string()
 }
 /// Olho, boca e sobrancelha precisam das formas de piscar e falar.
-fn da_para_importar(p: &Parte) -> bool { !["olho", "boca", "sobrancelha"].contains(&p.base.as_str()) }
+pub fn da_para_importar(p: &Parte) -> bool { !["olho", "boca", "sobrancelha"].contains(&p.base.as_str()) }
 fn le_linha(l: &str) -> Option<Aviso> {
     let (a, b) = l.split_once(' ').unwrap_or((l, "")); let b = b.trim().to_string();
     match a { "PASSO" => Some(Aviso::Passo(b.split_once(' ').map_or(b.clone(), |x| x.1.to_string()))), "AVISO" => Some(Aviso::Nota(b)), "ERRO" => Some(Aviso::Erro(b)), "PRONTO" => Some(Aviso::Pronto), _ => None }
@@ -47,6 +48,7 @@ impl Importa {
     }
     pub fn comeca(&mut self, corpo: &str, cat: &Catalogo) {
         if self.obra.is_some() { return }
+        if self.pacote.is_some() { self.abrir = true; return }
         self.notas.clear(); self.deu_erro = false; self.recado.clear();
         if let Some(x) = self.falta(cat) { self.recado = x; self.deu_erro = true; return }
         let (manda, ouve) = channel(); let nome = codigo(&self.titulo);
@@ -60,8 +62,14 @@ impl Importa {
             let _ = filho.wait(); if !fim { let _ = manda.send(Aviso::Erro("o Blender parou no meio".into())); }
         });
     }
-    fn recebe(&mut self, p: PathBuf) {
-        self.recado.clear(); self.notas.clear();
+    /// Um .frand ja diz tudo: e aberto e conferido na hora. Os outros formatos pedem que a pessoa preencha.
+    fn recebe(&mut self, p: PathBuf, cat: &Catalogo, av: &Avulsas) {
+        self.recado.clear(); self.notas.clear(); self.pacote = None; self.foto = None; self.deu_erro = false;
+        if p.extension().is_some_and(|x| x.eq_ignore_ascii_case(FRAND)) {
+            self.arquivo.clear(); self.titulo.clear();
+            match std::fs::File::open(&p).map_err(|e| e.to_string()).and_then(|f| pacote::abre(f, &Regras { cat, av, ossos: &|c| pacote::ossos_de(av, c) })) { Ok(x) => { self.pacote = Some(x); self.arquivo = p.to_string_lossy().into() } Err(e) => { self.recado = format!("Não deu para abrir: {e}"); self.deu_erro = true } }
+            return
+        }
         if self.titulo.trim().is_empty() && let Some(n) = p.file_stem() { let mut n: Vec<char> = n.to_string_lossy().replace(['_', '-'], " ").chars().collect(); if let Some(c) = n.first_mut() { *c = c.to_ascii_uppercase() } self.titulo = n.into_iter().collect() }
         self.arquivo = p.to_string_lossy().into();
     }
@@ -69,26 +77,34 @@ impl Importa {
 }
 /// Ouve o Blender. Quando a peca fica pronta, ela entra no catalogo e ja e vestida.
 pub fn acompanha(mut im: ResMut<Importa>, mut av: ResMut<Avulsas>, mut med: ResMut<Medidas>, mut est: ResMut<Estado>, mut solta: MessageReader<FileDragAndDrop>) {
-    for x in solta.read() { if let FileDragAndDrop::DroppedFile { path_buf, .. } = x && im.obra.is_none() { im.recebe(path_buf.clone()) } }
-    if im.janela.is_none() && im.obra.is_none() { return }
+    for x in solta.read() { if let FileDragAndDrop::DroppedFile { path_buf, .. } = x && im.obra.is_none() { im.recebe(path_buf.clone(), &med.cat, &av) } }
+    if im.janela.is_none() && im.obra.is_none() && !im.abrir { return }
     let im = &mut *im;
-    if let Some(t) = &mut im.janela && let Some(r) = block_on(poll_once(t)) { im.janela = None; if let Some(p) = r { im.recebe(p) } }
+    if let Some(t) = &mut im.janela && let Some(r) = block_on(poll_once(t)) { im.janela = None; if let Some(p) = r { im.recebe(p, &med.cat, &av) } }
+    if std::mem::take(&mut im.abrir) && let Some(p) = im.pacote.take() {
+        im.foto = None; im.arquivo.clear();
+        match p.instala(&avulsas::assets().join("pecas")) { Ok(()) => chegou(im, &mut av, &mut med, &mut est, &p.slot, &p.id, &p.nome), Err(e) => { im.recado = e; im.deu_erro = true } }
+    }
     let Some(o) = &mut im.obra else { return }; let novas: Vec<Aviso> = o.ouve.lock().unwrap().try_iter().collect();
     for a in novas { match a {
         Aviso::Passo(t) => if let Some(o) = &mut im.obra { o.passo = t },
         Aviso::Nota(t) => im.notas.push(t),
         Aviso::Erro(t) => { im.recado = t; im.deu_erro = true; im.obra = None }
         Aviso::Pronto => { let Some(o) = im.obra.take() else { continue };
-            *av = Avulsas::ler(); av.completa(&mut med.cat);
-            if med.cat.parte(&o.slot).is_some_and(|p| p.tem(&o.nome)) { med.cat.veste(&mut est.partes, &o.slot, &o.nome); im.recado = format!("Pronto: {}", im.titulo.trim()); im.arquivo.clear(); im.titulo.clear() }
-            else { im.recado = "a peça foi feita, mas o programa não conseguiu ler".into(); im.deu_erro = true }
+            let t = im.titulo.trim().to_string(); chegou(im, &mut av, &mut med, &mut est, &o.slot, &o.nome, &t);
         }
     } }
+}
+/// Peca nova na pasta: entra no catalogo e ja e vestida.
+fn chegou(im: &mut Importa, av: &mut Avulsas, med: &mut Medidas, est: &mut Estado, slot: &str, id: &str, titulo: &str) {
+    *av = Avulsas::ler(); av.completa(&mut med.cat);
+    if med.cat.parte(slot).is_some_and(|p| p.tem(id)) { med.cat.veste(&mut est.partes, slot, id); im.recado = format!("Pronto: {titulo}"); im.deu_erro = false; im.arquivo.clear(); im.titulo.clear() }
+    else { im.recado = "a peça foi feita, mas o programa não conseguiu ler".into(); im.deu_erro = true }
 }
 /// A janela de escolher arquivo precisa nascer na linha principal do programa.
 pub fn escolhe(_aqui: NonSendMarker, mut im: ResMut<Importa>) {
     if !im.escolher { return } im.escolher = false; if im.janela.is_some() { return }
-    let j = rfd::AsyncFileDialog::new().set_title("Modelo 3D da peça").add_filter("Modelo 3D", &TIPOS).pick_file();
+    let j = rfd::AsyncFileDialog::new().set_title("Modelo 3D da peça").add_filter("Peça ou modelo 3D", &[&[FRAND], &TIPOS[..]].concat()).pick_file();
     im.janela = Some(IoTaskPool::get().spawn(async move { j.await.map(|f| f.path().to_path_buf()) }));
 }
 pub fn aba(ui: &mut egui::Ui, im: &mut Importa, est: &Estado, med: &Medidas) {
@@ -97,6 +113,19 @@ pub fn aba(ui: &mut egui::Ui, im: &mut Importa, est: &Estado, med: &Medidas) {
         titulo(ui, "Arquivo");
         ui.horizontal(|ui| { if ui.add_sized([130.0, 28.0], egui::Button::new("Escolher arquivo")).clicked() { im.escolher = true } ui.label(RichText::new("ou arraste para a janela").color(cinza)); });
         if !im.arquivo.is_empty() { let n = Path::new(&im.arquivo).file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default(); ui.label(n).on_hover_text(&im.arquivo); }
+        if let Some(p) = &im.pacote { // .frand: ja vem tudo preenchido
+            let foto = &mut im.foto;
+            if foto.is_none() && let Some(i) = p.foto.as_ref().and_then(|d| Image::from_buffer(d, bevy::image::ImageType::Extension("png"), bevy::image::CompressedImageFormats::NONE, true, default(), bevy::asset::RenderAssetUsages::default()).ok()).and_then(|i| i.convert(bevy::render::render_resource::TextureFormat::Rgba8UnormSrgb)) && let (t, Some(d)) = (i.size(), &i.data) { *foto = Some(ui.ctx().load_texture("foto_frand", egui::ColorImage::from_rgba_unmultiplied([t.x as usize, t.y as usize], d), default())) }
+            ui.add_space(8.0);
+            egui::Frame::group(ui.style()).show(ui, |ui| { ui.horizontal(|ui| {
+                if let Some(t) = foto { ui.add(egui::Image::new(&*t).fit_to_exact_size(egui::vec2(96.0, 96.0))); }
+                ui.vertical(|ui| { ui.label(RichText::new(&p.nome).strong().size(16.0)); ui.label(med.cat.parte(&p.slot).map(|x| x.nome.clone()).unwrap_or_default()); ui.label(RichText::new(p.campos.join(", ")).color(cinza)); });
+            }); });
+            ui.add_space(12.0);
+            if ui.add_sized([ui.available_width(), 32.0], egui::Button::new(RichText::new("Importar").strong())).clicked() { im.abrir = true }
+            return
+        }
+        ui.label(RichText::new("Um .frand já vem pronto. Os outros formatos pedem o Blender instalado.").color(cinza));
         titulo(ui, "Nome");
         ui.add(egui::TextEdit::singleline(&mut im.titulo).desired_width(f32::INFINITY).char_limit(30).hint_text("Chapéu de festa"));
         titulo(ui, "Onde vai");
@@ -126,15 +155,15 @@ pub fn aba(ui: &mut egui::Ui, im: &mut Importa, est: &Estado, med: &Medidas) {
 }
 
 /// FOTO_IMPORTA="pasta|arquivo|parte|nome[|quanto balanca]": faz uma importacao de verdade pela janela, fotografa e fecha. So para conferir.
-pub fn ensaio(mut n: Local<usize>, mut fim: Local<usize>, mut im: ResMut<Importa>, mut tela: ResMut<crate::painel::Tela>, est: Res<Estado>, med: Res<Medidas>, mut c: Commands, mut sair: MessageWriter<AppExit>) {
+pub fn ensaio(mut n: Local<usize>, mut fim: Local<usize>, mut im: ResMut<Importa>, mut tela: ResMut<crate::painel::Tela>, est: Res<Estado>, (med, av): (Res<Medidas>, Res<Avulsas>), mut c: Commands, mut sair: MessageWriter<AppExit>) {
     use bevy::render::view::screenshot::{save_to_disk, Screenshot};
     let Ok(t) = std::env::var("FOTO_IMPORTA") else { return }; let t: Vec<&str> = t.split('|').collect(); *n += 1;
     let mut foto = |x: &str| { c.spawn(Screenshot::primary_window()).observe(save_to_disk(format!("{}/{x}.png", t[0]))); };
-    if *n == 60 { tela.aba = "Importar".into(); im.recebe(PathBuf::from(t[1])); im.parte = t[2].into(); im.titulo = t[3].into(); if let Some(x) = t.get(4).and_then(|x| x.parse().ok()) { im.balanco = Balanco::Baixo; im.baixo = x } }
+    if *n == 60 { tela.aba = "Importar".into(); im.recebe(PathBuf::from(t[1]), &med.cat, &av); im.parte = t[2].into(); if im.pacote.is_none() { im.titulo = t[3].into() } if let Some(x) = t.get(4).and_then(|x| x.parse().ok()) { im.balanco = Balanco::Baixo; im.baixo = x } }
     if *n == 100 { foto("1_preenchido") }
     if *n == 130 { im.comeca(&est.corpo, &med.cat) }
     if *n == 200 { foto("2_importando") }
-    if *n > 130 && im.obra.is_none() { *fim += 1 }
+    if *n > 131 && im.obra.is_none() && !im.abrir { *fim += 1 }
     if *fim == 90 { println!("IMPORTA {} erro={} notas={:?}", im.recado, im.deu_erro, im.notas); foto("3_pronto") }
     if *fim == 120 { tela.aba = med.cat.parte(t[2]).map(|p| p.aba.clone()).unwrap_or_default() }
     if *fim == 160 { foto("4_aba") }

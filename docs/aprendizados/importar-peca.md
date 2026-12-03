@@ -2,12 +2,28 @@
 
 Serve para `.glb`, `.gltf`, `.fbx`, `.obj` e `.blend`. A peça é feita em cima de **um** corpo; no outro ela se ajusta sozinha.
 
-## Pelo app (mais fácil)
+## Arquivo .frand (não precisa do Blender)
+**Para importar:** aba **Importar** → escolha o `.frand` → **Importar**. Ele já vem com nome, lugar, cores e foto.
+
+**Para criar, pelo Blender:** preencha **Importar peca** no painel, selecione as malhas e clique em **Exportar .frand**.
+
+**Para criar, pelo terminal:** escreva uma ficha e rode o comando. Os campos da ficha estão no começo de [frand.py](../../blender/scripts/frand.py).
+
+```json
+{ "nome": "Capa real", "slot": "costas", "feita_para": "male_body", "balanca": { "parte_de_baixo": 0.85 },
+  "campos": [ { "material": "Barra", "nome": "Barra dourada", "padrao": "#E0B020" } ] }
+```
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P blender/scripts/frand.py -- capa.glb capa.json capa.frand
+```
+
+## Modelo 3D direto no app (precisa do Blender)
 1. Abra o app e vá na aba **Importar**.
 2. Escolha o arquivo, o nome e onde a peça vai. Escolha antes o corpo para o qual ela foi feita.
 3. Clique em **Importar**. Em uns 5 segundos ela já aparece vestida.
 
-Precisa do Blender instalado: é ele que ajusta a peça, por trás. O mesmo pelo terminal:
+O Blender ajusta a peça por trás. O mesmo pelo terminal:
 
 ```bash
 ./blender/importar.sh masculino arquivo.glb chapeu meu_chapeu --titulo "Meu chapéu"

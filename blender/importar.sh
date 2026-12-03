@@ -11,7 +11,7 @@ typeset -A cenas; cenas=(masculino partes_teste feminino partes_feminino)
 [[ -n ${cenas[$corpo]} ]] || { echo "ERRO corpo desconhecido: $corpo"; exit 1 }
 for a in "$@"; do [[ $a != --troca ]] || { echo "ERRO --troca ainda nao vale aqui: use outro nome"; exit 1 }; done
 [[ ! -e $DEST/pecas/$parte/$nome ]] || { echo "ERRO ja existe uma peca com esse nome"; exit 1 }
-T=$(mktemp -d)
+T=${TRABALHO:-$(mktemp -d)}
 echo "PASSO 1 lendo o modelo"
 $B -b --factory-startup blender/${cenas[$corpo]}.blend -P blender/scripts/importar_peca.py -- "$arquivo" "$parte" "$nome" "$@" > $T/guarda.log 2>&1
 if ! grep -q '^GUARDOU' $T/guarda.log; then m=$(grep -E '^NAO IMPORTOU' $T/guarda.log | tail -1); echo "ERRO ${${m#NAO IMPORTOU: }:-o Blender parou (veja $T/guarda.log)}"; exit 1; fi
