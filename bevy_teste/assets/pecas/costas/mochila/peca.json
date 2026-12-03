@@ -1,0 +1,23 @@
+{
+ "id": "mochila",
+ "slot": "costas",
+ "nome": "Mochila",
+ "cobre": [],
+ "serve_em": [
+  "human_body"
+ ],
+ "campos": [
+  {
+   "nome": "Tinta",
+   "tipo": "cor",
+   "padrao": "#FFFFFF",
+   "id": "cor",
+   "grupo": [],
+   "canal": "cor",
+   "alvos": [
+    "tx-mochila-lona"
+   ],
+   "paleta": false
+  }
+ ]
+}

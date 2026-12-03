@@ -47,9 +47,9 @@ impl Medidas {
         let usa = nome == self.raiz || nome == self.quadril || self.escala.contains_key(nome) || self.desloca.contains_key(nome);
         usa.then(|| Osso { nome: nome.into(), escala: t.scale, lugar: t.translation, altura: self.altura[corpo] })
     }
-    /// As roupas vestidas como um numero: cada uma liga um bit, na ordem de `mascara`.
-    pub fn bits(&self, u: &crate::partes::Usos) -> u32 {
-        self.mascara.iter().enumerate().filter(|(_, n)| n.split_once("__").is_some_and(|(b, v)| u.get(b).is_some_and(|x| x.peca == v))).map(|(i, _)| 1 << i).sum()
+    /// As roupas vestidas como um numero: cada uma liga um bit, na ordem de `mascara`. `conta`: as que tem arquivo proprio ficam de fora.
+    pub fn bits(&self, u: &crate::partes::Usos, conta: impl Fn(&str, &str) -> bool) -> u32 {
+        self.mascara.iter().enumerate().filter(|(_, n)| n.split_once("__").is_some_and(|(b, v)| conta(b, v) && u.get(b).is_some_and(|x| x.peca == v))).map(|(i, _)| 1 << i).sum()
     }
     pub fn medir(&mut self, v: &[(&str, f32)]) {
         for x in self.valor.values_mut() { *x = 1.0 }

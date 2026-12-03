@@ -1,10 +1,11 @@
 //! Teste do personagem modular do frand2 no Bevy.
 //!   cargo run --offline                  janela com painel
+//!   cargo run --offline -- --juntas      ignora as pecas em arquivo proprio: tudo vem do .glb do corpo (para comparar; vale junto com as outras opcoes)
 //!   cargo run --offline -- --teste DIR   sem janela: tira as fotos de conferencia em DIR e sai
-mod camera;
-mod cel;
+mod avulsas; mod camera;
+mod cel; mod corpo;
 mod expressao;
-mod ficha; mod fundo; mod visual;
+mod ficha; mod fundo; mod importa; mod visual;
 mod medidas; mod mola; mod painel; mod partes; mod recorte;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,
@@ -18,6 +19,7 @@ use cel::{Contorno, Toon};
 use medidas::Medidas;
 use partes::{Pinta, Valor};
 use recorte::Parte;
+use avulsas::{Avulsa, Avulsas, Completo, Ossos};
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 
 /// Corpos que existem: nome e tabela de controles. A malha e <nome>.glb; tudo sai do Blender (exportar_glb.py).
@@ -65,6 +67,8 @@ struct Tintas { normal: Handle<StandardMaterial>, cel: Handle<Toon>, linha: Hand
 /// Os dois jeitos de pintar o mesmo pedaco.
 #[derive(Component)] struct Dois(Handle<StandardMaterial>, Handle<Toon>);
 #[derive(Component)] struct Linha;
+/// Quantas pecas vem do .glb de cada corpo.
+#[derive(Resource)] struct Juntas(usize);
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -90,16 +94,18 @@ fn main() {
             .add_systems(Startup, abre_teste).add_systems(Update, roda_teste.before(aplica_pecas).before(mostra_corpo).before(anima_corpo).before(gira_boneco));
     } else {
         app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: Some(Window { title: "frand2: teste no Bevy".into(), resolution: (1280, 800).into(), ..default() }), ..default() }))
-            .add_plugins(EguiPlugin::default()).init_resource::<painel::Tela>()
-            .add_systems(Startup, (abre_janela, painel::abre, visual::abre)).add_systems(Last, visual::guarda).add_systems(EguiPrimaryContextPass, painel::painel).add_systems(Update, (camera::mexe.before(camera), painel::fotografa));
+            .add_plugins(EguiPlugin::default()).init_resource::<painel::Tela>().init_resource::<importa::Importa>()
+            .add_systems(Startup, (abre_janela, painel::abre, visual::abre)).add_systems(Last, visual::guarda).add_systems(EguiPrimaryContextPass, painel::painel).add_systems(Update, (camera::mexe.before(camera), painel::fotografa, importa::acompanha, importa::escolhe, importa::ensaio));
     }
     app.add_plugins((MaterialPlugin::<Toon>::default(), MaterialPlugin::<Contorno>::default(), MaterialPlugin::<fundo::Pintura>::default()));
-    app.insert_resource(Medidas::ler(&CORPOS));
+    let av = if args.iter().any(|a| a == "--juntas") { Avulsas::default() } else { Avulsas::ler() };
+    let mut med = Medidas::ler(&CORPOS); let juntas = av.juntas(&med.cat); av.completa(&mut med.cat);
+    app.insert_resource(Juntas(juntas)).insert_resource(av).insert_resource(med);
     app.insert_resource(ClearColor(Color::srgb(0.82, 0.84, 0.88)))
         .insert_resource(GlobalAmbientLight { brightness: 180.0, ..default() })
         .init_resource::<Estado>().init_resource::<Cores>().init_resource::<recorte::Copias>()
         .add_systems(Startup, (luz, veste_padrao, fundo::abre))
-        .add_systems(Update, (recorte::recorta.before(aplica_pecas).before(liga_cel), aplica_pecas, troca_corpo, mostra_corpo.after(troca_corpo), (anima_corpo, medidas::aplica).chain(), expressao::rosto, cores, liga_cel, acorda_chaves, camera, gira_boneco, partes::clarao, fundo::pinta))
+        .add_systems(Update, (avulsas::veste, recorte::recorta.after(avulsas::veste).before(aplica_pecas).before(liga_cel), aplica_pecas.after(avulsas::veste), troca_corpo, mostra_corpo.after(troca_corpo), (anima_corpo, medidas::aplica).chain(), expressao::rosto, cores, liga_cel, acorda_chaves, camera, gira_boneco, partes::clarao, fundo::pinta))
         .add_systems(PostUpdate, mola::balanca.after(TransformSystems::Propagate))
         .run();
 }
@@ -126,22 +132,31 @@ fn pronto(
     raiz: Query<(&AnimationGraphHandle, &Toca, &Boneco)>, tocadores: Query<Entity, With<AnimationPlayer>>,
     mats: Query<(&GltfMaterialName, &MeshMaterial3d<StandardMaterial>)>, mut std: ResMut<Assets<StandardMaterial>>, mut imgs: ResMut<Assets<Image>>,
     malhas: Query<(&Mesh3d, &ChildOf, Option<&SkinnedMesh>, Option<&MeshMorphWeights>)>, mut toons: ResMut<Assets<Toon>>, mut linhas: ResMut<Assets<Contorno>>,
-    mut cores: ResMut<Cores>, med: Res<Medidas>, pais: Query<&ChildOf>,
+    mut cores: ResMut<Cores>, med: Res<Medidas>, pais: Query<&ChildOf>, (av, mut soltas, ossos, mut panos): (Res<Avulsas>, Query<&mut Avulsa>, Query<&Ossos>, Query<&mut mola::Panos>),
 ) {
-    let Ok((g, t, b)) = raiz.get(ev.entity) else { return };
+    // uma peca em arquivo proprio passa a usar os ossos do corpo; os que vieram com ela saem no fim
+    let mut solta = soltas.get_mut(ev.entity).ok(); let mut sobra = vec![];
+    let Ok((g, t, b)) = raiz.get(solta.as_ref().map_or(ev.entity, |a| a.dono)) else { return };
+    let troca = |x: &SkinnedMesh| -> SkinnedMesh {
+        let Some(o) = solta.as_ref().and_then(|a| ossos.get(a.dono).ok()) else { return x.clone() };
+        SkinnedMesh { joints: x.joints.iter().map(|j| { let n = nomes.get(*j).map(|n| n.as_str()).unwrap_or(""); if n.starts_with("mola_") { return *j } o.nome.get(n).copied().unwrap_or_else(|| { eprintln!("PECA pede o osso '{n}', que o corpo nao tem"); *j }) }).collect(), ..x.clone() }
+    };
     let (mut np, mut no, mut nm) = (0, 0, 0);
     for e in filhos.iter_descendants(ev.entity) {
         if tocadores.contains(e) { c.entity(e).insert((AnimationGraphHandle(g.0.clone()), Toca(t.0))); }
+        if solta.is_some() && let Ok((_, _, Some(x), _)) = malhas.get(e) { c.entity(e).insert(troca(x)); }
         if let Ok((n, m)) = mats.get(e) {
             nm += 1;
             let cor = std.get(&m.0).map(|x| x.base_color).unwrap_or(Color::WHITE);
             let parte = n.0.starts_with("parte_") || n.0.starts_with("tecido_");
             let do_corpo = malhas.get(e).ok().and_then(|x| nomes.get(x.1.0).ok()).is_some_and(|x| x.as_str() == "Corpo");
             let pedaco = n.0.strip_prefix("parte_").filter(|_| do_corpo).map(str::to_string);
-            if let Some(p) = &pedaco && let Ok(x) = malhas.get(e) { c.entity(e).insert(Parte::nova(p, &x.0.0)); }
+            if let Some(p) = &pedaco && let Ok(x) = malhas.get(e) { c.entity(e).insert(Parte::nova(p, ev.entity, &x.0.0)); }
             let chave = format!("{}|{}", b.0, n.0);
             // textura que a peca trouxe: ganha versoes menores, para nao cintilar de longe
             if parte && !cores.0.contains_key(&chave) && let Some(x) = std.get(&m.0).and_then(|s| s.base_color_texture.clone()).and_then(|t| imgs.get(&t).and_then(partes::com_menores)) && let Some(mut s) = std.get_mut(&m.0) { s.base_color_texture = Some(imgs.add(x)) }
+            // peca carregada outra vez: usa a textura que ja esta pronta
+            if let Some(x) = cores.0.get(&chave).filter(|x| x.normal != m.0).and_then(|x| x.textura.clone()) && let Some(mut s) = std.get_mut(&m.0) { s.base_color_texture = Some(x) }
             let textura = std.get(&m.0).and_then(|s| s.base_color_texture.clone()).filter(|_| parte);
             let toon = cores.0.entry(chave).or_insert_with(|| {
                 let t = Toon { cor: cor.into(), sombra: cor.into(), luz: if parte { Vec4::new(-1.5, 2.5, 3.0, 0.0) } else { Vec4::W }, ajuste: Vec4::ZERO, brilho: Vec4::new(textura.is_some() as u8 as f32, 0.0, 0.0, 0.0), paleta: textura.clone(), sombras: None };
@@ -156,32 +171,43 @@ fn pronto(
             // contorno: gemeo da pele, no mesmo no, com os mesmos ossos e shape keys
             if parte && let Ok((malha, pai, pele, chaves)) = malhas.get(e) {
                 let mut g = c.spawn((Linha, malha.clone(), MeshMaterial3d(linha.clone()), NoFrustumCulling, ChildOf(pai.0), Visibility::Hidden));
-                if let Some(p) = &pedaco { g.insert(Parte::nova(p, &malha.0)); }
+                if let Some(p) = &pedaco { g.insert(Parte::nova(p, ev.entity, &malha.0)); }
                 if let Some(x) = solto { g.insert(Opcional(x)); }
-                if let Some(x) = pele { g.insert(x.clone()); }
+                if let Some(x) = pele { g.insert(troca(x)); }
                 if let Some(x) = chaves { g.insert(x.clone()); }
             }
         }
         let Ok(n) = nomes.get(e) else { continue };
+        if solta.is_some() { if n.as_str() == "raiz" || n.split_once("__").is_some_and(|x| solta.as_ref().is_some_and(|a| a.slot != x.0)) { sobra.push(e) } continue }
         if let Some(o) = tr.get(e).ok().and_then(|t| med.osso(if b.0 == "colado" { CORPOS[0].0 } else { b.0 }, n, t)) { c.entity(e).insert(o); }
         if n.starts_with("mixamorig") { no += 1; if let Ok(x) = tr.get(e) { c.entity(e).insert(PosParada(*x)); } }
         else if let Some((slot, var)) = n.split_once("__") {
             if mats.contains(e) || var.contains('.') { continue } // primitivas filhas
             np += 1;
+            if av.tem(partes::base(slot), var) { sobra.push(e) } // esta no arquivo proprio
             c.entity(e).insert(Peca { slot: slot.to_string(), variante: var.to_string() });
         }
     }
+    for e in sobra { c.entity(e).despawn(); }
+    cores.1 += 1;
+    let parado = |e: Entity, ate: Entity| std::iter::once(e).chain(pais.iter_ancestors(e).take_while(|a| *a != ate)).filter_map(|x| tr.get(x).ok()).fold(Mat4::IDENTITY, |m, t| t.to_matrix() * m);
+    if let Some(a) = &mut solta {
+        if let (Ok(o), Ok(mut p)) = (ossos.get(a.dono), panos.get_mut(a.dono)) {
+            let mut por_nome = o.nome.clone(); por_nome.extend(filhos.iter_descendants(ev.entity).filter_map(|e| Some((nomes.get(e).ok()?.to_string(), e))).filter(|x| x.0.starts_with("mola_")));
+            p.poe(ev.entity, &a.slot, &a.peca, &a.molas, &por_nome, |e| o.parado.get(&e).copied().unwrap_or_else(|| parado(e, ev.entity)));
+        }
+        a.passo = 1; println!("PECA {} {}/{} pedacos={nm}", b.0, a.slot, a.peca); return
+    }
     // roupas que balancam
     if let Some((_, txt)) = CORPOS.iter().find(|x| x.0 == b.0) {
-        let por_nome = filhos.iter_descendants(ev.entity).filter_map(|e| Some((nomes.get(e).ok()?.to_string(), e))).collect();
-        let parado = |e: Entity| std::iter::once(e).chain(pais.iter_ancestors(e).take_while(|a| *a != ev.entity)).filter_map(|x| tr.get(x).ok()).fold(Mat4::IDENTITY, |m, t| t.to_matrix() * m);
-        c.entity(ev.entity).insert(mola::liga(txt, &por_nome, parado));
+        let por_nome: bevy::platform::collections::HashMap<String, Entity> = filhos.iter_descendants(ev.entity).filter_map(|e| Some((nomes.get(e).ok()?.to_string(), e))).collect();
+        let guardado = por_nome.values().map(|e| (*e, parado(*e, ev.entity))).collect();
+        c.entity(ev.entity).insert((mola::liga(txt, &por_nome, |e| parado(e, ev.entity), |b, v| av.tem(b, v)), Ossos { nome: por_nome, parado: guardado }));
     }
-    cores.1 += 1;
     println!("PRONTO {} pecas={np} ossos={no} pedacos={nm}", b.0);
 }
 /// Deixa carregado so o corpo escolhido. O antigo sai quando o novo fica pronto, para a tela nao piscar.
-fn troca_corpo(mut c: Commands, est: Res<Estado>, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>, teste: Option<Res<Roteiro>>, q: Query<(Entity, &Boneco, Has<mola::Panos>)>, mut cores: ResMut<Cores>, mut copias: ResMut<recorte::Copias>) {
+fn troca_corpo(mut c: Commands, est: Res<Estado>, srv: Res<AssetServer>, mut graphs: ResMut<Assets<AnimationGraph>>, teste: Option<Res<Roteiro>>, q: Query<(Entity, &Boneco, Has<Completo>)>, mut cores: ResMut<Cores>, mut copias: ResMut<recorte::Copias>) {
     if teste.is_some() { return } // o teste de fotos usa todos ao mesmo tempo
     let Some((nome, _)) = CORPOS.iter().find(|x| x.0 == est.corpo) else { return };
     if !q.iter().any(|x| x.1.0 == *nome) { por_boneco(&mut c, &srv, &mut graphs, nome); return }
@@ -190,14 +216,15 @@ fn troca_corpo(mut c: Commands, est: Res<Estado>, srv: Res<AssetServer>, mut gra
         c.entity(e).despawn(); recorte::limpa(&mut copias); let antigo = format!("{}|", b.0); cores.0.retain(|k, _| !k.starts_with(&antigo));
     } }
 }
-fn mostra_corpo(est: Res<Estado>, mut q: Query<(&Boneco, &mut Visibility, Has<mola::Panos>)>) {
+fn mostra_corpo(est: Res<Estado>, mut q: Query<(&Boneco, &mut Visibility, Has<Completo>)>) {
     let chegou = q.iter().any(|x| x.0.0 == est.corpo && x.2) || est.corpo == "colado";
     for (b, mut v, _) in &mut q {
         let novo = if b.0 == est.corpo || !chegou { Visibility::Inherited } else { Visibility::Hidden };
         if *v != novo { *v = novo }
     }
 }
-fn aplica_pecas(est: Res<Estado>, med: Res<Medidas>, mut q: Query<(&Peca, &mut Visibility)>, mut pele: Query<(&Parte, &mut Visibility), (Without<Peca>, Without<Linha>)>, mut soltos: Query<(&Opcional, &mut Visibility), (Without<Peca>, Without<Parte>, Without<Linha>)>) {
+fn aplica_pecas(est: Res<Estado>, med: Res<Medidas>, av: Res<Avulsas>, mut q: Query<(&Peca, &mut Visibility)>, mut pele: Query<(&Parte, &mut Visibility), (Without<Peca>, Without<Linha>)>, mut soltos: Query<(&Opcional, &mut Visibility), (Without<Peca>, Without<Parte>, Without<Linha>)>) {
+    if av.espera { return }
     let (some, fora) = (med.cat.coberto(&est.partes), med.cat.desligados(&est.partes));
     for (p, mut v) in &mut q {
         let novo = if est.partes.get(&p.slot).is_some_and(|x| x.peca == p.variante) && !some.iter().any(|x| x == partes::base(&p.slot)) { Visibility::Inherited } else { Visibility::Hidden };
@@ -461,10 +488,10 @@ fn abre_teste(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<
     let h = imgs.add(im); r.alvo = Some(h.clone());
     c.spawn((Camera3d::default(), RenderTarget::Image(h.into()), Tonemapping::None, Olhar, Transform::default()));
 }
-fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, ossos: Query<(Entity, &Name, &GlobalTransform)>, pais: Query<&ChildOf>, bonecos: Query<&Boneco>, pecas: Query<&Peca>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>) {
+fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, ossos: Query<(Entity, &Name, &GlobalTransform)>, pais: Query<&ChildOf>, bonecos: Query<&Boneco>, pecas: Query<&Peca>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>, (av, soltas, juntas): (Res<Avulsas>, Query<&Avulsa>, Res<Juntas>)) {
     *t0 += 1;
     if *t0 > 30000 { println!("TESTE ESTOUROU O TEMPO na foto {}", r.i); sair.write(AppExit::error()); return }
-    if pecas.iter().count() < 2 * med.cat.partes.iter().map(|p| p.slots().len() * p.variantes.len()).sum::<usize>() { return }
+    if pecas.iter().count() < 2 * juntas.0 { return }
     if r.i >= r.fotos.len() {
         if shots.iter().count() == 0 { println!("TESTE FIM {} fotos", r.fotos.len()); sair.write(AppExit::Success); }
         return;
@@ -517,6 +544,7 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
         let igual = ficha::escreve(est, &med) == std::fs::read_to_string(ficha::pasta().join(format!("{n}.json"))).unwrap_or_default();
         if r.espera == 0 { println!("FICHA {n} {recado:?} bevy escreve igual ao arquivo: {igual}"); }
     }
+    if av.falta(&est.partes, &soltas) { r.espera = 0; return }
     r.espera += 1;
     let min = if i == 0 { 150 } else if est.passo.is_some() { 72 } else { 8 };
     if !r.pedida && r.espera > min && (r.fotos[i].nome.starts_with("corpo_") && r.fotos[i].arq == "masculino" || ["fem_corpo_", "mola_", "roupa_1", "cabelo_"].iter().any(|x| r.fotos[i].nome.starts_with(x))) {
@@ -562,7 +590,7 @@ fn abre_janela_sem_tela(mut c: Commands, mut imgs: ResMut<Assets<Image>>, mut es
     let im = Image::new_target_texture(400, 400, TextureFormat::Rgba8UnormSrgb, None); est.anda = true;
     c.spawn((Camera3d::default(), RenderTarget::Image(imgs.add(im).into()), Tonemapping::None, Olhar, Transform::default()));
 }
-fn roda_trocas(mut n: Local<(usize, usize)>, mut est: ResMut<Estado>, med: Res<Medidas>, q: Query<(&Boneco, Has<mola::Panos>)>, ent: Query<Entity>, meshes: Res<Assets<Mesh>>, mats: Res<Assets<StandardMaterial>>, toons: Res<Assets<Toon>>, cs: Res<Cores>, vis: Query<&ViewVisibility, With<Mesh3d>>, mut sair: MessageWriter<AppExit>) {
+fn roda_trocas(mut n: Local<(usize, usize)>, mut est: ResMut<Estado>, med: Res<Medidas>, q: Query<(&Boneco, Has<Completo>)>, ent: Query<Entity>, meshes: Res<Assets<Mesh>>, mats: Res<Assets<StandardMaterial>>, toons: Res<Assets<Toon>>, cs: Res<Cores>, vis: Query<&ViewVisibility, With<Mesh3d>>, mut sair: MessageWriter<AppExit>) {
     let ok = q.iter().count() == 1 && q.iter().all(|x| x.1 && x.0.0 == est.corpo);
     if !ok { n.1 = 0; return }
     n.1 += 1; if n.1 < 60 { return }
@@ -570,6 +598,6 @@ fn roda_trocas(mut n: Local<(usize, usize)>, mut est: ResMut<Estado>, med: Res<M
     let cor = cs.0.iter().filter(|(k, _)| k.ends_with("|parte_torso")).filter_map(|(_, x)| mats.get(&x.normal)).map(|m| m.base_color.to_linear().red).collect::<Vec<_>>();
     println!("TROCA {} {} entidades={} malhas={} materiais={} toons={} visiveis={} cor={cor:?}", n.0, est.corpo, ent.iter().count(), meshes.len(), mats.len(), toons.len(), vis.iter().filter(|v| v.get()).count());
     n.0 += 1; if n.0 == 12 { sair.write(AppExit::Success); return }
-    est.partes = med.cat.de_fabrica(); if n.0 % 3 == 1 { est.partes.get_mut("calca").unwrap().peca = "saia".into() }
+    est.partes = med.cat.de_fabrica(); if n.0 % 3 == 1 { est.partes.get_mut("calca").unwrap().peca = "saia".into() } if n.0 % 4 > 1 { for (b, v) in [("chapeu", "palha"), ("costas", "capa"), ("camisa", "camiseta")] { est.partes.get_mut(b).unwrap().peca = v.into() } } else if n.0 % 2 == 1 { est.partes.get_mut("camisa").unwrap().peca = "regata".into() }
     est.pele = [0.1 + 0.05 * n.0 as f32, 0.4, 0.3]; est.corpo = if est.corpo == "masculino" { "feminino".into() } else { "masculino".into() };
 }

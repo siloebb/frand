@@ -17,7 +17,7 @@ const SUMIU: f32 = 0.4; // se o corpo pular mais que isso num quadro, a roupa va
 /// `lado`: de que lado de cada braco a mecha esta, enquanto encosta.
 /// `longe`: distancia e direcao (vistas do primeiro osso de `segue`) desde cada braco, com o corpo parado, contadas desde a junta de cima. `raio`: grossura da mecha.
 struct Elo { osso: Entity, segue: Vec<(Entity, f32, Mat4)>, raio: f32, longe: Vec<(f32, Vec3)>, lado: Vec<Vec3> }
-struct Tecido { base: String, variante: String, ajuste: Ajuste, elos: Vec<Vec<Elo>>, pontos: Vec<Vec<Ponto>>, solto: bool, pernas: bool, folha: Vec<Option<(usize, f32)>> }
+struct Tecido { avulsa: Option<Entity>, base: String, variante: String, ajuste: Ajuste, elos: Vec<Vec<Elo>>, pontos: Vec<Vec<Ponto>>, solto: bool, pernas: bool, folha: Vec<Option<(usize, f32)>> }
 struct Colisor { de: Entity, ate: Entity, escala: Entity, raio: f32, braco: bool, perna: bool }
 #[derive(Component)] pub struct Panos { tecidos: Vec<Tecido>, colisores: Vec<Colisor> }
 
@@ -85,14 +85,26 @@ pub fn anda(c: &mut [Ponto], alvos: &[Vec3], dt: f32, aj: Ajuste, cols: &[Capsul
     }
 }
 
-/// O arquivo carregou: liga os ossos de mola aos ossos do corpo. `txt` e o <corpo>.json.
-pub fn liga(txt: &str, por_nome: &HashMap<String, Entity>, parado: impl Fn(Entity) -> Mat4) -> Panos {
+/// O arquivo do corpo carregou: liga os ossos de mola aos ossos do corpo. `txt` e o <corpo>.json. `fora`: pecas que tem arquivo proprio.
+pub fn liga(txt: &str, por_nome: &HashMap<String, Entity>, parado: impl Fn(Entity) -> Mat4, fora: impl Fn(&str, &str) -> bool) -> Panos {
     let j: serde_json::Value = serde_json::from_str(txt).expect("json do corpo");
     let acha = |v: &serde_json::Value| por_nome[v.as_str().unwrap()]; let num = |v: &serde_json::Value| v.as_f64().unwrap() as f32;
     let colisores: Vec<Colisor> = j["colisores"].as_array().unwrap().iter().map(|c| Colisor { de: acha(&c["de"]), ate: acha(&c["ate"]), escala: acha(&c["escala"]), raio: num(&c["raio"]), braco: c["braco"].as_bool().unwrap_or(false), perna: c["perna"].as_bool().unwrap_or(false) }).collect();
-    let onde = |e: Entity| parado(e).w_axis.truncate();
-    let tecidos = j["molas"].as_object().unwrap().iter().map(|(nome, m)| {
+    let tecidos = j["molas"].as_object().unwrap().iter().filter_map(|(nome, m)| {
         let (b, v) = nome.split('#').next().unwrap().split_once("__").unwrap();
+        (!fora(b, v)).then(|| tecido(m, b, v, None, por_nome, &parado, &colisores))
+    }).collect();
+    Panos { tecidos, colisores }
+}
+impl Panos {
+    /// Uma peca em arquivo proprio chegou: `por_nome` tem os ossos do corpo e os de mola dela.
+    pub fn poe(&mut self, peca: Entity, base: &str, variante: &str, molas: &[serde_json::Value], por_nome: &HashMap<String, Entity>, parado: impl Fn(Entity) -> Mat4) {
+        for m in molas { let t = tecido(m, base, variante, Some(peca), por_nome, &parado, &self.colisores); self.tecidos.push(t) }
+    }
+    pub fn tira(&mut self, peca: Entity) { self.tecidos.retain(|t| t.avulsa != Some(peca)) }
+}
+fn tecido(m: &serde_json::Value, b: &str, v: &str, avulsa: Option<Entity>, por_nome: &HashMap<String, Entity>, parado: &impl Fn(Entity) -> Mat4, colisores: &[Colisor]) -> Tecido {
+    let acha = |v: &serde_json::Value| por_nome[v.as_str().unwrap()]; let num = |v: &serde_json::Value| v.as_f64().unwrap() as f32; let onde = |e: Entity| parado(e).w_axis.truncate();
         let pernas = m["pernas"].as_bool().unwrap_or(false);
         let mut elos: Vec<Vec<Elo>> = m["correntes"].as_array().unwrap().iter().map(|c| c.as_array().unwrap().iter().map(|e| {
             let osso = acha(&e["osso"]); let casa = parado(osso);
@@ -107,9 +119,7 @@ pub fn liga(txt: &str, por_nome: &HashMap<String, Entity>, parado: impl Fn(Entit
             c[j].longe = colisores.iter().filter(|x| x.braco && (pernas || !x.perna)).map(|x| { let (a, b) = (onde(x.de), onde(x.ate)); let (s, t) = perto2(p, q, a, b); let d = na_folha(p.lerp(q, s) - a.lerp(b, t), vao); (d.length(), gira.inverse() * d.normalize_or_zero()) }).collect();
         } }
         let pontos = elos.iter().map(|c| vec![Ponto::default(); c.len()]).collect();
-        Tecido { base: b.into(), variante: v.into(), ajuste: Ajuste { freq: num(&m["freq"]), amortece: num(&m["amortece"]), cone: num(&m["cone"]) }, elos, pontos, solto: false, pernas, folha }
-    }).collect();
-    Panos { tecidos, colisores }
+        Tecido { avulsa, base: b.into(), variante: v.into(), ajuste: Ajuste { freq: num(&m["freq"]), amortece: num(&m["amortece"]), cone: num(&m["cone"]) }, elos, pontos, solto: false, pernas, folha }
 }
 /// Roda depois que o corpo ja esta na pose do quadro.
 pub fn balanca(time: Res<Time>, est: Res<Estado>, med: Res<crate::Medidas>, mut q: Query<(&Boneco, &mut Panos)>, mut g: Query<&mut GlobalTransform>) {
@@ -122,7 +132,7 @@ pub fn balanca(time: Res<Time>, est: Res<Estado>, med: Res<crate::Medidas>, mut 
         let (bracos, corpo): (Vec<_>, Vec<_>) = medidos.partition(|x: &(bool, bool, f32, Capsula)| x.0);
         let cols: Vec<Capsula> = corpo.iter().map(|(_, _, e, c)| Capsula { raio: c.raio * e, ..*c }).collect();
         for t in tecidos {
-            if b.0 != est.corpo || est.partes.get(&t.base).is_none_or(|x| x.peca != t.variante) { t.solto = false; continue }
+            if b.0 != est.corpo || t.avulsa.is_none() && est.partes.get(&t.base).is_none_or(|x| x.peca != t.variante) { t.solto = false; continue }
             let forca = med.cat.movimento(&est.partes, &t.base);
             // no teste de fotos o tempo e parado: sem balanco, a nao ser que a foto peca (passo)
             let dt = match (est.tempo_fixo, est.passo) { (_, Some(p)) => Some(p), (Some(_), None) => None, _ => Some(time.delta_secs()) };

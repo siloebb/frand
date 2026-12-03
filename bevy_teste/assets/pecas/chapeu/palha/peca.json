@@ -1,0 +1,35 @@
+{
+ "id": "palha",
+ "slot": "chapeu",
+ "nome": "Palha",
+ "cobre": [],
+ "serve_em": [
+  "human_body"
+ ],
+ "campos": [
+  {
+   "nome": "Cor",
+   "tipo": "cor",
+   "padrao": "#E1BF76",
+   "id": "cor",
+   "grupo": [],
+   "canal": "cor",
+   "alvos": [
+    "tecido"
+   ],
+   "paleta": false
+  },
+  {
+   "nome": "Fita",
+   "tipo": "cor",
+   "padrao": "#C43038",
+   "id": "fita",
+   "grupo": [],
+   "canal": "cor",
+   "alvos": [
+    "palha-fita"
+   ],
+   "paleta": false
+  }
+ ]
+}

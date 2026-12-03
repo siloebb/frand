@@ -2,6 +2,17 @@
 
 Serve para `.glb`, `.gltf`, `.fbx`, `.obj` e `.blend`. A peça é feita em cima de **um** corpo; no outro ela se ajusta sozinha.
 
+## Pelo app (mais fácil)
+1. Abra o app e vá na aba **Importar**.
+2. Escolha o arquivo, o nome e onde a peça vai. Escolha antes o corpo para o qual ela foi feita.
+3. Clique em **Importar**. Em uns 5 segundos ela já aparece vestida.
+
+Precisa do Blender instalado: é ele que ajusta a peça, por trás. O mesmo pelo terminal:
+
+```bash
+./blender/importar.sh masculino arquivo.glb chapeu meu_chapeu --titulo "Meu chapéu"
+```
+
 ## Pelo Blender
 1. Abra a cena do corpo:
 

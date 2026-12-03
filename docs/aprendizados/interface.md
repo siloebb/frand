@@ -2,7 +2,7 @@
 
 | Lugar | O que tem |
 |---|---|
-| Esquerda | corpo base e 7 abas: Ficha, Corpo, Rosto, Cabelo, Roupa, Acessórios, Visual |
+| Esquerda | corpo base e 8 abas: Ficha, Corpo, Rosto, Cabelo, Roupa, Acessórios, Visual, Importar |
 | Embaixo | movimentos (andar, piscar, falar, virar, balanço) e câmera |
 | Centro | só o boneco, sem nada por cima |
 

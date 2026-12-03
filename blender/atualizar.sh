@@ -10,6 +10,8 @@ for c in masculino:partes_teste feminino:partes_feminino; do
   grep EMENDAS $LOG/$corpo.log
   $B -b --factory-startup --python-exit-code 1 $cena -P blender/scripts/exportar_glb.py -- "$PWD/bevy_teste/assets" $colado > $LOG/$corpo.exp 2>&1 || { echo "ERRO ao exportar $corpo:"; grep -B8 "^[A-Za-z]*Error" $LOG/$corpo.exp; exit 1 }
   grep EXPORTOU $LOG/$corpo.exp
+  $B -b --factory-startup --python-exit-code 1 $cena -P blender/scripts/exportar_peca.py -- "$PWD/bevy_teste/assets" --todas > $LOG/$corpo.pecas 2>&1 || { echo "ERRO nas pecas em arquivo proprio, $corpo:"; grep -B8 "^[A-Za-z]*Error" $LOG/$corpo.pecas; exit 1 }
+  grep TIROU $LOG/$corpo.pecas; echo "PECAS em arquivo proprio: $(grep -c '^PECA' $LOG/$corpo.pecas)"
 done
 touch bevy_teste/src/main.rs
 echo "pronto: abra de novo o programa do Bevy"

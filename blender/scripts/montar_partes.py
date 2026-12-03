@@ -845,7 +845,8 @@ print('PALETAS', {b: len(c) for b, c in CELAS.items()}, 'CAMPOS', {b: max(len(v[
 MASCARA = [n for n in COBERTA if COBERTA[n]]; uv_c = corpo.data.uv_layers.new(name='cobre', do_init=False); ch_ = [roupas.chave(v.co) for v in corpo.data.vertices]
 for p_ in corpo.data.polygons:
     k_ = sum(1 << i for i, n in enumerate(MASCARA) if all(ch_[v] in COBERTA[n] for v in p_.vertices))
-    for l_ in p_.loop_indices: uv_c.data[l_].uv = (k_, 0)
+    for l_ in p_.loop_indices: uv_c.data[l_].uv = (k_, 1 + corpo.data.loops[l_].vertex_index)      # o segundo numero e o ponto (de 1 em diante): as pecas em arquivo proprio dizem por ele o que escondem
+for n_ in MASCARA: bpy.data.objects[n_]['pele'] = [p_.index for p_ in corpo.data.polygons if all(ch_[v] in COBERTA[n_] for v in p_.vertices)]
 corpo.data.uv_layers.active_index = 0
 assert len(MASCARA) <= 24, 'o mapa cobre so guarda 24 roupas'
 print('MASCARA', {n: sum(1 for p_ in corpo.data.polygons if int(uv_c.data[p_.loop_start].uv[0]) >> i & 1) for i, n in enumerate(MASCARA)}, 'de', len(corpo.data.polygons))

@@ -27,6 +27,9 @@ fn campo(d: &Value) -> Campo {
     let padrao = match &d["padrao"] { Value::String(x) if t("tipo") == "desenho" => Valor::Opcao(opcoes.iter().position(|o| o == x).expect("desenho")), Value::String(h) => Valor::Cor(cor(h).expect("cor")), Value::Number(_) => Valor::Numero(n("padrao")), _ => Valor::Nada };
     Campo { id: t("id"), grupo: l("grupo"), nome: t("nome"), tipo: t("tipo"), padrao, liga: cor(&t("liga")).unwrap_or_default(), faixa: (n("min"), n("max")), opcoes, pasta: t("pasta"), alvos: l("alvos"), paleta: d["paleta"] == json!(true), canal: t("canal"), segue: t("segue") }
 }
+impl Variante {
+    pub fn ler(v: &Value) -> Self { let t = |k: &str| v[k].as_str().unwrap_or("").to_string(); Self { id: t("id"), nome: t("nome"), cobre: v["cobre"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect(), campos: v["campos"].as_array().into_iter().flatten().map(campo).collect() } }
+}
 impl Uso {
     pub fn valor(&self, d: &Campo) -> Valor { self.valores.get(&d.id).copied().unwrap_or(d.padrao) }
     pub fn por(&mut self, d: &Campo, v: Valor) { if v == d.padrao { self.valores.remove(&d.id); } else { self.valores.insert(d.id.clone(), v); } }
@@ -42,7 +45,7 @@ impl Parte {
 impl Catalogo {
     pub fn ler(partes: &Value, paletas: &Value) -> Self {
         let t = |d: &Value, k: &str| d[k].as_str().unwrap_or("").to_string();
-        let variante = |v: &Value| Variante { id: t(v, "id"), nome: t(v, "nome"), cobre: v["cobre"].as_array().into_iter().flatten().map(|x| x.as_str().unwrap().to_string()).collect(), campos: v["campos"].as_array().unwrap().iter().map(campo).collect() };
+        let variante = Variante::ler;
         Self { partes: partes.as_array().expect("partes").iter().map(|p| Parte { base: t(p, "base"), nome: t(p, "nome"), aba: t(p, "aba"), lados: p["lados"] == json!(true), roupa: p["roupa"] == json!(true), opcional: p["opcional"] == json!(true), padrao: t(p, "padrao"), variantes: p["variantes"].as_array().unwrap().iter().map(variante).collect() }).collect(), paletas: paletas.as_object().expect("paletas").iter().map(|(b, p)| (b.clone(), Paleta { lado: p["lado"].as_u64().unwrap() as usize, celas: serde_json::from_value(p["celas"].clone()).unwrap(), pinturas: serde_json::from_value(p["pinturas"].clone()).unwrap() })).collect() }
     }
     pub fn parte(&self, b: &str) -> Option<&Parte> { self.partes.iter().find(|p| p.base == b) }

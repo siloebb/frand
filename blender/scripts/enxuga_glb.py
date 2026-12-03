@@ -53,3 +53,18 @@ def enxuga(arq, quadril):
     t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4)
     open(arq, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(fim)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(fim), b'BIN\0') + fim)
     return {p['name']: len(p['joints']) for p in peles}
+
+def so_a_peca(arq):
+    """Tira do arquivo de uma peca os ossos que ela nao usa. O esqueleto inteiro mora no corpo."""
+    d = open(arq, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + n]); N = j['nodes']; pai = {c: i for i, x in enumerate(N) for c in x.get('children', [])}
+    fica = {i for i, x in enumerate(N) if 'mesh' in x} | {q for s in j['skins'] for q in s['joints']}
+    for i in list(fica):
+        while i in pai: i = pai[i]; fica.add(i)
+    novo = {x: k for k, x in enumerate(sorted(fica))}
+    for x in N:
+        if 'children' in x: x['children'] = [novo[c] for c in x['children'] if c in novo]
+        if not x.get('children', [1]): del x['children']
+    for s in j['skins']: s['joints'] = [novo[q] for q in s['joints']]; s.pop('skeleton', None)
+    for s in j['scenes']: s['nodes'] = [novo[q] for q in s['nodes'] if q in novo]
+    j['nodes'] = [N[x] for x in sorted(fica)]; t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); resto = d[20 + n:]
+    open(arq, 'wb').write(struct.pack('<4sII', b'glTF', 2, 20 + len(t) + len(resto)) + struct.pack('<I4s', len(t), b'JSON') + t + resto)

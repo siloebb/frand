@@ -11,7 +11,7 @@ pub struct Tela { pub aba: String, lados: bool, lado: BTreeMap<String, Lado>, pu
 pub fn abas(cat: &Catalogo) -> Vec<String> {
     let mut r: Vec<String> = ["Ficha", "Corpo", "Rosto"].map(String::from).into();
     for p in &cat.partes { if !r.contains(&p.aba) { r.push(p.aba.clone()) } }
-    r.push("Visual".into()); r
+    r.extend(["Visual", "Importar"].map(String::from)); r
 }
 const CINZA: egui::Color32 = egui::Color32::from_gray(160);
 const GRUPOS: [(&str, &[&str]); 4] = [("Geral", &["altura", "cabeca", "pescoco"]), ("Tronco", &["ombro", "tronco", "barriga", "quadril"]), ("Braços", &["braco_comp", "braco_gross", "mao"]), ("Pernas", &["perna_comp", "perna_gross", "pe"])];
@@ -239,7 +239,7 @@ fn aba_visual(ui: &mut egui::Ui, est: &mut Estado, fundos: &mut Vec<String>) {
     for t in ["Girar: dois dedos, ou arrastar", "Mover: shift + dois dedos", "Aproximar: ctrl, cmd ou pinça"] { ui.label(RichText::new(t).color(CINZA)); }
 }
 
-pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, mut tela: ResMut<Tela>, mut cams: Query<&mut Camera, With<Olhar>>, janela: Query<&Window, With<PrimaryWindow>>) -> Result {
+pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, mut tela: ResMut<Tela>, mut im: ResMut<crate::importa::Importa>, mut cams: Query<&mut Camera, With<Olhar>>, janela: Query<&Window, With<PrimaryWindow>>) -> Result {
     let (ctx, est, med, tela) = (ctx.ctx_mut()?.clone(), &mut *est, &mut *med, &mut *tela);
     let abas = abas(&med.cat); if tela.aba.is_empty() { tela.aba = abas[0].clone() }
     if !tela.pronta {
@@ -263,7 +263,7 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
         ui.separator();
         egui::ScrollArea::vertical().id_salt(tela.aba.clone()).auto_shrink([false, false]).show(ui, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 2, right: 12, top: 0, bottom: 12 }).show(ui, |ui| {
-                match tela.aba.as_str() { "Ficha" => aba_ficha(ui, est, med, &mut tela.fichas), "Corpo" => aba_corpo(ui, est, med), "Rosto" => aba_rosto(ui, est, med, &mut tela.lados), "Visual" => aba_visual(ui, est, &mut tela.fundos), _ => {} }
+                match tela.aba.as_str() { "Ficha" => aba_ficha(ui, est, med, &mut tela.fichas), "Corpo" => aba_corpo(ui, est, med), "Rosto" => aba_rosto(ui, est, med, &mut tela.lados), "Visual" => aba_visual(ui, est, &mut tela.fundos), "Importar" => crate::importa::aba(ui, &mut im, est, med), _ => {} }
                 partes(ui, est, med, &tela.aba, &mut tela.lado);
             });
         });
@@ -310,7 +310,7 @@ pub fn fotografa(mut n: Local<usize>, mut tela: ResMut<Tela>, mut c: Commands, m
 }
 #[cfg(test)]
 mod tests {
-    #[test] fn abas_vem_das_partes() { assert_eq!(super::abas(&crate::Medidas::ler(&crate::CORPOS).cat), ["Ficha", "Corpo", "Rosto", "Cabelo", "Roupa", "Acessórios", "Visual"]); }
+    #[test] fn abas_vem_das_partes() { assert_eq!(super::abas(&crate::Medidas::ler(&crate::CORPOS).cat), ["Ficha", "Corpo", "Rosto", "Cabelo", "Roupa", "Acessórios", "Visual", "Importar"]); }
     #[test] fn nomes() { assert_eq!(super::nome("manga_longa"), "Manga longa"); assert_eq!(super::nome("pe"), "Pé"); assert_eq!(super::nome(""), ""); }
     #[test] fn toda_medida_aparece() { let m = crate::Medidas::ler(&crate::CORPOS); for (k, _, _) in &m.faixa { assert!(super::GRUPOS.iter().any(|g| g.1.contains(&k.as_str())), "{k} sem lugar no painel") } assert_eq!(super::GRUPOS.iter().map(|g| g.1.len()).sum::<usize>(), m.faixa.len()); }
 }
