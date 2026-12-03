@@ -26,7 +26,7 @@ impl Vista {
         self.alvo = (self.alvo - t.right() * (d.x * k) + t.up() * (d.y * k)).clamp(Vec3::splat(-2.0), Vec3::splat(3.0));
     }
     /// positivo aproxima
-    pub fn aproximar(&mut self, d: f32) { self.zoom = (self.zoom * (-d).exp()).clamp(0.25, 6.0) }
+    pub fn aproximar(&mut self, d: f32) { self.zoom = (self.zoom * (-d).exp()).clamp(0.1, 6.0) }
 }
 
 pub fn mexe(
@@ -74,7 +74,7 @@ mod tests {
     #[test] fn limites() {
         let mut v = Vista::default();
         for _ in 0..500 { v.girar(Vec2::new(37.0, 50.0)); v.aproximar(1.0); }
-        assert!(v.inclina <= LIMITE && v.zoom >= 0.25 && v.giro.abs() <= std::f32::consts::PI + 1e-4 && v.lugar().is_finite());
+        assert!(v.inclina <= LIMITE && v.zoom >= 0.1 && v.giro.abs() <= std::f32::consts::PI + 1e-4 && v.lugar().is_finite());
         for _ in 0..500 { v.girar(Vec2::new(-37.0, -50.0)); v.aproximar(-1.0); }
         assert!(v.inclina >= -LIMITE && v.zoom <= 6.0 && v.lugar().is_finite());
     }

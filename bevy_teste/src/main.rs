@@ -1,12 +1,13 @@
 //! Teste do personagem modular do frand2 no Bevy.
 //!   cargo run --offline                  janela com painel
+//!   cargo run --offline -- --peca X     abre mostrando so uma peca (mao/padrao, chapeu/palha, corpo...)
 //!   cargo run --offline -- --juntas      ignora as pecas em arquivo proprio: tudo vem do .glb do corpo (para comparar; vale junto com as outras opcoes)
 //!   cargo run --offline -- --teste DIR   sem janela: tira as fotos de conferencia em DIR e sai
 mod avulsas; mod camera;
 mod cel; mod corpo;
 mod expressao;
 mod ficha; mod fundo; mod importa; mod pacote; mod visual;
-mod medidas; mod mola; mod painel; mod partes; mod recorte;
+mod medidas; mod mola; mod painel; mod partes; mod recorte; mod ver;
 use bevy::{
     app::{AppExit, ScheduleRunnerPlugin}, camera::{visibility::NoFrustumCulling, RenderTarget}, core_pipeline::tonemapping::Tonemapping,
     gltf::GltfMaterialName, mesh::{morph::MeshMorphWeights, skinning::SkinnedMesh}, prelude::*,
@@ -94,12 +95,17 @@ fn main() {
             .add_systems(Startup, abre_teste).add_systems(Update, roda_teste.before(aplica_pecas).before(mostra_corpo).before(anima_corpo).before(gira_boneco));
     } else {
         app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: Some(Window { title: "frand2: teste no Bevy".into(), resolution: (1280, 800).into(), ..default() }), ..default() }))
-            .add_plugins(EguiPlugin::default()).init_resource::<painel::Tela>().init_resource::<importa::Importa>()
-            .add_systems(Startup, (abre_janela, painel::abre, visual::abre)).add_systems(Last, visual::guarda).add_systems(EguiPrimaryContextPass, painel::painel).add_systems(Update, (camera::mexe.before(camera), painel::fotografa, importa::acompanha, importa::escolhe, importa::ensaio));
+            .add_plugins(EguiPlugin::default()).init_resource::<painel::Tela>().init_resource::<importa::Importa>().init_resource::<ver::Ver>().init_gizmo_group::<ver::Fios>().init_gizmo_group::<ver::Marcas>()
+            .add_systems(Startup, (abre_janela, painel::abre, visual::abre, ver::prepara)).add_systems(Last, visual::guarda).add_systems(EguiPrimaryContextPass, painel::painel).add_systems(Update, (camera::mexe.before(camera), painel::fotografa, importa::acompanha, importa::escolhe, importa::ensaio, ver::ensaio.before(ver::modo), ver::modo.before(avulsas::veste).before(camera::mexe), ver::separa.after(avulsas::veste).after(recorte::recorta)))
+            .add_systems(PostUpdate, ver::desenha.after(TransformSystems::Propagate));
     }
     app.add_plugins((MaterialPlugin::<Toon>::default(), MaterialPlugin::<Contorno>::default(), MaterialPlugin::<fundo::Pintura>::default()));
     let av = if args.iter().any(|a| a == "--juntas") { Avulsas::default() } else { Avulsas::ler() };
     let mut med = Medidas::ler(&CORPOS); let juntas = av.juntas(&med.cat); av.completa(&mut med.cat);
+    if let Some(i) = args.iter().position(|a| a == "--peca") {
+        let mut v = ver::Ver::default(); if let Err(e) = v.abre(&med.cat, args.get(i + 1).map_or("", |x| x)) { eprintln!("--peca: {e}"); std::process::exit(1) }
+        let mut t = painel::Tela::default(); t.aba = ver::ABA.into(); app.insert_resource(v).insert_resource(t);
+    }
     app.insert_resource(Juntas(juntas)).insert_resource(av).insert_resource(med);
     app.insert_resource(ClearColor(Color::srgb(0.82, 0.84, 0.88)))
         .insert_resource(GlobalAmbientLight { brightness: 180.0, ..default() })
@@ -123,7 +129,7 @@ fn por_boneco(c: &mut Commands, srv: &AssetServer, graphs: &mut Assets<Animation
     c.spawn((Boneco(arq), WorldAssetRoot(srv.load(GltfAssetLabel::Scene(0).from_asset(format!("{arq}.glb")))), AnimationGraphHandle(g), Toca(i))).observe(pronto);
 }
 fn abre_janela(mut c: Commands) {
-    c.spawn((Camera3d::default(), Tonemapping::None, Olhar, Transform::default()));
+    c.spawn((Camera3d::default(), Projection::Perspective(PerspectiveProjection { near: 0.02, ..default() }), Tonemapping::None, Olhar, Transform::default())); // perto: para ver peca pequena
 }
 
 /// O arquivo carregou: anota pecas, posicao parada dos ossos e materiais.

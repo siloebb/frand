@@ -8,7 +8,7 @@ use std::{collections::{BTreeMap, BTreeSet}, sync::LazyLock};
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Valor { Cor([f32; 3]), Numero(f32), Nada, /** Desenho: qual da lista de opcoes. */ Opcao(usize) }
 /// Um campo: uma cor ou um numero. "iris.cima" mora no grupo Iris.
 #[derive(Clone, PartialEq)]
-pub struct Campo { pub id: String, pub grupo: Vec<String>, pub nome: String, pub tipo: String, pub padrao: Valor, pub liga: [f32; 3], pub faixa: (f32, f32), pub opcoes: Vec<String>, pasta: String, alvos: Vec<String>, paleta: bool, pub canal: String, segue: String }
+pub struct Campo { pub id: String, pub grupo: Vec<String>, pub nome: String, pub tipo: String, pub padrao: Valor, pub liga: [f32; 3], pub faixa: (f32, f32), pub opcoes: Vec<String>, pasta: String, pub alvos: Vec<String>, paleta: bool, pub canal: String, pub segue: String }
 #[derive(Clone, PartialEq)] pub struct Variante { pub id: String, pub nome: String, pub cobre: Vec<String>, pub campos: Vec<Campo> }
 #[derive(Clone, PartialEq)] pub struct Parte { pub base: String, pub nome: String, pub aba: String, pub lados: bool, pub roupa: bool, pub opcional: bool, pub padrao: String, pub variantes: Vec<Variante> }
 #[derive(Clone, PartialEq, Default)] pub struct Catalogo { pub partes: Vec<Parte>, paletas: BTreeMap<String, Paleta> }

@@ -38,6 +38,10 @@ impl Avulsas {
         r
     }
     pub fn tem(&self, slot: &str, peca: &str) -> bool { self.pecas.contains_key(&(slot.to_string(), peca.to_string())) }
+    /// O peca.json, se ela tem arquivo proprio.
+    pub fn ficha(&self, slot: &str, peca: &str) -> Option<&Value> { self.pecas.get(&(slot.to_string(), peca.to_string())) }
+    /// Os slots do corpo que usa esse .glb.
+    pub fn corpo(&self, modelo: &str) -> Option<&Corpo> { self.corpos.get(modelo).map(|x| &x.1) }
     /// Quantas pecas do .glb de um corpo continuam valendo (as de arquivo proprio ficam de fora).
     pub fn juntas(&self, de_fabrica: &Catalogo) -> usize { de_fabrica.partes.iter().map(|p| p.slots().len() * p.variantes.iter().filter(|v| !self.tem(&p.base, &v.id)).count()).sum() }
     pub fn corpos_que_aceitam(&self, slot: &str, serve: &[String]) -> Vec<String> { self.corpos.values().filter(|(_, c)| c.aceita(slot, serve)).map(|x| x.0.clone()).collect() }

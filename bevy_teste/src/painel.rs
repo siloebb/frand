@@ -11,13 +11,13 @@ pub struct Tela { pub aba: String, lados: bool, lado: BTreeMap<String, Lado>, pu
 pub fn abas(cat: &Catalogo) -> Vec<String> {
     let mut r: Vec<String> = ["Ficha", "Corpo", "Rosto"].map(String::from).into();
     for p in &cat.partes { if !r.contains(&p.aba) { r.push(p.aba.clone()) } }
-    r.extend(["Visual", "Importar"].map(String::from)); r
+    r.extend(["Visual", "Importar", crate::ver::ABA].map(String::from)); r
 }
-const CINZA: egui::Color32 = egui::Color32::from_gray(160);
+pub const CINZA: egui::Color32 = egui::Color32::from_gray(160);
 const GRUPOS: [(&str, &[&str]); 4] = [("Geral", &["altura", "cabeca", "pescoco"]), ("Tronco", &["ombro", "tronco", "barriga", "quadril"]), ("Braços", &["braco_comp", "braco_gross", "mao"]), ("Pernas", &["perna_comp", "perna_gross", "pe"])];
 
 /// Nome bonito de um codigo. O que nao esta na lista so ganha letra maiuscula e espacos.
-fn nome(id: &str) -> String {
+pub fn nome(id: &str) -> String {
     let t = match id {
         "cabeca" => "Cabeça", "pescoco" => "Pescoço", "braco_comp" | "perna_comp" => "Comprimento", "braco_gross" | "perna_gross" => "Grossura", "mao" => "Mão", "pe" => "Pé",
         "aneis" => "Anéis", "coracao" => "Coração", "petalas" => "Pétalas",
@@ -35,7 +35,7 @@ pub fn abre(mut c: Commands, mut conf: ResMut<EguiGlobalSettings>) {
         output_mode: CameraOutputMode::Write { blend_state: Some(BlendState::ALPHA_BLENDING), clear_color: ClearColorConfig::None }, ..default()
     }));
 }
-fn titulo(ui: &mut egui::Ui, t: &str) { ui.add_space(10.0); ui.label(RichText::new(t).strong().size(15.0)); ui.add_space(2.0); }
+pub fn titulo(ui: &mut egui::Ui, t: &str) { ui.add_space(10.0); ui.label(RichText::new(t).strong().size(15.0)); ui.add_space(2.0); }
 fn titulo_cor(ui: &mut egui::Ui, t: &str, cor: &mut [f32; 3]) -> bool {
     ui.add_space(10.0);
     ui.horizontal(|ui| {
@@ -44,7 +44,7 @@ fn titulo_cor(ui: &mut egui::Ui, t: &str, cor: &mut [f32; 3]) -> bool {
     }).inner
 }
 /// Botoes do mesmo tamanho, em 3 colunas: (codigo, nome). Devolve o clicado.
-fn opcoes(ui: &mut egui::Ui, atual: Option<&str>, lista: &[(String, String)]) -> Option<String> {
+pub fn opcoes(ui: &mut egui::Ui, atual: Option<&str>, lista: &[(String, String)]) -> Option<String> {
     let (n, sp) = (3, ui.spacing().item_spacing.x); let w = ((ui.available_width() - sp * (n - 1) as f32) / n as f32).floor(); let mut r = None;
     for linha in lista.chunks(n) {
         ui.horizontal(|ui| for (x, t) in linha {
@@ -105,7 +105,7 @@ fn linha(ui: &mut egui::Ui, id: &str, rotulo: &str, d: &Campo, v: Valor) -> Opti
     }).inner
 }
 /// Campos em grupos, um dentro do outro. Grupo de um campo so vira uma linha com o nome do grupo.
-fn grupos(ui: &mut egui::Ui, id: &str, nivel: usize, ds: &[(Campo, Valor)], muda: &mut Vec<(Campo, Valor)>) {
+pub fn grupos(ui: &mut egui::Ui, id: &str, nivel: usize, ds: &[(Campo, Valor)], muda: &mut Vec<(Campo, Valor)>) {
     let mut i = 0;
     while i < ds.len() {
         let Some(g) = ds[i].0.grupo.get(nivel).cloned() else { if let Some(v) = linha(ui, &format!("{id}{}", ds[i].0.id), &ds[i].0.nome, &ds[i].0, ds[i].1) { muda.push((ds[i].0.clone(), v)) } i += 1; continue };
@@ -239,7 +239,7 @@ fn aba_visual(ui: &mut egui::Ui, est: &mut Estado, fundos: &mut Vec<String>) {
     for t in ["Girar: dois dedos, ou arrastar", "Mover: shift + dois dedos", "Aproximar: ctrl, cmd ou pinça"] { ui.label(RichText::new(t).color(CINZA)); }
 }
 
-pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, mut tela: ResMut<Tela>, mut im: ResMut<crate::importa::Importa>, mut cams: Query<&mut Camera, With<Olhar>>, janela: Query<&Window, With<PrimaryWindow>>) -> Result {
+pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, mut tela: ResMut<Tela>, (mut im, mut ver, av): (ResMut<crate::importa::Importa>, ResMut<crate::ver::Ver>, Res<crate::avulsas::Avulsas>), mut cams: Query<&mut Camera, With<Olhar>>, janela: Query<&Window, With<PrimaryWindow>>) -> Result {
     let (ctx, est, med, tela) = (ctx.ctx_mut()?.clone(), &mut *est, &mut *med, &mut *tela);
     let abas = abas(&med.cat); if tela.aba.is_empty() { tela.aba = abas[0].clone() }
     if !tela.pronta {
@@ -254,8 +254,8 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
             for (n, _) in CORPOS { if ui.add_sized([w.floor(), 30.0], egui::Button::new(format!("Corpo {n}")).selected(est.corpo == n)).clicked() { est.corpo = n.into() } }
         });
         ui.add_space(4.0); ui.separator();
-        // ate 6 abas cabem numa linha; depois disso, 4 por linha
-        let cada = if abas.len() > 6 { 4 } else { abas.len() };
+        // ate 6 abas cabem numa linha; depois disso, 4 ou 3 por linha
+        let cada = match abas.len() { n @ 0..=6 => n, 7..=8 => 4, _ => 3 };
         for fila in abas.chunks(cada) { ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 3.0; ui.spacing_mut().button_padding.x = 2.0; let w = ((ui.available_width() - 3.0 * (cada - 1) as f32) / cada as f32).floor();
             for a in fila { if ui.add_sized([w, 28.0], egui::Button::new(RichText::new(a).size(13.5)).selected(tela.aba == *a)).clicked() { tela.aba = a.clone() } }
@@ -263,7 +263,7 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
         ui.separator();
         egui::ScrollArea::vertical().id_salt(tela.aba.clone()).auto_shrink([false, false]).show(ui, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 2, right: 12, top: 0, bottom: 12 }).show(ui, |ui| {
-                match tela.aba.as_str() { "Ficha" => aba_ficha(ui, est, med, &mut tela.fichas), "Corpo" => aba_corpo(ui, est, med), "Rosto" => aba_rosto(ui, est, med, &mut tela.lados), "Visual" => aba_visual(ui, est, &mut tela.fundos), "Importar" => crate::importa::aba(ui, &mut im, est, med), _ => {} }
+                match tela.aba.as_str() { "Ficha" => aba_ficha(ui, est, med, &mut tela.fichas), "Corpo" => aba_corpo(ui, est, med), "Rosto" => aba_rosto(ui, est, med, &mut tela.lados), "Visual" => aba_visual(ui, est, &mut tela.fundos), "Importar" => crate::importa::aba(ui, &mut im, est, med), crate::ver::ABA => { let mut vai = None; crate::ver::aba(ui, &mut ver, est, med, &av, &mut vai); if let Some(a) = vai { tela.aba = a } } _ => {} }
                 partes(ui, est, med, &tela.aba, &mut tela.lado);
             });
         });
@@ -282,6 +282,7 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
     });
     // o boneco ocupa o que sobrou
     let palco = raiz.available_rect_before_wrap(); let Ok(j) = janela.single() else { return Ok(()) };
+    crate::ver::escreve(&ctx, palco, &ver);
     let mouse = ctx.input(|i| i.pointer.latest_pos());
     tela.livre = mouse.is_some_and(|p| palco.contains(p) && ctx.layer_id_at(p).is_none_or(|l| l.order == egui::Order::Background)) && !ctx.egui_is_using_pointer();
     tela.altura = palco.height();
@@ -310,7 +311,7 @@ pub fn fotografa(mut n: Local<usize>, mut tela: ResMut<Tela>, mut c: Commands, m
 }
 #[cfg(test)]
 mod tests {
-    #[test] fn abas_vem_das_partes() { assert_eq!(super::abas(&crate::Medidas::ler(&crate::CORPOS).cat), ["Ficha", "Corpo", "Rosto", "Cabelo", "Roupa", "Acessórios", "Visual", "Importar"]); }
+    #[test] fn abas_vem_das_partes() { assert_eq!(super::abas(&crate::Medidas::ler(&crate::CORPOS).cat), ["Ficha", "Corpo", "Rosto", "Cabelo", "Roupa", "Acessórios", "Visual", "Importar", "Peça"]); }
     #[test] fn nomes() { assert_eq!(super::nome("manga_longa"), "Manga longa"); assert_eq!(super::nome("pe"), "Pé"); assert_eq!(super::nome(""), ""); }
     #[test] fn toda_medida_aparece() { let m = crate::Medidas::ler(&crate::CORPOS); for (k, _, _) in &m.faixa { assert!(super::GRUPOS.iter().any(|g| g.1.contains(&k.as_str())), "{k} sem lugar no painel") } assert_eq!(super::GRUPOS.iter().map(|g| g.1.len()).sum::<usize>(), m.faixa.len()); }
 }
