@@ -1,5 +1,5 @@
 //! Interface da janela: painel com abas na esquerda, barra de movimentos embaixo e o boneco no espaco que sobra.
-use crate::{camera::{self, Olhar, Vista}, ficha, fundo, medidas::Medidas, partes::{Campo, Catalogo, Parte, Valor}, Estado, CORPOS};
+use crate::{avulsas::Avulsas, camera::{self, Olhar, Vista}, ficha, fundo, medidas::Medidas, partes::{Campo, Catalogo, Parte, Valor}, Estado, CORPOS};
 use bevy::{camera::{CameraOutputMode, Viewport, visibility::RenderLayers}, core_pipeline::tonemapping::Tonemapping, prelude::*, render::render_resource::BlendState, window::PrimaryWindow};
 use std::collections::BTreeMap;
 use bevy_egui::{egui::{self, RichText}, EguiContexts, EguiGlobalSettings, PrimaryEguiContext};
@@ -115,7 +115,7 @@ pub fn grupos(ui: &mut egui::Ui, id: &str, nivel: usize, ds: &[(Campo, Valor)], 
     }
 }
 /// Uma parte inteira: nome, lado, pecas e os campos da peca escolhida. Nao conhece nenhuma parte pelo nome.
-fn parte(ui: &mut egui::Ui, est: &mut Estado, p: &Parte, lado: &mut BTreeMap<String, Lado>) {
+fn parte(ui: &mut egui::Ui, est: &mut Estado, av: &Avulsas, p: &Parte, lado: &mut BTreeMap<String, Lado>) {
     let ss = p.slots(); let l = lado.entry(p.base.clone()).or_default();
     let mexe: Vec<&String> = match l { _ if !p.lados => ss.iter().collect(), Lado::Dois => ss.iter().collect(), Lado::E => vec![&ss[0]], Lado::D => vec![&ss[1]] };
     let uso = est.partes[mexe[0]].clone(); let campos: Vec<(Campo, Valor)> = p.campos(&uso.peca).into_iter().map(|d| (d.clone(), uso.valor(d))).collect(); let mut muda = vec![];
@@ -128,8 +128,9 @@ fn parte(ui: &mut egui::Ui, est: &mut Estado, p: &Parte, lado: &mut BTreeMap<Str
         ui.add_space(2.0);
     }
     let mut lista: Vec<(String, String)> = if p.roupa { vec![("nenhuma".into(), "Nenhuma".into())] } else { vec![] };
-    lista.extend(p.variantes.iter().map(|v| (v.id.clone(), if v.nome.is_empty() { nome(&v.id) } else { v.nome.clone() })));
+    lista.extend(p.variantes.iter().filter(|v| av.vai(&est.corpo, &p.base, &v.id)).map(|v| (v.id.clone(), if v.nome.is_empty() { nome(&v.id) } else { v.nome.clone() })));
     if let Some(v) = opcoes(ui, Some(&uso.peca), &lista) { for s in &mexe { est.partes.get_mut(*s).unwrap().peca = v.clone() } }
+    if !av.vai(&est.corpo, &p.base, &uso.peca) { ui.label(RichText::new(format!("A peça '{}' não serve neste corpo.", p.variantes.iter().find(|v| v.id == uso.peca).map_or(uso.peca.as_str(), |v| &v.nome))).size(12.5).color(CINZA)); return }
     let resto: Vec<(Campo, Valor)> = campos.iter().filter(|x| principal.is_none_or(|y| y.0.id != x.0.id)).cloned().collect();
     if !resto.is_empty() && uso.peca != "nenhuma" {
         let mut volta = false;
@@ -140,7 +141,7 @@ fn parte(ui: &mut egui::Ui, est: &mut Estado, p: &Parte, lado: &mut BTreeMap<Str
     for (d, v) in muda { for s in &mexe { let u = est.partes.get_mut(*s).unwrap(); let meu = p.campos(&u.peca).into_iter().find(|x| x.id == d.id).cloned(); if let Some(x) = meu { u.por(&x, v) } } }
 }
 /// Todas as partes de uma aba, na ordem do arquivo.
-fn partes(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, aba: &str, lado: &mut BTreeMap<String, Lado>) {
+fn partes(ui: &mut egui::Ui, est: &mut Estado, av: &Avulsas, med: &Medidas, aba: &str, lado: &mut BTreeMap<String, Lado>) {
     let ps: Vec<&Parte> = med.cat.partes.iter().filter(|p| p.aba == aba).collect();
     if med.penteados.values().any(|x| x.keys().any(|b| ps.iter().any(|p| p.base == *b))) {
         titulo(ui, "Penteados prontos");
@@ -148,7 +149,7 @@ fn partes(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, aba: &str, lado: &
         if let Some(n) = opcoes(ui, at.as_deref(), &com_nome(med.penteados.keys())) { for (b, v) in &med.penteados[&n] { med.cat.veste(&mut est.partes, b, v) } }
         ui.add_space(8.0); ui.separator();
     }
-    for p in ps { parte(ui, est, p, lado) }
+    for p in ps { parte(ui, est, av, p, lado) }
 }
 fn aba_corpo(ui: &mut egui::Ui, est: &mut Estado, med: &mut Medidas) {
     let mut p = est.pele; if titulo_cor(ui, "Pele", &mut p) { est.pele = p }
@@ -264,7 +265,7 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
         egui::ScrollArea::vertical().id_salt(tela.aba.clone()).auto_shrink([false, false]).show(ui, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 2, right: 12, top: 0, bottom: 12 }).show(ui, |ui| {
                 match tela.aba.as_str() { "Ficha" => aba_ficha(ui, est, med, &mut tela.fichas), "Corpo" => aba_corpo(ui, est, med), "Rosto" => aba_rosto(ui, est, med, &mut tela.lados), "Visual" => aba_visual(ui, est, &mut tela.fundos), "Importar" => crate::importa::aba(ui, &mut im, est, med), crate::ver::ABA => { let mut vai = None; crate::ver::aba(ui, &mut ver, est, med, &av, &mut vai); if let Some(a) = vai { tela.aba = a } } _ => {} }
-                partes(ui, est, med, &tela.aba, &mut tela.lado);
+                partes(ui, est, &av, med, &tela.aba, &mut tela.lado);
             });
         });
     });

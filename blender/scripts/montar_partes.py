@@ -799,6 +799,9 @@ bpy.context.scene['expressoes'] = json.dumps(dict(controles=CONTROLES, fala=list
 CLS = sorted(set(cl.values())); camada_cl = bm.faces.layers.int.new('classe')
 for i_, f in enumerate(bm.faces): f[camada_cl] = CLS.index(CLASSE_FINAL[i_])
 MOLAS, COBERTA = {}, {}; C_ROUPA = colecao('Roupas'); CTX['nomes'] = CLS
+BVH_T = BVHTree.FromPolygons([v.co.copy() for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces if not CLS[f[camada_cl]].startswith(('braco_', 'antebraco_', 'mao_'))])
+def perto_sem_bracos(p): h_, n_, *_ = BVH_T.find_nearest(p); return h_, n_
+CTX['perto_sem_bracos'] = perto_sem_bracos
 def so_de_um_lado(sx, pts, faces, pesos, uvs, chaves):
     """Metade da peca: as faces do lado esquerdo (sx 1) ou direito (-1). Chave que nao mexe nesse lado fica de fora."""
     fs = [(f, u) for f, u in zip(faces, uvs) if sum(pts[i].x for i in f[0]) * sx > 0]; ids = sorted({i for (f, _), _ in fs for i in f}); ix = {i: k for k, i in enumerate(ids)}
@@ -832,7 +835,7 @@ for b_, p_ in PARTES.items():
         cs_ = partes.campos(PADROES, p_, v_, usa(b_, v_))
         for d in cs_: d['alvos'] = [m for m in partes.materiais(d) if m in USOU[b_, v_]]; d.pop('material', None); d.update(canal='pintura', alvos=[m for m, x in partes.pintam(p_).items() if d['id'] in x]) if not d['alvos'] and d['canal'] == 'cor' else None; d['paleta'] = bool(d['alvos']) and d['alvos'][0] in CELAS[b_]
         sobra_ = USOU[b_, v_] - {m for d in cs_ for m in d['alvos']} - {'*mola'}; assert not sobra_, f'{b_} {v_}: sem campo para pintar {sobra_}'
-        INFO[b_]['variantes'][v_] = dict(nome=r_.get('nome', ''), cobre=r_.get('cobre', []), campos=cs_)
+        INFO[b_]['variantes'][v_] = dict(nome=r_.get('nome', ''), cobre=r_.get('cobre', []), campos=cs_, **({'serve_em': r_['serve_em']} if 'serve_em' in r_ else {}))
     objs = {(o['slot'], o['variante']) for o in bpy.data.objects if 'slot' in o and o['slot'].split('_')[0] == b_}; slots_ = [b_ + '_E', b_ + '_D'] if p_.get('lados') else [b_]
     assert objs == {(s, v) for s in slots_ for v in p_['variantes']}, (b_, objs ^ {(s, v) for s in slots_ for v in p_['variantes']})
 bpy.context.scene['partes'] = json.dumps(INFO, ensure_ascii=False); bpy.context.scene['paletas'] = json.dumps({b: dict(lado=LADO_P[b], celas=c, pinturas=PARTES[b].get('pinturas', {})) for b, c in CELAS.items()})

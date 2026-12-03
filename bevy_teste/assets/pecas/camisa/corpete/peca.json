@@ -1,0 +1,23 @@
+{
+ "id": "corpete",
+ "slot": "camisa",
+ "nome": "Corpete",
+ "cobre": [],
+ "serve_em": [
+  "female_body"
+ ],
+ "campos": [
+  {
+   "nome": "Tinta",
+   "tipo": "cor",
+   "padrao": "#FFFFFF",
+   "id": "cor",
+   "grupo": [],
+   "canal": "cor",
+   "alvos": [
+    "tx-corpete-tops1outertop11"
+   ],
+   "paleta": false
+  }
+ ]
+}

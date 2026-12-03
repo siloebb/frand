@@ -8,6 +8,8 @@ No painel do Blender: aba "Pecas" > "Importar peca". Pelo terminal, com o modelo
     --cobre pe                partes do corpo que somem com a peca vestida; "nada" para nenhuma. Sem isso, o normal da parte
     --mostra-pele             nao esconde a pele de baixo (saia larga, roupa transparente)
     --balanca nao             o que balanca. Sem isso, decide sozinho: cabelo que cai e saia. Um numero de 0 a 1: essa parte da altura, de baixo para cima
+    --sem-bracos              roupa sem manga: a pele dos bracos nao conta (a da axila, que segue o braco so em parte, conta)
+    --so-neste-corpo          a peca so serve no corpo em que foi feita: nao e ajustada ao outro, e nele nao aparece
     --assenta                 nariz, orelha, mao, pe: puxa a beirada da peca para a pele em volta do encaixe, e o resto vai junto (modelo que abracava outro rosto)
     --troca                   pode por por cima de uma peca importada com o mesmo nome
 
@@ -85,12 +87,19 @@ def textura(im, nome, alfa):
     if not alfa: a[:, 3] = 1
     if nome in bpy.data.images: bpy.data.images[nome].name = 'velha-' + nome      # a peca antiga, que esta sendo trocada
     n = bpy.data.images.new(nome, L, L, alpha=True); n.pixels.foreach_set(a.ravel()); n.update(); n.pack(); bpy.data.images.remove(c); return n
+def tipo_do_corpo(modelo):      # 'feminino' -> 'female_body'
+    d = os.path.join(AQUI, '..', 'tipos_de_corpo')
+    for f in sorted(os.listdir(d)):
+        if f.endswith('.json'):
+            with open(os.path.join(d, f), encoding='utf-8') as a: j = json.load(a)
+            if j.get('modelo') == modelo: return j['id']
+    raise Erro(f"nao achei o tipo do corpo '{modelo}'")
 def cor_de(m):
     if not m: return (.5, .5, .5)
     b = next((n for n in (m.node_tree.nodes if m.node_tree else []) if n.type == 'BSDF_PRINCIPLED'), None)
     return tuple(b.inputs['Base Color'].default_value)[:3] if b else tuple(m.diffuse_color)[:3]
 
-def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True, troca=False, antes=Matrix(), balanca=None, assenta=False):
+def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True, troca=False, antes=Matrix(), balanca=None, assenta=False, sem_bracos=False, so_neste=False):
     """objs: malhas da cena, ja no lugar. balanca: None (decide sozinho), False ou um numero de 0 a 1. Devolve a lista de avisos."""
     avisos, P = [], partes_do_projeto(); malhas = [o for o in objs if o.type == 'MESH']
     if parte not in P: raise Erro(f"a parte '{parte}' nao existe. As que existem: {', '.join(P)}")
@@ -167,7 +176,9 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
         if assenta: avisos.append(f'a beirada foi assentada na pele: o ponto que mais andou, {assentar(bm, n_[k], anel):.3f}')
         if len(n_) > 1: avisos.append(f'a peca tem {len(n_)} buracos: usei o que combina com o corpo, os outros ficam abertos')
     # 3. o que cada ponto tem da pele: pesos e distancia
-    pts, faces, pesos = pele(); bvh = BVHTree.FromPolygons(pts, faces); W, folga, na_cabeca = [], [], []
+    pts, faces, pesos = pele()
+    if sem_bracos: faces = [f for f in faces if all(sum(x for k, x in pesos[i].items() if importadas.BRACO.search(k)) < .5 for i in f)]      # roupa sem manga: como se o corpo nao tivesse bracos (perto da axila o pano ainda segue o braco um pouco, como a pele)
+    bvh = BVHTree.FromPolygons(pts, faces); W, folga, na_cabeca = [], [], []
     for v in bm.verts:
         h, n, fi, d = bvh.find_nearest(v.co); folga.append(d if (v.co - h).dot(n) >= 0 else -d); w = {}; na_cabeca.append(sum(pesos[i].get('Head', 0) for i in faces[fi]) > .5 * len(faces[fi]))
         if prende != 'corpo': W.append({prende: 1.0}); continue
@@ -242,7 +253,7 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
     if sobr and cobre: raise Erro('sobrancelha nao esconde partes do corpo')
     if cobre is None: cobre = sorted(comum or [])
     cfg = dict(nome=titulo or nome.replace('_', ' ').capitalize(), corpo=sc['corpo'], prende=prende, cobre=cobre, esconde=bool(esconde and prende == 'corpo' and not encaixe), materiais=lista, ossos=ossos,
-        cabeca=[[round(f_(v[i] for v in cab), 4) for i in range(3)] for f_ in (min, max)], **({'anel': anel} if anel else {}), **({'fura': fura} if fura else {}), **({'balanca': {}} if any(solto) else {}), **({'olho': [round(x, 5) for x in olho]} if sobr else {}))
+        cabeca=[[round(f_(v[i] for v in cab), 4) for i in range(3)] for f_ in (min, max)], **({'anel': anel} if anel else {}), **({'sem_bracos': True} if sem_bracos else {}), **({'serve_em': [tipo_do_corpo(sc['corpo'])]} if so_neste else {}), **({'fura': fura} if fura else {}), **({'balanca': {}} if any(solto) else {}), **({'olho': [round(x, 5) for x in olho]} if sobr else {}))
     os.makedirs(dest, exist_ok=True); tmp = os.path.join(dest, f'.{nome}.tmp.blend')
     for i in imgs: i.use_fake_user = True
     bpy.data.libraries.write(tmp, {ob, *imgs}, fake_user=True, compress=True); os.replace(tmp, arq + '.blend')
@@ -303,7 +314,7 @@ def linha_de_comando(a):
     arq, parte, nome, *resto = a; op, k = {}, 0
     while k < len(resto):
         n = resto[k]
-        if n in ('--mostra-pele', '--troca', '--assenta'): op[n] = True; k += 1
+        if n in ('--mostra-pele', '--troca', '--assenta', '--sem-bracos', '--so-neste-corpo'): op[n] = True; k += 1
         elif n in ('--titulo', '--prende', '--escala', '--cobre', '--balanca'): op[n] = resto[k + 1]; k += 2
         elif n in ('--gira', '--move'): op[n] = [float(x) for x in resto[k + 1:k + 4]]; k += 4
         else: raise Erro(f'nao conheco {n}')
@@ -315,7 +326,7 @@ def linha_de_comando(a):
     if balanca is not None:
         if balanca != 'nao' and not (re.fullmatch(r'[01]?\.?\d+', balanca) and 0 < float(balanca) <= 1): raise Erro('--balanca: nao, ou um numero de 0 a 1')
         balanca = balanca != 'nao' and float(balanca)
-    return guardar(abrir(arq), parte, nome, op.get('--titulo', ''), op.get('--prende'), cobre, '--mostra-pele' not in op, '--troca' in op, M, balanca, '--assenta' in op)
+    return guardar(abrir(arq), parte, nome, op.get('--titulo', ''), op.get('--prende'), cobre, '--mostra-pele' not in op, '--troca' in op, M, balanca, '--assenta' in op, '--sem-bracos' in op, '--so-neste-corpo' in op)
 if __name__ == '__main__' and '--' in sys.argv:
     try:
         for x in linha_de_comando(sys.argv[sys.argv.index('--') + 1:]): print('AVISO', x)

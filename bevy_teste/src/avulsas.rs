@@ -54,6 +54,8 @@ impl Avulsas {
             None => eprintln!("PECA {s}/{id}: o slot nao existe"),
         } }
     }
+    /// A peca vai nesse corpo? A que mora dentro do .glb do corpo vai sempre.
+    pub fn vai(&self, modelo: &str, slot: &str, peca: &str) -> bool { !self.tem(base(slot), peca) || self.arquivo(modelo, slot, peca).is_some() }
     /// O arquivo da peca nesse corpo, sem a terminacao, se ela existe e serve nele.
     fn arquivo(&self, modelo: &str, slot: &str, peca: &str) -> Option<String> {
         let slot = base(slot); // orelha_E e orelha_D vem do mesmo arquivo; cada uma fica so com o seu lado
@@ -110,6 +112,10 @@ mod tests {
             if let Some(v) = cat.parte(s).unwrap().variantes.iter().find(|v| v.id == *id) { assert!(*v == Variante::ler(j), "{s}/{id}: rode exportar_peca.py") }
             for (m, _) in crate::CORPOS { if let Some(a) = av.arquivo(m, s, id) { assert!(assets().join(format!("{a}.glb")).exists(), "{a}") } }
         }
+    }
+    #[test] fn peca_de_um_corpo_so() {
+        let mut av = Avulsas::ler(); let mut por = |id: &str, s: &str| { av.pecas.insert(("camisa".into(), id.into()), json!({"id": id, "serve_em": [s]})); }; por("a", "female_body"); por("b", "human_body");
+        assert!(av.vai("feminino", "camisa", "a") && !av.vai("masculino", "camisa", "a")); for m in ["feminino", "masculino"] { assert!(av.vai(m, "camisa", "b") && av.vai(m, "camisa", "de_fabrica")) }
     }
     #[test] fn peca_nova_entra_no_catalogo() {
         let mut cat = crate::Medidas::ler(&crate::CORPOS).cat; let mut av = Avulsas::default(); let antes = cat.parte("chapeu").unwrap().variantes.len();

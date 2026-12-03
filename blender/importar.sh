@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Importa um modelo 3D e ja deixa a peca pronta para o Bevy, nos dois corpos. E o que o botao "Importar" do app chama.
+# Importa um modelo 3D e ja deixa a peca pronta para o Bevy, nos dois corpos (ou num so, com --so-neste-corpo). E o que o botao "Importar" do app chama.
 #   ./blender/importar.sh <masculino|feminino> <arquivo> <parte> <nome> [opcoes de importar_peca.py]
 # Nao mexe nas cenas do Blender nem nas outras pecas. Se algo falhar, nada fica pela metade.
 cd "$(dirname "$0")/.." || exit 1
@@ -26,5 +26,5 @@ um masculino & p1=$!; um feminino & p2=$!
 wait $p1; r1=$?; wait $p2; r2=$?
 (( r1 == 0 && r2 == 0 )) || desfaz "a peca nao coube nos corpos"
 echo "PASSO 3 guardando"
-mkdir -p "$DEST/pecas/$parte" && cp -R $T/assets_masculino/pecas/$parte/$nome $T/pronta && cp -R $T/assets_feminino/pecas/$parte/$nome/. $T/pronta/ && mv $T/pronta "$DEST/pecas/$parte/$nome" || desfaz "nao consegui guardar"
+mkdir -p "$DEST/pecas/$parte" && mkdir $T/pronta && for c in masculino feminino; do d=$T/assets_$c/pecas/$parte/$nome; [[ ! -d $d ]] || cp -R $d/. $T/pronta/ || desfaz "nao consegui guardar"; done && [[ -e $T/pronta/peca.json ]] && mv $T/pronta "$DEST/pecas/$parte/$nome" || desfaz "nao consegui guardar"
 echo "PRONTO $parte/$nome"

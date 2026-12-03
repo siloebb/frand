@@ -194,7 +194,8 @@ pub fn aba(ui: &mut egui::Ui, v: &mut Ver, est: &mut Estado, med: &Medidas, av: 
     egui::ComboBox::from_id_salt("ver_parte").width(ui.available_width()).height(420.0).selected_text(nome_da(&v.parte)).show_ui(ui, |ui| { ui.selectable_value(&mut v.parte, CORPO.into(), "Corpo"); for p in &cat.partes { if !p.variantes.is_empty() { ui.selectable_value(&mut v.parte, p.base.clone(), nome_da(&p.base)); } } });
     if v.parte != antes { v.peca = match cat.parte(&v.parte) { Some(p) => v.guardado.as_ref().and_then(|g| g.partes.get(&p.slots()[0])).map(|u| u.peca.clone()).filter(|x| x != "nenhuma" && p.tem(x)).unwrap_or_else(|| p.variantes[0].id.clone()), None => String::new() } }
     let p = cat.parte(&v.parte);
-    if let Some(p) = p { let l: Vec<_> = p.variantes.iter().map(|x| (x.id.clone(), if x.nome.is_empty() { painel::nome(&x.id) } else { x.nome.clone() })).collect(); if let Some(x) = painel::opcoes(ui, Some(&v.peca), &l) { v.peca = x }
+    if let Some(p) = p && !av.vai(&est.corpo, &p.base, &v.peca) && let Some(x) = p.variantes.iter().find(|x| av.vai(&est.corpo, &p.base, &x.id)) { v.peca = x.id.clone() }      // trocou para um corpo em que ela nao serve
+    if let Some(p) = p { let l: Vec<_> = p.variantes.iter().filter(|x| av.vai(&est.corpo, &p.base, &x.id)).map(|x| (x.id.clone(), if x.nome.is_empty() { painel::nome(&x.id) } else { x.nome.clone() })).collect(); if let Some(x) = painel::opcoes(ui, Some(&v.peca), &l) { v.peca = x }
         if p.lados { ui.add_space(2.0); ui.horizontal(|ui| for (i, t) in ["Esquerdo", "Direito", "Os dois"].into_iter().enumerate() { ui.selectable_value(&mut v.lado, i, t); }); } }
     painel::titulo(ui, "Mostrar");
     let caixa = |ui: &mut egui::Ui, c: &mut bool, t: &str| { ui.checkbox(c, t); };

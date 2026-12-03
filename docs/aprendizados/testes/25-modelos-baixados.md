@@ -40,14 +40,41 @@ Campo novo no olho: **Íris > Imagem pronta**, e **Tinta da imagem**. Vale para 
 
 Para pôr outra íris: `importar_iris.py` e depois `atualizar.sh`.
 
+## Corpete (`camisa/corpete`), só no corpo feminino
+Veio de um arquivo com três tops. Só o verde foi importado, e é a primeira peça de um corpo só.
+
+| Problema | O que foi feito |
+|---|---|
+| Três roupas e várias camadas no mesmo arquivo | entra só a malha de fora (`--malhas Object_5`). O forro (`Object_3`) serve só de medida |
+| Feito para outro corpo: mudar o tamanho não resolve | **script novo `adapta_roupa.py`**: barra, cintura, busto e topo vão para as nossas alturas (`--alturas`). Em cada altura, a distância até o meio vem do nosso corpo |
+| Perto do braço e da perna, pontos iam parar do outro lado do tronco | se a medida dá absurda, usa um oval no lugar. A pele da coxa passou a contar, porque a do quadril é quase toda dela |
+| Na axila, a roupa ia para cima do braço | `--largura .575:.082`: da altura da axila para cima, não passa dessa largura |
+| Frestas entre os gomos | `--solda .008`: junta as beiradas próximas |
+| Barra torta num canto | `--barra 1.65`: corta reto |
+| O importador confundia a pele do braço com a do tronco | **opção nova `--sem-bracos`**. A pele da axila, que segue o braço só em parte, continua contando: sem isso ela furava o pano ao andar |
+| Não é peça para o masculino | **opção nova `--so-neste-corpo`**: grava `serve_em: ["female_body"]`, não exporta para o outro, e o app não mostra a peça nele |
+
+```bash
+Blender -b blender/partes_feminino.blend -P blender/scripts/adapta_roupa.py -- 3_tops.glb corpete.glb --alturas 1.65:.442,2.3:.50,6.2:.565,7.0:.576,7.5:.582,9.5:.622 --malhas Object_5 --dentro Object_3 --largura .575:.082 --alisa 8 --solda .008 --barra 1.65
+```
+```bash
+./blender/importar.sh feminino corpete.glb camisa corpete --titulo Corpete --sem-bracos --so-neste-corpo
+```
+
+Se o boneco veste o corpete e troca para o masculino, fica sem camisa, e a aba avisa que a peça não serve.
+
+Sobrou: a faixa de enfeite do original ficou de fora, e três frestas finas na malha, que não aparecem nas fotos.
+
 ## Conferido
 - Chapéus e nariz: 43 fotos de cada, nos dois corpos.
-- Íris: 16 fotos, mais as de expressão. Sem a imagem pronta, 168 fotos de expressão idênticas às de antes. 70 testes passam.
+- Corpete: 43 fotos (as do masculino saem sem ele) e a aba Peça nos dois corpos. As outras peças com arquivo próprio saem com a mesma malha de antes.
+- Íris: 16 fotos, mais as de expressão. Sem a imagem pronta, 168 fotos de expressão idênticas às de antes. 70 testes passavam; com o corpete, 71.
 
-Não testado: a caixa "Assentar a borda na pele" na janela do app, e `assenta` num `.frand`. Só o nariz usou `--assenta`.
+Não testado: o aviso na aba Roupa ao trocar para o masculino vestindo o corpete; a caixa "Assentar a borda na pele" na janela do app, e `assenta` num `.frand`. Só o nariz usou `--assenta`.
 
 Cuidado: `--assenta` foi pensado para borda quase plana. Em mão e pé, confira o resultado.
 
 ## Falta
 - **Mão:** não veio modelo.
-- **Tops:** três roupas num arquivo só. Esperando decisão.
+- **Tops:** os outros dois (azul e vermelho) não foram importados.
+- **`--so-neste-corpo` e `--sem-bracos`** só pelo terminal: não estão na janela do app nem na ficha do `.frand`.

@@ -25,6 +25,8 @@ for f in sorted(os.listdir(TIPOS)):
         assert j['id'] == f[:-5], f'{f}: o id tem de ser o nome do arquivo'; lidos[j['id']] = j
 shutil.copytree(TIPOS, os.path.join(SAIDA, 'corpos'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('.*'))
 corpo = next(i for i, j in lidos.items() if j.get('modelo') == pp.corpo_atual())
+cadeia, x = [], corpo      # female_body -> human_body -> body
+while x: cadeia.append(x); x = lidos[x].get('base')
 sc = bpy.context.scene; pp.animar('corpo'); pp.separar(False); pp.medir(); sc.frame_set(1); pp.expressar({}); pp.de_fabrica(); pp.despir()
 esq = bpy.data.objects['Esqueleto']
 def pele(faces):
@@ -41,7 +43,9 @@ def solta(o):      # no jogo quem manda nas shape keys e o codigo: sem driver e 
         if sk.animation_data: sk.animation_data_clear()
         for kb in sk.key_blocks[1:]: kb.value = 0
 for quem in QUAIS:
-    slot, peca = quem.split('/'); p = pp.info()[slot]; v = p['variantes'][peca]; objs = [bpy.data.objects[f'{s}__{peca}'] for s in pp.slots(slot)]
+    slot, peca = quem.split('/'); p = pp.info()[slot]; v = p['variantes'][peca]
+    if not set(v.get('serve_em', ['human_body'])) & set(cadeia): print('PULOU', quem, '(nao serve em', corpo + ')'); continue
+    objs = [bpy.data.objects[f'{s}__{peca}'] for s in pp.slots(slot)]
     tem_chave = any(o.data.shape_keys for o in objs)      # sobrancelha: as expressoes vao junto
     for o in objs: solta(o)
     for o in bpy.data.objects: o.select_set(False)

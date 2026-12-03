@@ -4,7 +4,8 @@ from collections import defaultdict
 from mathutils import Vector, Quaternion
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
-import roupas, balanco
+import re, roupas, balanco
+BRACO = re.compile(r'(Left|Right)(Arm|ForeArm|Hand)')
 
 @functools.lru_cache(maxsize=None)      # a peca de lado e lida uma vez so: a imagem tambem
 def ler(arq):
@@ -19,8 +20,8 @@ def ler(arq):
     bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); return r
 def ajusta(ctx, d):
     """Leva a peca do corpo em que foi feita para este."""
-    cfg, P = d['cfg'], d['pts']
-    if cfg['corpo'] == ctx['corpo']: return P
+    cfg, P = d['cfg'], d['pts']; perto = ctx['perto_sem_bracos'] if cfg.get('sem_bracos') else ctx['perto']
+    if cfg['corpo'] == ctx['corpo'] or 'serve_em' in cfg: return P      # so serve no corpo dela: aqui ela nunca aparece
     A = {k: Vector(a) for k, a in cfg['ossos'].items()}; cab = ctx['cabeca']
     FILHO = {'Hips': 'Spine', 'Spine': 'Spine1', 'Spine1': 'Spine2', 'Spine2': 'Neck', 'Neck': 'Head', **{s + x: s + y for s in ('Left', 'Right') for x, y in (('Shoulder', 'Arm'), ('Arm', 'ForeArm'), ('ForeArm', 'Hand'), ('Hand', 'HandMiddle1'), ('UpLeg', 'Leg'), ('Leg', 'Foot'), ('Foot', 'ToeBase'))}}
     def mapa(k):      # gira e estica como o osso; a cabeca, pelo tamanho dela
@@ -43,7 +44,7 @@ def ajusta(ctx, d):
         x = sum(((Q[b] - Q[f[0]]).cross(Q[c] - Q[f[0]]) for b, c in zip(f[1:], f[2:])), Vector())
         for i in f: nor[i] += x
     nor = [x.normalized() for x in nor]; alvo, vale = [], []      # so vale a pele virada para o mesmo lado: perto da axila a mais proxima pode ser a errada
-    for q, fo, x in zip(Q, d['folga'], nor): h, n = ctx['perto'](q); alvo.append(h + n * fo); vale.append(n.dot(x) > .3)
+    for q, fo, x in zip(Q, d['folga'], nor): h, n = perto(q); alvo.append(h + n * fo); vale.append(n.dot(x) > .3)
     if cfg['prende'] != 'corpo':      # dura: muda de lugar inteira, para encostar do mesmo jeito
         perto = sorted(range(len(Q)), key=lambda i: abs(d['folga'][i]))[:max(8, len(Q) // 10)]; m = sum((alvo[i] - Q[i] for i in perto), Vector()) / len(perto); return [q + m for q in Q]
     mexe = [(a - q) * max(0, 1 - abs(fo) / .06) if v and not s else None for a, q, fo, v, s in zip(alvo, Q, d['folga'], vale, d['solto'])]      # perto da pele: mesma distancia de antes (pano solto vai com os vizinhos)
@@ -54,9 +55,9 @@ def ajusta(ctx, d):
     for _ in range(6): mexe = [m * .4 + sum((mexe[j] for j in viz[i]), Vector()) * (.6 / max(len(viz[i]), 1)) if viz[i] else m for i, m in enumerate(mexe)]
     R = []
     for q, m, fo, v in zip(Q, mexe, d['folga'], vale):
-        p = q + m; h, n = ctx['perto'](p); s = (p - h).dot(n); minimo = min(fo, .003)      # nunca mais para dentro do que era
+        p = q + m; h, n = perto(p); s = (p - h).dot(n); minimo = min(fo, .003)      # nunca mais para dentro do que era
         R.append(h + n * minimo if v and s < minimo and (p - h).length < .03 else p)
-    return sem_furos(ctx, R, [f for f, _ in d['faces']], viz, d['cfg'].get('fura', ()))
+    return sem_furos(ctx, R, [f for f, _ in d['faces']], viz, [*d['cfg'].get('fura', ()), *([k for k in ctx['G'] if BRACO.search(k)] if cfg.get('sem_bracos') else [])])
 def furos(prova, bv, sobra=.0025):
     """Onde a pele passa do pano: nenhum pano por cima, e pano logo por baixo. [(numero do ponto, face do pano, distancia)]"""
     r = []
