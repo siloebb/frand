@@ -17,6 +17,7 @@ Clothing, hair or accessory part: any mesh works.
 Nose, ear, hand and foot: the mesh must have ONE hole, facing the body; the seam is sewn automatically. Ear, hand and foot: only its left one (x > 0).
 Eyebrow: only its left one (x > 0), touching the forehead. Shape keys brow_raise, brow_angry and brow_sad: missing ones are made automatically. Without an image, it follows the hair color.
 Each material becomes a color field. A material with an image takes the image along. On body pieces, a material named "skin" follows the skin.
+Eye and mouth: see face_pieces.py.
 "sways" vertex group on the mesh: only its points sway (see sway.py)."""
 import bpy, bmesh, json, math, os, re, sys
 from mathutils import Vector, Matrix
@@ -24,7 +25,7 @@ from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__)); FOLDER = os.environ.get('PIECES') or os.path.normpath(os.path.join(HERE, '..', 'pieces'))
 if HERE not in sys.path: sys.path.insert(0, HERE)
 import imported, sway
-SOCKETS, NOT_IMPORTABLE, BOUND = ('nose', 'ear', 'hand', 'foot'), ('eye', 'mouth'), 20000
+SOCKETS, FACE, BOUND = ('nose', 'ear', 'hand', 'foot'), ('eye', 'mouth'), 20000
 IMAGE_SIDE = 512      # the puppet is small on screen: with 1024, a hat went over 1.7 MB per body
 PART_NORMAL = {'eyebrow': 'Head', 'hat': 'Head', 'glasses': 'Head', 'back': 'Spine2'}      # hair: Head; the rest wears the body
 UNNAMED = re.compile(r'(none|mat|material|default.*|lambert|initialshadinggroup|scene-root)(-?\d+)?')      # names the programs give by themselves
@@ -103,7 +104,6 @@ def store(objs, part, name, title='', attach=None, covers=None, hide=True, swap=
     """objs: scene meshes, already in place. sways: None (decides automatically), False or a number from 0 to 1. Returns the list of warnings."""
     warnings, P = [], project_parts(); meshes = [o for o in objs if o.type == 'MESH']
     if part not in P: raise Error(f"part '{part}' does not exist. The ones that exist: {', '.join(P)}")
-    if part in NOT_IMPORTABLE: raise Error(f"'{part}' cannot be imported yet: it needs the blink and talk shapes")
     if not re.fullmatch(r'[a-z][a-z0-9]*(_[a-z0-9]+)*', name) or len(name) > 24 or name == 'none': raise Error('piece name: lowercase letters without accents, numbers and _ (up to 24), starting with a letter')
     dest = os.path.join(FOLDER, part); src_file = os.path.join(dest, name)
     if name in P[part]['variants'] and 'imported' not in P[part]['variants'][name]: raise Error(f"'{name}' is already a factory piece of {part}")
@@ -111,6 +111,7 @@ def store(objs, part, name, title='', attach=None, covers=None, hide=True, swap=
     if not meshes: raise Error('no mesh chosen')
     socket, brow = part in SOCKETS, part == 'eyebrow'; sc = bpy.context.scene; esq = bpy.data.objects.get('Skeleton')
     if not esq or 'body' not in sc: raise Error("open a body's scene (blender/parts_male.blend)")
+    if part in FACE: import face_pieces; return face_pieces.store(sys.modules[__name__], meshes, part, name, title, swap, before, only_on_this)
     bones = {bone(b.name): [round(x, 4) for x in esq.matrix_world @ b.head_local] for b in esq.data.bones if b.name.startswith('mixamorig:') and not b.name.endswith('_shape')}
     attach = attach or ('body' if socket else 'Head' if part.startswith('hair-') else PART_NORMAL.get(part, 'body'))
     if brow and attach != 'Head': raise Error('the eyebrow only attaches to the head (Head)')

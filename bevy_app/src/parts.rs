@@ -27,6 +27,14 @@ fn field(d: &Value) -> Field {
     let default_val = match &d["default"] { Value::String(x) if t("kind") == "drawing" => FieldValue::Choice(options.iter().position(|o| o == x).expect("drawing")), Value::String(h) => FieldValue::Color(color(h).expect("color")), Value::Number(_) => FieldValue::Number(n("default")), _ => FieldValue::Nothing };
     Field { id: t("id"), group: l("group"), name: t("name"), kind: t("kind"), default_val, on: color(&t("on")).unwrap_or_default(), limits: (n("min"), n("max")), options, folder: t("folder"), targets: l("targets"), palette: d["palette"] == json!(true), channel: t("channel"), follows: t("follows") }
 }
+impl Field {
+    /// Only the part's own pieces know how to use it: painted on the palette, inside a group or a drawing.
+    pub fn special(&self) -> bool { self.palette || !self.group.is_empty() || self.kind == "drawing" }
+    /// Is it this same field, whatever its name, factory value and drawings?
+    pub fn like(&self, c: &Value) -> bool {
+        let mut d = c.clone(); d["default"] = Value::Null; let (mut a, mut b) = (field(&d), self.clone()); a.default_val = FieldValue::Nothing; b.default_val = FieldValue::Nothing; a.options.clear(); b.options.clear(); a.name.clone_from(&b.name); a == b
+    }
+}
 impl Variant {
     pub fn load(v: &Value) -> Self { let t = |k: &str| v[k].as_str().unwrap_or("").to_string(); Self { id: t("id"), name: t("name"), covers: v["covers"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect(), fields: v["fields"].as_array().into_iter().flatten().map(field).collect() } }
 }

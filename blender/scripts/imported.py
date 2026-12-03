@@ -96,6 +96,7 @@ def covered(ctx, pts, faces):
 def mat_name(d, i, base):
     m = d['cfg']['materials'][i]
     if m.get('skin'): return base
+    if 'paints' in m: return m['target']
     if 'texture' in m: return 'fabric+' + m['texture']
     return 'fabric' if m.get('principal') else f"fabric+{m['target']}"
 def presets(d, rec):      # names parts.py gave each material

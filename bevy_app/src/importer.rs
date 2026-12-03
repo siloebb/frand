@@ -1,6 +1,6 @@
 //! Import tab: brings in a 3D model and puts it on the puppet without closing the program. Blender does the work (blender/import.sh).
 use crate::lang::tr;
-use crate::{character::{self, Character}, frand, standalone::Standalones, measures::Measures, package::{self, Package, Rules}, parts::{Catalog, Part}, State};
+use crate::{character::{self, Character}, frand, standalone::Standalones, measures::Measures, package::{self, Package, Rules}, parts::Catalog, State};
 use bevy::{ecs::system::NonSendMarker, prelude::*, tasks::{block_on, poll_once, IoTaskPool, Task}, window::FileDragAndDrop};
 use bevy_egui::egui::{self, RichText};
 use std::{io::{BufRead, BufReader}, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc::{channel, Receiver}, Mutex}};
@@ -8,6 +8,7 @@ use std::{io::{BufRead, BufReader}, path::{Path, PathBuf}, process::{Command, St
 pub const KINDS: [&str; 5] = ["glb", "gltf", "fbx", "obj", "blend"];
 pub const FRAND: &str = frand::EXT;
 const SEWN: [&str; 4] = ["nose", "ear", "hand", "foot"];
+const STIFF: [&str; 3] = ["eyebrow", "eye", "mouth"];
 #[derive(Clone, Copy, PartialEq, Debug)] enum Sway { Alone, Not, Bottom }
 #[derive(Debug, PartialEq)] enum Warning { Step(String), Note(String), Error(String), Ready }
 #[derive(Resource)]
@@ -24,8 +25,6 @@ pub fn code(t: &str) -> String {
     }
     r.truncate(30); r.trim_matches('_').to_string()
 }
-/// Eye and mouth need the blink and talk shapes.
-pub fn can_import(p: &Part) -> bool { !["eye", "mouth"].contains(&p.base.as_str()) }
 fn read_line(l: &str) -> Option<Warning> {
     let (a, b) = l.split_once(' ').unwrap_or((l, "")); let b = b.trim().to_string();
     match a { "STEP" => Some(Warning::Step(b.split_once(' ').map_or(b.clone(), |x| x.1.to_string()))), "WARNING" => Some(Warning::Note(b)), "ERROR" => Some(Warning::Error(b)), "DONE" => Some(Warning::Ready), _ => None }
@@ -36,7 +35,7 @@ impl Importer {
         if self.size != 1.0 { r.extend(["--scale".into(), n(self.size)]) }
         for (k, v) in [("--spin", self.spin), ("--move", self.move_)] { if v != [0.0; 3] { r.push(k.into()); r.extend(v.map(n)) } }
         if self.settle && SEWN.contains(&self.part.as_str()) { r.push("--settle".into()) }
-        match self.sway { _ if self.part == "eyebrow" => {} Sway::Alone => {} Sway::Not => r.extend(["--sways".into(), "no".into()]), Sway::Bottom => r.extend(["--sways".into(), format!("{:.2}", self.bottom)]) }
+        match self.sway { _ if STIFF.contains(&self.part.as_str()) => {} Sway::Alone => {} Sway::Not => r.extend(["--sways".into(), "no".into()]), Sway::Bottom => r.extend(["--sways".into(), format!("{:.2}", self.bottom)]) }
         r
     }
     /// What is still missing before importing.
@@ -145,10 +144,11 @@ pub fn tab(ui: &mut egui::Ui, im: &mut Importer, est: &State, med: &Measures) {
         ui.add(egui::TextEdit::singleline(&mut im.title).desired_width(f32::INFINITY).char_limit(30).hint_text(tr("Party hat")));
         title(ui, "Where it goes");
         let name = |b: &str| med.cat.part(b).map(|p| if p.tab == "Hair" { tr(format!("Hair: {}", p.name.to_lowercase())) } else { tr(&p.name) }).unwrap_or_default();
-        egui::ComboBox::from_id_salt("importer_part").width(ui.available_width()).selected_text(name(&im.part)).show_ui(ui, |ui| for p in med.cat.parts.iter().filter(|p| can_import(p)) { ui.selectable_value(&mut im.part, p.base.clone(), name(&p.base)); });
-        ui.label(RichText::new(tr(format!("The model must be in the right place on the {} body. On the other body it fits itself.", est.body))).color(gray));
+        egui::ComboBox::from_id_salt("importer_part").width(ui.available_width()).selected_text(name(&im.part)).show_ui(ui, |ui| for p in &med.cat.parts { ui.selectable_value(&mut im.part, p.base.clone(), name(&p.base)); });
+        if !["eye", "mouth"].contains(&im.part.as_str()) { ui.label(RichText::new(tr(format!("The model must be in the right place on the {} body. On the other body it fits itself.", est.body))).color(gray)); }
         if SEWN.contains(&im.part.as_str()) { ui.label(RichText::new(tr(if im.part == "nose" { "The mesh needs a hole facing the body." } else { "The mesh needs a hole facing the body. Make only its left side." })).color(gray)); ui.checkbox(&mut im.settle, tr("Settle the border on the skin")); ui.label(RichText::new(tr("Turn on if the model's border was made for another face or body.")).color(gray)); }
-        if im.part == "eyebrow" { ui.label(RichText::new(tr("Make only its left side, touching the forehead. Expressions missing from the model are made automatically.")).color(gray)); } else {
+        if let Some(t) = match im.part.as_str() { "eye" => Some("Make only its left side. Name the materials: white, iris and pupil. The rest is eyelash. If it is out of place, it is put in place by itself."), "mouth" => Some("Name the material of the opening inside. The rest is lip. If it is out of place, it is put in place by itself."), _ => None } { ui.label(RichText::new(tr(t)).color(gray)); }
+        else if im.part == "eyebrow" { ui.label(RichText::new(tr("Make only its left side, touching the forehead. Expressions missing from the model are made automatically.")).color(gray)); } else {
         title(ui, "Sway");
         let ways = [Sway::Alone, Sway::Not, Sway::Bottom]; if let Some(i) = crate::panel::segments(ui, ways.iter().position(|x| *x == im.sway).unwrap_or(0), &["Automatic", "No sway", "Lower part"]) { im.sway = ways[i] }
         ui.label(RichText::new(tr(match im.sway { Sway::Alone => "Hanging hair and skirts sway. The rest stays stiff.", Sway::Not => "The piece stays stiff.", Sway::Bottom => "Good for capes: the lower part hangs loose." })).color(gray));

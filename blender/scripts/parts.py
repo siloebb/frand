@@ -27,11 +27,19 @@ def imported(folder, ps):
             with open(os.path.join(root, b, f), encoding='utf-8') as a: cfg = json.load(a)
             n = f[:-5]; assert n not in ps[b]['variants'], f'{b}/{n}: there is already a factory piece with that name'; cs, targets = {}, []
             for i, m in enumerate(cfg['materials']):
+                if 'paints' in m:      # paints a field the part already has (eyelash.color)
+                    d = ps[b]['fields']
+                    for k in m['paints'].split('.'): d = d[k] if k in d else d['fields'][k]
+                    targets.append(dict(target=d['material'], principal=False)); continue
                 target = m.get('texture') or f"{n.replace('_', '-')}-{m['id']}"; principal = i == 0 and 'color' in ps[b].get('fields', {}); targets.append(dict(target=target, principal=principal))
                 if m.get('skin'): continue
                 if principal and 'texture' in m: cs['color'] = {'name': 'Ink', 'material': target, 'default': '#FFFFFF'}
                 elif principal: cs['color'] = {} if b.startswith('hair-') or b == 'eyebrow' else {'default': m['color']}      # imported hair and eyebrows follow the hair color
                 else: cs[m['id']] = {'name': m['name'], 'kind': 'color', 'default': '#FFFFFF' if 'texture' in m else m['color'], 'material': target}
+            for k, x in cfg.get('defaults', {}).items():      # factory values of fields the part already has
+                *gs, last = k.split('.'); d = cs
+                for g in gs: d = d.setdefault(g, {}).setdefault('fields', {})
+                d[last] = {'default': x}
             if 'sways' in cfg and 'motion' not in ps[b].get('fields', {}): cs['motion'] = {'uses': 'motion', 'name': 'Sway'}
             ps[b]['variants'][n] = dict(name=cfg['name'], covers=cfg.get('covers', []), fields=cs, imported=os.path.join(root, b, n), targets=targets, **({'fits': cfg['fits']} if 'fits' in cfg else {}))
 def load(folder, empty=False):

@@ -25,7 +25,7 @@
 - [ ] Vestido justo: a perna ainda aparece um pouco na barra.
 - [ ] Aproveitar os ossos de mola que o modelo já traz (VRoid).
 - [x] Importar sobrancelha (teste 23).
-- [ ] Importar olho (dividido em forma, esclera e íris) e boca.
+- [x] Importar olho (dividido em forma, esclera e íris) e boca (teste 31).
 - [x] Aba Peça: arrumar o visual e pôr um botão de ver ao lado de cada peça ([interface](interface.md)).
 - [ ] Vestir pela aba Peça veste sempre os dois lados, mesmo olhando um só.
 - [x] Testar com modelos baixados da internet: dois chapéus, nariz, íris e corpete (teste 25).
@@ -43,7 +43,7 @@
 - [x] O corpo e as peças em `.frand`; o app só lê isso (teste 27).
 - [ ] Ver na janela o app lendo só `.frand` (as fotos saíram pretas).
 - [x] Personagens salvos em `.frand` (teste 28).
-- [ ] Ver na janela a aba Ficha com fotos e testar Exportar com o mouse.
+- [x] Exportar testado na janela pelo usuário.
 - [x] Exportar o personagem em `.glb` (teste 29).
 - [ ] Abrir o `.glb` exportado numa engine de jogo.
 - [x] Exportar o personagem em `.vrm` (teste 30).

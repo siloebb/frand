@@ -67,7 +67,8 @@ As opções (escala, giro, lugar, osso...) estão no começo de [import_piece.py
 | Costas | presa no osso `Spine2` | nada |
 | Nariz, orelha, mão, pé | costurada no corpo | um buraco virado para o corpo; orelha, mão e pé: só o lado esquerdo dele (x > 0) |
 | Sobrancelha | presa na cabeça; anda junto com o olho | só o lado esquerdo dele (x > 0), encostada na testa ([teste 23](testes/23-sobrancelha-importada.md)) |
-| Olho, boca | ainda não dá | precisam das formas de piscar e falar |
+| Olho | a forma pisca com a nossa conta | só o lado esquerdo dele; materiais `white`, `iris` e `pupil`; o resto é cílio ([teste 31](testes/31-olho-e-boca-importados.md)) |
+| Boca | abre e fala com a nossa conta | material `inside` na abertura; o resto é lábio |
 
 - O campo **Osso** troca o jeito de grudar: `body` (dobra com a pele) ou um osso, como `LeftHand`.
 - Os dois pares: luva e calçado vêm com os dois lados na mesma malha.

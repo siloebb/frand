@@ -579,7 +579,7 @@ def register():
                 elif d['kind'] == 'drawing': setattr(S, rna(s, k), P.EnumProperty(name=d['name'], items=[(x, x.replace('_', ' '), '') for x in d['options']], default=d['default'], update=on_change(s, k)))
                 else: setattr(S, rna(s, k), P.FloatVectorProperty(name=d['name'], subtype='COLOR', min=0, max=1, default=from_hex(d['default'] or d['on']), update=on_change(s, k)))
                 if d['kind'] == 'optional_color': setattr(S, rna(s, k) + '_on', P.BoolProperty(name=d['name'], default=d['default'] is not None, update=on_change(s, k)))
-    S.frand_imp_part = P.EnumProperty(name='Part', items=[(b, p['name'], '') for b, p in importer().project_parts().items() if b not in importer().NOT_IMPORTABLE])
+    S.frand_imp_part = P.EnumProperty(name='Part', items=[(b, p['name'], '') for b, p in importer().project_parts().items()])
     S.frand_imp_name = P.StringProperty(name='Name', description='Piece name'); S.frand_imp_bone = P.StringProperty(name='Bone', description='Empty: the part\'s usual. "body": wears the body. Or a bone: Head, Spine2, LeftHand')
     S.frand_imp_hide = P.BoolProperty(name='Hide the skin below', default=True, description='Turn off for a wide skirt or transparent clothing'); S.frand_imp_replace = P.BoolProperty(name='Replace, if it exists')
     S.frand_imp_sway = P.EnumProperty(name='Sway', items=[('ALONE', 'Decide automatically', 'Hanging hair and skirts sway. The "sways" vertex group on the mesh overrides everything'), ('NOT', 'No sway', ''), ('BOTTOM', 'Lower part', 'Choose how much of the height is loose')])

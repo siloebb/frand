@@ -1,6 +1,6 @@
 //! A .frand that came from outside (made by blender/scripts/frand.py). Here it is opened, checked and installed, without Blender.
 //! The file may come from anyone: nothing is saved before everything is checked, and the file names do not choose the place.
-use crate::{frand, standalone::Standalones, importer::code, parts::Catalog};
+use crate::{frand, standalone::Standalones, importer::code, parts::{Catalog, Part}};
 use serde_json::{json, Value};
 use std::{collections::{BTreeMap, BTreeSet}, io::{Read, Seek}, path::Path};
 
@@ -34,8 +34,15 @@ pub fn read_zip(r: impl Read + Seek, character: bool, left: &mut u64) -> Result<
     }
     Ok(v)
 }
-fn check_field(c: &Value) -> Result<(), String> {
-    let id = txt(c, "id")?; if !letters(id, 40, "_-") || id == "piece" { return Err("field with a wrong code".into()) }
+/// A field like one the part already has (the eye's "iris.top") comes with the same shape; only the factory value may change. Any other must be simple.
+fn check_field(c: &Value, part: &Part) -> Result<(), String> {
+    let id = txt(c, "id")?;
+    if let Some(d) = part.variants.iter().flat_map(|v| &v.fields).find(|d| d.id == id && d.special() && d.like(c)) {
+        if txt(c, "name")?.chars().count() > 40 { return Err(format!("field '{id}': name too long")) }
+        let ok = match d.kind.as_str() { "drawing" => c["default"].as_str().is_some_and(|x| d.options.iter().any(|o| o == x)), "number" => num(&c["default"], d.limits.0 as f64, d.limits.1 as f64, id).is_ok(), "optional_color" => c["default"].is_null() || color(&c["default"]), _ => color(&c["default"]) };
+        return if ok { Ok(()) } else { Err(format!("field '{id}': wrong value")) }
+    }
+    if !letters(id, 40, "_-") || id == "piece" { return Err("field with a wrong code".into()) }
     let e = |x: &str| format!("field '{id}': {x}"); if txt(c, "name")?.chars().count() > 40 { return Err(e("name too long")) }
     if c["palette"] == json!(true) || c["group"].as_array().is_some_and(|g| !g.is_empty()) { return Err(e("type that cannot be imported yet")) }
     if !listing(&c["targets"], 16, "targets")?.iter().all(|a| a.as_str().is_some_and(|a| letters(a, 60, "-"))) { return Err(e("wrong target")) }
@@ -95,13 +102,13 @@ pub fn opens(r: impl Read + Seek, rules: &Rules, left: &mut u64) -> Result<Packa
     match j["file_format"].as_u64() { Some(1) => {} Some(n) if n > 1 => return Err("it was made for a newer version of the app".into()), _ => return Err("the format number is missing".into()) }
     let (slot, id, name) = (txt(&j, "slot")?, txt(&j, "id")?, txt(&j, "name")?.trim());
     if id.is_empty() || id.len() > 30 || code(id) != id || id == "none" { return Err("wrong piece code".into()) } if name.is_empty() || name.chars().count() > 40 { return Err("wrong piece name".into()) }
-    let part = rules.cat.part(slot).filter(|p| crate::importer::can_import(p)).ok_or(format!("the app has no place for '{slot}'"))?;
+    let part = rules.cat.part(slot).ok_or(format!("the app has no place for '{slot}'"))?;
     // the paints are found by part and code: two parts may use the same code
     if part.has(id) { return Err(format!("there is already a piece with the code '{id}'")) }
     if !listing(&j["covers"], 16, "covers")?.iter().all(|x| x.as_str().is_some_and(|x| letters(x, 40, "_-"))) { return Err("'covers' has an error".into()) }
     if j.get("credit").is_some_and(|c| c.as_str().is_none_or(|c| c.chars().count() > 400)) { return Err("'credit' has an error".into()) }
     let serve: Vec<String> = listing(&j["fits"], 16, "fits")?.iter().map(|x| x.as_str().filter(|x| letters(x, 40, "_")).map(str::to_string).ok_or("'fits' has an error")).collect::<Result<_, _>>()?;
-    let cs = listing(&j["fields"], 32, "fields")?; let mut seen = BTreeSet::new(); for c in cs { check_field(c)?; if !seen.insert(c["id"].as_str()) { return Err("repeated field".into()) } }
+    let cs = listing(&j["fields"], 32, "fields")?; let mut seen = BTreeSet::new(); for c in cs { check_field(c, part)?; if !seen.insert(c["id"].as_str()) { return Err("repeated field".into()) } }
     let bodies = rules.loose_res.bodies_that_accept(slot, &serve); if bodies.is_empty() { return Err("it fits no body in the app".into()) }
     let mut used: BTreeSet<String> = ["piece.json", "original.glb", "photo.png"].map(String::from).into();
     for c in &bodies {
@@ -156,7 +163,7 @@ mod tests {
     #[test] fn too_big_for() { let e = opens_(&piece(), glb(mesh()), &spring(), &[("photo.png", vec![0; MAX_ONE as usize + 10])]).unwrap_err(); assert!(e.contains("big"), "{e}"); let m: Vec<(String, Vec<u8>)> = (0..40).map(|i| (format!("a{i}.png"), vec![])).collect(); let m: Vec<(&str, Vec<u8>)> = m.iter().map(|x| (x.0.as_str(), x.1.clone())).collect(); assert!(opens_(&piece(), glb(mesh()), &spring(), &m).unwrap_err().contains("too many")); }
     #[test] fn junk_does_not_open() { for d in [vec![], b"hi".to_vec(), b"PK\x03\x04junk".to_vec()] { assert!(open_zip(Cursor::new(d)).unwrap_err().contains(".frand")) } assert!(open_zip(makes(&[("piece.json", b"{".to_vec())])).unwrap_err().contains("piece.json")); assert!(open_zip(makes(&[])).is_err()); }
     #[test] fn wrong_piece_json() {
-        for (p, v, wanted) in [("/file_format", json!(2), "newer"), ("/file_format", json!("x"), "format"), ("/slot", json!("wing"), "place"), ("/slot", json!("eye"), "place"), ("/id", json!("../x"), "code"), ("/id", json!("cape"), "already"), ("/name", json!(""), "name"), ("/fits", json!([]), "no body"), ("/fits", json!("x"), "fits"), ("/covers", json!([1]), "covers"), ("/fields", json!({}), "fields"),
+        for (p, v, wanted) in [("/file_format", json!(2), "newer"), ("/file_format", json!("x"), "format"), ("/slot", json!("wing"), "place"), ("/id", json!("../x"), "code"), ("/id", json!("cape"), "already"), ("/name", json!(""), "name"), ("/fits", json!([]), "no body"), ("/fits", json!("x"), "fits"), ("/covers", json!([1]), "covers"), ("/fields", json!({}), "fields"),
             ("/fields/0/kind", json!("drawing"), "yet"), ("/fields/0/default", json!("red"), "value"), ("/fields/0/default", json!("#ÉÉÉ"), "value"), ("/fields/0/id", json!("piece"), "code"), ("/fields/0/palette", json!(true), "yet"), ("/fields/0/targets", json!(["A B"]), "target"), ("/fields/0/follows", json!(3), "follows")] { let e = error(with(p, v)); assert!(e.contains(wanted), "{p}: {e}") }
     }
     #[test] fn wrong_model() {

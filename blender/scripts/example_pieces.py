@@ -105,3 +105,25 @@ for k in range(12):
     for i in range(10): j = (i + 1) % 10; faces.append(([k * 10 + i, k * 10 + j, (k + 1) * 10 + j, (k + 1) * 10 + i], 0))
 o = mesh('tail', pts, faces + [(list(range(10))[::-1], 0), (list(range(120, 130)), 0)], [mat('Fur', (.3, .15, .05))]); o.vertex_groups.new(name='sways').add(list(range(20, 130)), 1, 'REPLACE')
 bpy.data.libraries.write(os.path.join(OUT, 'tail.blend'), {o}); print('EXAMPLE tail')
+# feline eye, ten times bigger and far from the face: the importer puts it in place
+def strip(a, b): n = len(a); return [(p[0], p[1], p[2]) for p in a + b], [[i, i + 1, n + i + 1, n + i] for i in range(n - 1)]
+def disc_(cx, cz, rx, rz, y, N=32): return [(cx + math.cos(2 * pi * i / N) * rx, y, cz + math.sin(2 * pi * i / N) * rz) for i in range(N)], [list(range(N))]
+K = 24; up_ = lambda u: .21 * (1 - abs(u) ** 2.2) + .09 * u; dn_ = lambda u: -.20 * (1 - abs(u) ** 2) + .09 * u; U = [i / K * 2 - 1 for i in range(K + 1)]; parts_ = []
+def put(pf, m):
+    pts_, fs_ = pf; parts_.append(mesh(m.name, [(x + 3, y, z + 2) for x, y, z in pts_], [(f if sum((Vector(pts_[b]) - Vector(pts_[f[0]])).cross(Vector(pts_[c]) - Vector(pts_[f[0]])).y for b, c in zip(f[1:], f[2:])) < 0 else f[::-1], 0) for f in fs_], [m]))
+put(strip([(u * .34, 0, up_(u)) for u in U], [(u * .34, 0, dn_(u)) for u in U]), mat('white', (.98, .95, .80)))
+put(disc_(.02, .02, .17, .19, -.01), mat('iris', (.75, .45, .02))); put(disc_(.02, .02, .04, .16, -.02), mat('pupil', (.02, .01, .01)))
+lash = mat('Lash', (.03, .01, .05)); thick = lambda u: .02 + .06 * (u + 1) / 2 * (1 - .3 * abs(u)); wing = lambda u: .10 * max(0, u - .55) / .45
+put(strip([(u * (.34 + wing(u)), -.04, up_(u) - .012) for u in U], [(u * (.34 + wing(u) * 1.6), -.06, up_(u) + thick(u) + wing(u)) for u in U]), lash)
+put(strip([(u * .34, -.03, dn_(u) + .006) for u in U], [(u * .36, -.04, dn_(u) - .028) for u in U]), lash)
+export('feline', parts_)
+# mouth with lips, in place over the mouth
+parts_ = []; c, r = border('mouth'); c = Vector((.0005, min(v.co.y for v in body.data.vertices if abs(v.co.z - .697) < .03 and abs(v.co.x) < .03), .6965)); lu = lambda u: .0020 * (1 - u * u); ld = lambda u: -.0030 * (1 - u * u)
+def here(pf, m):
+    n0 = len(parts_); put(pf, m); o = parts_[n0]
+    for v in o.data.vertices: v.co = (v.co.x - 3 + c.x, v.co.y + c.y, v.co.z - 2 + c.z)
+here(strip([(u * .024, .004, lu(u)) for u in U], [(u * .024, .004, ld(u)) for u in U]), mat('inside', (.28, .02, .04))); lip = mat('Lips', (.70, .12, .14))
+def band(inner, outer, bulge, S=5):
+    rows = [[(u * (.024 + .005 * t), -bulge * math.sin(pi * t) * (1 - .7 * u * u) + .0008, inner(u) + (outer(u) - inner(u)) * t) for u in U] for t in (s_ / S for s_ in range(S + 1))]
+    n_ = K + 1; return [p for q in rows for p in q], [[a * n_ + i, a * n_ + i + 1, (a + 1) * n_ + i + 1, (a + 1) * n_ + i] for a in range(S) for i in range(K)]
+here(band(lu, lambda u: .0085 * (1 - u * u) ** .7 - .0016 * math.exp(-(u / .14) ** 2), .0035), lip); here(band(ld, lambda u: -.0105 * (1 - u * u) ** .8, .0042), lip); export('lips', parts_)

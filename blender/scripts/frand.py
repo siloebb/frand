@@ -10,6 +10,7 @@ sheet.json says what the piece is:
   "credit": "Cape, by Someone, CC-BY 4.0, https://..."      who made it: goes along with the piece and with the characters that wear it
   "fields": [{"material": "Hem", "name": "Golden hem", "default": "#E0B020"}]      changes the name or factory color of that material's field
 
+Eye and mouth: how the model must be is in face_pieces.py.
 Inside the .frand: piece.json, original.glb, photo.png and, for each body, <body>.glb and (if needed) <body>.json."""
 import bpy, json, os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE) if HERE not in sys.path else None
@@ -69,7 +70,8 @@ def pack_up(model, original, sheet, out):
         if 'sways' in sheet: j['sways'] = sheet['sways']
         if 'credit' in sheet: j['credit'] = sheet['credit']
         # which material each field came from
-        by_id = {('color' if i == 0 else m['id']): m['name'] for i, m in enumerate(mats) if not m.get('skin')}
+        slot_color = any(c['id'] == 'color' for c in j['fields'])
+        by_id = {m.get('paints') or ('color' if i == 0 and slot_color else m['id']): m['name'] for i, m in enumerate(mats) if not m.get('skin')}
         for c in j['fields']:
             if c['id'] in by_id: c['material'] = by_id[c['id']]
         for x in sheet.get('fields', []):

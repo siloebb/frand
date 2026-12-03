@@ -328,8 +328,8 @@ def sup(c, rx, ry, n, M, ux, uy):
     e = 2 / n
     return [c + ux * (copysign(abs(cos(t)) ** e, cos(t)) * rx) + uy * (copysign(abs(sin(t)) ** e, sin(t)) * ry) for t in (2 * pi * i / M for i in range(M))]
 
-def loft(slot, variant, ring_list, ux, uy, bone, extra=None, center=None, grade=None, strips=None, keys=None):
-    """keys: {name: (rings, extra, strips)} with the same points in another position (they become shape keys)."""
+def loft(slot, variant, ring_list, ux, uy, bone, extra=None, center=None, grade=None, strips=None, keys=None, free=None):
+    """free: (points, faces, uvs) of any mesh that goes along. keys: {name: (rings, extra, strips[, points of the free mesh])} with the same points in another position (they become shape keys)."""
     """rings: [(points, material)] from the socket to the tip. Ring 0 is the body's REAL border."""
     b = RING[slot]; base = slot.split('_')[0]
     c = center or sum((POS[v] for v in b), Vector()) / len(b)
@@ -417,11 +417,14 @@ def loft(slot, variant, ring_list, ux, uy, bone, extra=None, center=None, grade=
             for p in ps: pts.append(p); weights.append(WEIGHT[kd.find(p)[1]]); uvv.append((.5, .5))
         for a in range(len(rows) - 1):
             for j in range(nc_ - 1): faces.append(([start + a * nc_ + j, start + a * nc_ + j + 1, start + (a + 1) * nc_ + j + 1, start + (a + 1) * nc_ + j], mat))
+    n_free, start = len(faces), len(pts)
+    if free:
+        for p in free[0]: pts.append(p); weights.append(WEIGHT[kd.find(p)[1]]); uvv.append((.5, .5))
     # face direction: the piece's border must follow the same direction as the socket
     pos = {v: i for i, v in enumerate(seq)}
     dirs = {(x, y) for f, _ in faces for x, y in zip(f, f[1:] + f[:1])}
     if (pos[b[0]], pos[b[1]]) not in dirs: faces = [(f[::-1], m) for f, m in faces]
-    for k in range(n_base, len(faces)):      # loose parts always face the front
+    for k in range(n_base, n_free):      # loose parts always face the front
         f, m = faces[k]; n_ = sum(((pts[f[q]] - pts[f[0]]).cross(pts[f[q + 1]] - pts[f[0]]) for q in range(1, len(f) - 1)), Vector())
         if n_.y > 0: faces[k] = (f[::-1], m)
     uvs = []
@@ -429,13 +432,15 @@ def loft(slot, variant, ring_list, ux, uy, bone, extra=None, center=None, grade=
         us = [uvv[i] for i in f]
         if max(u for u, _ in us) - min(u for u, _ in us) > .5: us = [(u + 1 if u < .5 else u, v) for u, v in us]
         uvs.append(us)
+    if free: faces += [([start + i for i in f], m) for f, m in free[1]]; uvs += free[2]
     ob = object_(f'{slot}__{variant}', pts, faces, None, weights, fixed, col_slot(slot), uvs)
-    for name, (an2, ex2, ti2) in (keys or {}).items():
+    for name, (an2, ex2, ti2, *fr2) in (keys or {}).items():
         alt = [POS[v].copy() for v in seq] + [p for ps, *_ in an2 for p in ps]
         if grade: alt += [q for q, _ in grade_pts(alt)]
         else: alt.append(sum(an2[-1][0], Vector()) / len(an2[-1][0]))
         for rings, *_ in (ex2 or []): alt += [p for ps in rings for p in ps] + [sum(rings[-1], Vector()) / len(rings[-1])]
         for rows, _ in (ti2 or []): alt += [p for ps in rows for p in ps]
+        if fr2: alt += fr2[0]
         assert len(alt) == len(pts), (slot, variant, name, len(alt), len(pts))
         if not me_keys(ob): ob.shape_key_add(name='Basis', from_mix=False)
         kb = ob.shape_key_add(name=name, from_mix=False); kb.data.foreach_set('co', [x for p in alt for x in p])
@@ -547,13 +552,21 @@ nose('ball', [(x[0], TP, *x[2:]) if k else x for k, x in enumerate(ball)])
 with open(os.path.join(HERE, '..', 'expressions.json'), encoding='utf-8') as f_: EXPR = json.load(f_)
 MOUTHS = {**EXPR['speech'], **EXPR['mouth']}
 # --- eyes ---
+import imported, face_pieces
+def imported_face(b):
+    r_ = {}
+    for v_, rec in PARTS[b]['variants'].items():
+        if 'imported' in rec: r_[v_] = d = imported.load(rec['imported']); imported.presets(d, rec); TEXTURES.update(d['images'])
+    return r_
+IMP = {b: imported_face(b) for b in ('eye', 'mouth')}; LIDS = {(b, v): face_pieces.lids(d) for b, x in IMP.items() for v, d in x.items()}
 def shape(kind, t, sx):
     c, s = cos(t), sin(t); cx = c * sx          # cx: + = outer side of the face
+    if ('eye', kind) in LIDS: return LIDS['eye', kind].point(t if sx > 0 else pi - t, 1)[0] * sx, LIDS['eye', kind].point(t if sx > 0 else pi - t, 1)[1]
     if kind == 'round': return c * .031, s * .035
     if kind == 'anime': return c * .0325 * (1 - .10 * max(0, -s)), (s * .036 if s > 0 else s * .042)
     if kind == 'almond': return c * .035, (abs(s) ** 1.2) * copysign(.022 if s > 0 else .018, s) + cx * .005
     if kind == 'angry': return c * .033, (s * .032 if s < 0 else s * .014 + cx * .010 * s)
-IRIS = {'round': (.021, .023, 0), 'anime': (.023, .031, -.003), 'almond': (.017, .019, .002), 'angry': (.018, .020, -.005)}
+IRIS = {'round': (.021, .023, 0, 0), 'anime': (.023, .031, -.003, 0), 'almond': (.017, .019, .002, 0), 'angry': (.018, .020, -.005, 0), **{v: d['cfg']['face']['iris'] for v, d in IMP['eye'].items()}}      # width, height, up, out
 NR = OL['points']      # points per ring: the same as the socket border (rings of quads, as in the study face)
 TN = [2 * pi * i / NR for i in range(NR)]
 def border_ord(slot, c, rx, rz):
@@ -564,7 +577,8 @@ def skin_between(bd, xz, ts=(.25, .5, .75), depth=lambda t, j: 0):
 def flat(q): return q, None
 for L, sx in (('L', 1), ('R', -1)):
     ce = Vector((ox_ * sx + OL['middle'], 0, oz_)); slot = 'eye_' + L; bd = border_ord(slot, ce, *OL['rays'])
-    for kind, (rx, rz, dz) in IRIS.items():
+    for kind, (rx, rz, dz, dx) in IRIS.items():
+        dx *= sx; FREE = face_pieces.mesh(IMP['eye'][kind], imported.mat_name, 'eye', sx) if kind in IMP['eye'] else None
         def pt(x, z, depth): return face(ce + X * x + ZZ * z, depth)
         def target(t):      # where the eyelids meet: near the lower eyelid
             a = abs((t + pi) % (2 * pi) - pi); (xu, zu), (xl, zl) = shape(kind, a, sx), shape(kind, -a, sx)
@@ -628,6 +642,14 @@ for L, sx in (('L', 1), ('R', -1)):
                 for r_, (e0, dz_, p0, p1, w_) in enumerate(((1 - .07 * min(1, thin * 2.5), -.0018, -.0052, .0012, 0), (1 - .045 * min(1, thin * 2), -.0016, .0024, .0034, 0), (1.012 + .028 * thin, .0002, .0044, .0052, .4), (1.02 + (.10 + .05 * max(0, c_)) * thin, .0024 + .0010 * max(0, c_), .0016, .0026, 1))):
                     rows[r_].append(pt(xa * (1 + .035 * abs(cos(t)) ** 3), za + dz_ * (.35 + .65 * g), p1) if closed(close) else pt(x * e0 + sx * .0036 * wing * w_, z * e0 + down + .0014 * wing * w_, .0010 + (p0 - .0010) * min(1, thin * 1.6)))      # the tips rest on the skin
             return [(rows, 'eyelash')]
+        def form(close):      # the imported mesh: each point goes with the eyelid it is closer to
+            r_ = []
+            for p_ in FREE[0]:
+                q_ = LIDS['eye', kind]; xc = min(max(p_.x * sx, q_.x0), q_.x1); a = math.acos(min(max((xc - q_.c) / q_.h, -1), 1)); zu, zl = q_.edges(xc); f_ = min(max((p_.z - zl) / max(zu - zl, 1e-4), 0), 1); du = dl = 0; y_ = p_.y
+                if closed(close): za = (target(a if sx > 0 else pi - a) if close is True else arc(a if sx > 0 else pi - a, close['arc']))[1]; du, dl = za - zu, za - zl - min(p_.z - zl, 0) * .6; y_ = max(y_, .0012) + .0022 * f_      # the lower eyelash gets thinner
+                elif isinstance(close, dict) and 'top' in close: zc, u = corner(p_.x); (a0, a1), (b0, b1) = close['top'], close['bottom']; k_ = (u + 1) / 2; du, dl = (zu - zc) * (a0 + (a1 - a0) * k_ - 1), (zl - zc) * (b0 + (b1 - b0) * k_ - 1)
+                r_.append(pt(p_.x, p_.z + dl + (du - dl) * f_, y_))
+            return r_
         def shadow(close):      # the eyelid casts a shadow on the eye white
             K = 18; rows = []
             for e0_ in (.93, .80, .66):
@@ -650,31 +672,35 @@ for L, sx in (('L', 1), ('R', -1)):
             xf = [(ce.x + x, ce.z + z) for x, z in xz(1.07, close)]
             ps = skin_between(bd, xf, depth=lambda t, j: (.0014 * t * max(0, sin(TN[j])) if closed(close) else 0))
             ki = close.get('iris', 1) if isinstance(close, dict) else 1
-            gx, gz = close.get('gaze', (0, 0)) if isinstance(close, dict) else (0, 0); gx *= shape(kind, 0, 1)[0] - .005 if kind == 'almond' else shape(kind, 0, 1)[0]; gz *= shape(kind, pi / 2, 1)[1]; cz_ = dz + gz; a_, b_ = rx * ki, rz * ki
-            def place(q): return min(max((q.x - ce.x + rx) / (2 * rx), 0), 1), min(max((q.z - ce.z - (dz - rz)) / (2 * rz), 0), 1)      # 0 to 1 inside the iris
+            gx, gz = close.get('gaze', (0, 0)) if isinstance(close, dict) else (0, 0); gx *= shape(kind, 0, 1)[0] - .005 if kind == 'almond' else shape(kind, 0, 1)[0]; gx += dx; gz *= shape(kind, pi / 2, 1)[1]; cz_ = dz + gz; a_, b_ = rx * ki, rz * ki
+            def place(q): return min(max((q.x - ce.x - dx + rx) / (2 * rx), 0), 1), min(max((q.z - ce.z - (dz - rz)) / (2 * rz), 0), 1)      # 0 to 1 inside the iris
             return (ps + [skin(ring_o(1.07, close)[0]), ring_o(1.01, close), ring_o(.97, close), ring_o(.93, close, 'eyelash'), backdrop(.80)],
                     [(disc(a_, b_, -.0050, gx, cz_), 'iris', place),
-                     (disc(a_ * .30, b_ * .27, -.0034, gx - a_ * .36, cz_ + b_ * .42), 'reflection'), (disc(a_ * .14, b_ * .12, -.0034, gx + a_ * .40, cz_ - b_ * .44), 'reflection')], eyelash(close) + shadow(close) + fold(close))
-        an_a, ex_a, ti_a = eye(False)
+                     (disc(a_ * .30, b_ * .27, -.0034, gx - a_ * .36, cz_ + b_ * .42), 'reflection'), (disc(a_ * .14, b_ * .12, -.0034, gx + a_ * .40, cz_ - b_ * .44), 'reflection')], (eyelash(close) if not (FREE and FREE[1]) else []) + shadow(close) + fold(close), *([form(close)] if FREE and FREE[1] else []))
+        an_a, ex_a, ti_a, *fr_a = eye(False)
         end_o = lambda q: (pt(q.x - ce.x, q.z - ce.z, -.0070), None)
-        loft(slot, kind, an_a, X, ZZ, None, center=ce, extra=ex_a, strips=ti_a, grade=end_o, keys={'blink_' + L: eye(True), **{f'{n_}_{L}': eye(x_) for n_, x_ in EXPR['eye'].items()}, **{n_: eye(x_) for n_, x_ in EXPR['gaze'].items()}})
+        loft(slot, kind, an_a, X, ZZ, None, center=ce, extra=ex_a, strips=ti_a, grade=end_o, free=(fr_a[0], FREE[1], FREE[2]) if fr_a else None, keys={'blink_' + L: eye(True), **{f'{n_}_{L}': eye(x_) for n_, x_ in EXPR['eye'].items()}, **{n_: eye(x_) for n_, x_ in EXPR['gaze'].items()}})
 
 # --- mouth ---
 KB = EN['mouth']; cb = Vector((KB['piece'][0], 0, KB['piece'][1])); bdb = border_ord('mouth', Vector((KB['cut'][0], 0, KB['cut'][1])), *KB['rays'])
 def f_mouth(kind, t):
     c, s = cos(t), sin(t)
+    if ('mouth', kind) in LIDS: return LIDS['mouth', kind].point(t)
     return {'neutral': (c * .024, s * .0022), 'smile': (c * .040, s * (.0030 if s > 0 else .0150) + c * c * .0035), 'open_O': (c * .0135, s * .0145)}[kind]
-for kind in ('neutral', 'smile', 'open_O'):
-    def outline(key):
-        if key is None: return [f_mouth(kind, t) for t in TN]
+for kind in ('neutral', 'smile', 'open_O', *IMP['mouth']):
+    FREE = face_pieces.mesh(IMP['mouth'][kind], imported.mat_name, 'mouth', 1) if kind in IMP['mouth'] else None; LIPS = face_pieces.follow(lambda t: f_mouth(kind, t), FREE[0]) if FREE and FREE[1] else None
+    HD = {'neutral': -.002, 'smile': .0048, 'open_O': .0035}.get(kind) or (.0042 if max(u - d for _, u, d in IMP['mouth'][kind]['cfg']['face']['outline']) > .008 else -.002)
+    def outline_at(key, t):
+        if key is None: return f_mouth(kind, t)
         b_ = MOUTHS[key]; w_, up_, dn_ = b_['wide'], b_['rise'], b_['down']; high = .0025 if kind == 'smile' and 'curve' not in b_ else 0
-        return [(cos(t) * w_, sin(t) * (up_ if sin(t) > 0 else dn_) + cos(t) ** 2 * (high + b_.get('curve', 0)) + b_.get('height', 0)) for t in TN]
+        return cos(t) * w_, sin(t) * (up_ if sin(t) > 0 else dn_) + cos(t) ** 2 * (high + b_.get('curve', 0)) + b_.get('height', 0)
+    def outline(key): return [outline_at(key, t) for t in TN]
     def pb(x, z, depth): return face(cb + X * x + ZZ * z, depth)
     def mouth(key):
         ct = outline(key)
         outside_ = [(x * 1.08, z + sin(t) * .0030) for t, (x, z) in zip(TN, ct)]
         ps = skin_between(bdb, [(cb.x + x, cb.z + z) for x, z in outside_])
-        hd = {'neutral': -.002, 'smile': .0048, 'open_O': .0035}[kind] if key is None else MOUTHS[key]['teeth']; b_ = MOUTHS.get(key, {}); al_, cv_ = b_.get('height', 0), b_.get('curve', 0)
+        hd = HD if key is None else MOUTHS[key]['teeth']; b_ = MOUTHS.get(key, {}); al_, cv_ = b_.get('height', 0), b_.get('curve', 0)
         def inside(x, z, e, t): return x * e, (z - al_) * e + al_ + cv_ * cos(t) ** 2 * (e * e - e)      # shrinks following the mouth curve
         wd = max(x for x, _ in ct) * .93; top_ = sorted((x, z) for tt_, (x, z) in zip(TN, ct) if sin(tt_) > -1e-6)
         def lip(x): return float(np.interp(x, [q for q, _ in top_], [q for _, q in top_]))
@@ -682,9 +708,9 @@ for kind in ('neutral', 'smile', 'open_O'):
         teeth = [[pb(wd * u, lip(wd * u) + .0060 - (.0060 + (hd + .0015) * (1 - u * u) ** .6 - .0015) * k_, -.0062 - .0012 * u * u) for u in (-1 + k / 6 for k in range(13))] for k_ in (0, .5, 1)]
         tongue = [[pb(cos(a) * .0150 * e, -.0145 + sin(a) * .0070 * e, -.0098 + .0030 * (1 - e * e)) for a in (2 * pi * i / 20 for i in range(20))] for e in (1, .75, .5, .25)]
         return (ps + [skin([pb(x, z, 0) for x, z in outside_]), ([pb(x, z, .0010) for x, z in ct], None), ([pb(*inside(x, z, .95, t), -.0040) for t, (x, z) in zip(TN, ct)], 'mouth_inside'), ([pb(*inside(x, z, .90, t), -.0120) for t, (x, z) in zip(TN, ct)], 'mouth_inside')],
-                [(tongue, 'tongue')], [(teeth, 'tooth')])
-    an_a, ex_a, ti_a = mouth(None)
-    loft('mouth', kind, an_a, X, ZZ, None, center=cb, extra=ex_a, strips=ti_a, grade=flat, keys={k: mouth(k) for k in MOUTHS})
+                [(tongue, 'tongue')], [(teeth, 'tooth')], *([[pb(x, z, p_.y) for (x, z), p_ in zip(LIPS(lambda t: outline_at(key, t)), FREE[0])]] if LIPS else []))
+    an_a, ex_a, ti_a, *fr_a = mouth(None)
+    loft('mouth', kind, an_a, X, ZZ, None, center=cb, extra=ex_a, strips=ti_a, grade=flat, free=(fr_a[0], FREE[1], FREE[2]) if fr_a else None, keys={k: mouth(k) for k in MOUTHS})
 
 # --- ears ---
 for L, sx, s in (('L', 1, 'Left'), ('R', -1, 'Right')):
@@ -775,7 +801,7 @@ CAB_ = [POS[v] for vs, _ in FACES['head'] for v in vs]
 def near(p): h_, n_, *_ = BVH.find_nearest(p); return h_, n_
 CTX = dict(bm=bm, head=head, normal=normal_original, push_away=lambda c_: DEFAULTS['layers'][str(c_)], G=G, body=K['name'], near=near, radius=lambda p: BVH.ray_cast(p, Y)[0], textures=TEXTURES, head_box=(Vector([min(p[i] for p in CAB_) for i in range(3)]), Vector([max(p[i] for p in CAB_) for i in range(3)])))
 for b_, p_ in PARTS.items():
-    if p_.get('kind') == 'clothing': continue
+    if p_.get('kind') == 'clothing' or b_ in ('eye', 'mouth'): continue      # eye and mouth: above, with the factory ones
     for var_, rec in p_['variants'].items():
         if 'imported' not in rec: continue
         for slot_ in ([b_ + '_L', b_ + '_R'] if p_.get('sides') else [b_]):
