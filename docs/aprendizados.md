@@ -13,7 +13,7 @@ O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
 | 5 | Ossos/animação reutilizáveis | 🟡 todas as peças seguem o mesmo esqueleto; os dois corpos têm ossos com os mesmos nomes; falta tocar a animação de um no outro |
 | 6 | Trocar roupas | ✅ 9 roupas nos dois corpos, no Blender e no Bevy (teste 8) |
 | 7 | Spring bones (roupa e cabelo) | ✅ saia (teste 9) e cabelo (teste 11) balançam no Bevy |
-| 8 | Cor de pele | 🟡 uma cor para todas as peças de pele, no Blender e no Bevy |
+| 8 | Cor de pele | ✅ uma cor para todas as peças de pele, no Blender e no Bevy; a sombra acompanha (teste 18) |
 | 9 | Animação com textura | ⬜ |
 
 ## Decisões
@@ -49,7 +49,9 @@ O usuário quer chegar a algo **tão bom quanto o VRoid, ou melhor**. Não é pa
 - [ ] Rosto: no corpo feminino, com a boca "sorriso", a expressão de boca fechada deixa uma manchinha de sombra no queixo.
 - [ ] Luva e calçado ainda mudam nos dois lados juntos (a pele que eles escondem também é por par).
 - [ ] Olho: olhando bem para o lado, a beirada da íris fica um pouco serrilhada.
-- [ ] **Próxima sugerida:** a sombra usar a cor da própria peça (hoje a de cor escura, como a do cabelo, fica avermelhada).
+- [x] A sombra usa a cor da própria peça (teste 18).
+- [ ] Contorno: ainda é uma cor só para tudo. Num fundo escuro quase some.
+- [ ] Fundo e opções da aba Visual voltam ao padrão ao fechar o programa.
 
 ## Interface do Bevy (02/12/2026)
 
@@ -65,6 +67,35 @@ O usuário quer chegar a algo **tão bom quanto o VRoid, ou melhor**. Não é pa
 - Para conferir o layout: `FOTO_UI=/tmp cargo run --offline` fotografa cada aba e fecha.
 
 Foto: `bevy_teste/fotos/14_interface.png`.
+
+## Teste 18: sombra da cor da peça e fundo (03/12/2026)
+
+Fotos: [sombra antes/depois](../bevy_teste/fotos/24_sombra_da_peca.png), [fundos](../bevy_teste/fotos/25_fundos.png), [painel](../bevy_teste/fotos/26_painel_fundo.png).
+
+**Sombra** (`cel.rs`, função `sombra`)
+- Sai da cor da peça, calculada em OKLCH (espaço de cor que separa claridade, vivacidade e tom): claridade × 0,81, um pouco mais viva.
+- O tom gira: pele puxa para o rosado, amarelo para o laranja, verde-azulado e azul para o violeta. Vermelho e verde quase não mudam. Cor escura gira menos.
+- Branco e cinza ganham um azulado leve. Pele bem clara cora.
+- Se a cor não existe na tela, perde vivacidade até caber.
+- O shader agora recebe a **cor** da sombra, e não um multiplicador (multiplicando, vermelho puro nunca ganharia azul).
+- Painel: "Força da sombra" (0 a 2). Desligando "Sombra da cor de cada peça", volta a cor única de antes.
+- Girar o tom todo para o violeta por uma onda só não serviu: o amarelo ficava oliva.
+- Limite: a conta é feita uma vez por material. Quando a roupa tiver textura, ela precisa ir para o shader.
+
+**Fundo** (`fundo.rs`, `fundo.wesl`)
+- Uma cor, degradê de duas cores ou imagem. Prontos em `assets/fundos.json`; imagens em `assets/fundos` (PNG ou JPG).
+- É um retângulo na tela, no fundo da profundidade; acompanha o espaço que sobra do painel.
+- A imagem cobre a tela sem esticar (corta a sobra). Se tiver transparência, o degradê aparece atrás.
+- O degradê mistura como o olho vê e tem um grão de meio tom, para não virar listras.
+- Imagem estragada: aparece a cor lisa.
+- `blender/scripts/fundos.py` (só Python) cria as duas imagens de exemplo.
+
+**Erros que ensinaram**
+- Shader com `import` errado **não** é erro no Bevy: é um alerta, e a malha some. Procurar `unresolved import` no log. O caminho é `bevy_pbr::render::`.
+- O seletor de cor do egui arredonda a cor mesmo parado. Só aceitar o valor quando `changed()`.
+
+**Conferido:** 39 testes do Rust. Com a sombra antiga, 278 fotos: no máximo 9 pontos diferentes por foto (bordas). 7 fichas iguais byte por byte. 12 trocas de corpo sem sobra. 40 bonecos: 5,7 → 6,0 ms (uma medida antes, duas depois).
+**Não testado:** clicar com o mouse nas opções novas, imagem JPG, olho que brilha em fundo branco.
 
 ## Teste 17: braços empurram cabelo e saia (02/12/2026)
 
@@ -490,7 +521,7 @@ Mãos e pés não precisam de medida no arquivo além das divisões: a borda sai
 **Conferido:** 5 fichas feitas no Blender; o Bevy carrega e escreve arquivos idênticos, byte a byte. Arquivos com erro são barrados nos dois. 7 testes automáticos (`cargo test --offline`). Gestos simulados na janela. 161 fotos antigas: 15 pixels de diferença no total.
 
 **Limites conhecidos**
-- A cor da sombra é uma só, avermelhada: na pele verde a sombra fica marrom. Melhor calcular a partir da cor da pele.
+- A cor da sombra era uma só, avermelhada: na pele verde ficava marrom. Resolvido no teste 18.
 - A ficha ainda não guarda cor de olho, cabelo nem roupa, porque isso não existe ainda.
 - O gesto foi simulado por código; a sensação no trackpad só dá para sentir usando.
 

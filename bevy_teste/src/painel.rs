@@ -1,12 +1,12 @@
 //! Interface da janela: painel com abas na esquerda, barra de movimentos embaixo e o boneco no espaco que sobra.
-use crate::{camera::{self, Olhar, Vista}, ficha, medidas::Medidas, partes::{Campo, Catalogo, Parte, Valor}, Estado, CORPOS};
+use crate::{camera::{self, Olhar, Vista}, ficha, fundo, medidas::Medidas, partes::{Campo, Catalogo, Parte, Valor}, Estado, CORPOS};
 use bevy::{camera::{CameraOutputMode, Viewport, visibility::RenderLayers}, core_pipeline::tonemapping::Tonemapping, prelude::*, render::render_resource::BlendState, window::PrimaryWindow};
 use std::collections::BTreeMap;
 use bevy_egui::{egui::{self, RichText}, EguiContexts, EguiGlobalSettings, PrimaryEguiContext};
 
 #[derive(Clone, Copy, PartialEq, Default)] enum Lado { #[default] Dois, E, D }
 #[derive(Resource, Default)]
-pub struct Tela { pub aba: String, lados: bool, lado: BTreeMap<String, Lado>, pub livre: bool, pub altura: f32, fichas: Vec<String>, pronta: bool }
+pub struct Tela { pub aba: String, lados: bool, lado: BTreeMap<String, Lado>, pub livre: bool, pub altura: f32, fichas: Vec<String>, fundos: Vec<String>, pronta: bool }
 /// As abas fixas e as que as partes pedem.
 pub fn abas(cat: &Catalogo) -> Vec<String> {
     let mut r: Vec<String> = ["Ficha", "Corpo", "Rosto"].map(String::from).into();
@@ -187,7 +187,36 @@ fn aba_rosto(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, lados: &mut boo
         }
     });
 }
-fn aba_visual(ui: &mut egui::Ui, est: &mut Estado) {
+fn aba_fundo(ui: &mut egui::Ui, est: &mut Estado, fundos: &mut Vec<String>) {
+    titulo(ui, "Fundo");
+    let mut f = est.fundo.clone(); let prontos = fundo::prontos();
+    let at = prontos.iter().find(|x| x.1 == f).map(|x| x.0.clone());
+    if let Some(n) = opcoes(ui, at.as_deref(), &prontos.iter().map(|x| (x.0.clone(), x.0.clone())).collect::<Vec<_>>()) { f = prontos.into_iter().find(|x| x.0 == n).unwrap().1 }
+    let mut duas = f.cima != f.baixo; let tinha = duas;
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        let vira = ui.checkbox(&mut duas, "Degradê").changed();
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            // o seletor arredonda a cor mesmo parado: so vale quando a pessoa mexe
+            let (mut a, mut b) = (f.cima, f.baixo);
+            if tinha { if ui.color_edit_button_rgb(&mut b).changed() { f.baixo = b } ui.label("embaixo"); }
+            if ui.color_edit_button_rgb(&mut a).changed() { f.cima = a; if !tinha { f.baixo = a } }
+            ui.label(if tinha { "em cima" } else { "Cor" });
+        });
+        if vira { f.baixo = if duas { f.cima.map(|x| if f.cima.iter().sum::<f32>() > 0.6 { x * 0.45 } else { x * 0.5 + 0.15 }) } else { f.cima } }
+    });
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        ui.label("Imagem");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.small_button("Atualizar lista").clicked() { *fundos = fundo::imagens() });
+    });
+    let mut l = vec![(String::new(), "Nenhuma".to_string())]; l.extend(fundos.iter().map(|n| (n.clone(), nome(n.rsplit_once('.').map_or(n.as_str(), |x| x.0)))));
+    if let Some(n) = opcoes(ui, Some(f.imagem.as_deref().unwrap_or("")), &l) { f.imagem = Some(n).filter(|n| !n.is_empty()) }
+    ui.label(RichText::new("Suas imagens: bevy_teste/assets/fundos").size(12.5).color(CINZA));
+    if f != est.fundo { est.fundo = f }
+}
+fn aba_visual(ui: &mut egui::Ui, est: &mut Estado, fundos: &mut Vec<String>) {
+    aba_fundo(ui, est, fundos);
     titulo(ui, "Desenho");
     let mut k = est.cel.clone();
     ui.checkbox(&mut k.liga, "Cel shading (cara de desenho)");
@@ -195,8 +224,12 @@ fn aba_visual(ui: &mut egui::Ui, est: &mut Estado) {
         ui.checkbox(&mut k.tres, "Sombra em 3 tons");
         ui.add_space(4.0);
         let mut l = vec![("Contorno".to_string(), k.contorno, 0.0, 6.0, true), ("Tamanho da sombra".into(), k.corte, 0.2, 0.9, true), ("Maciez da sombra".into(), k.maciez, 0.0, 0.25, true), ("Brilho na borda".into(), k.borda, 0.0, 1.0, true)];
+        if k.propria { l.push(("Força da sombra".into(), k.forca, 0.0, 2.0, true)) }
         deslizes(ui, "cel", &mut l); (k.contorno, k.corte, k.maciez, k.borda) = (l[0].1, l[1].1, l[2].1, l[3].1);
-        titulo_cor(ui, "Cor da sombra", &mut k.sombra);
+        if let Some(x) = l.get(4) { k.forca = x.1 }
+        ui.add_space(4.0);
+        ui.checkbox(&mut k.propria, "Sombra da cor de cada peça");
+        if !k.propria { let mut c = k.sombra; if titulo_cor(ui, "Cor da sombra", &mut c) { k.sombra = c } }
     });
     if k != est.cel { est.cel = k }
     titulo(ui, "Conferência");
@@ -209,7 +242,7 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
     let (ctx, est, med, tela) = (ctx.ctx_mut()?.clone(), &mut *est, &mut *med, &mut *tela);
     let abas = abas(&med.cat); if tela.aba.is_empty() { tela.aba = abas[0].clone() }
     if !tela.pronta {
-        tela.pronta = true; tela.fichas = ficha::lista(); if let Some(z) = std::env::var("FOTO_ZOOM").ok().and_then(|z| z.parse().ok()) { ctx.set_zoom_factor(z) }
+        tela.pronta = true; tela.fichas = ficha::lista(); tela.fundos = fundo::imagens(); if let Some(z) = std::env::var("FOTO_ZOOM").ok().and_then(|z| z.parse().ok()) { ctx.set_zoom_factor(z) }
         ctx.all_styles_mut(|s| { s.spacing.item_spacing = egui::vec2(6.0, 6.0); s.spacing.button_padding = egui::vec2(8.0, 4.0); s.spacing.interact_size.y = 26.0; s.visuals.override_text_color = Some(egui::Color32::from_gray(222)); s.visuals.selection.bg_fill = egui::Color32::from_rgb(52, 108, 176); });
     }
     let mut raiz = egui::Ui::new(ctx.clone(), "janela".into(), egui::UiBuilder::new().layer_id(egui::LayerId::background()).max_rect(ctx.viewport_rect()));
@@ -227,7 +260,7 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
         ui.separator();
         egui::ScrollArea::vertical().id_salt(tela.aba.clone()).auto_shrink([false, false]).show(ui, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 2, right: 12, top: 0, bottom: 12 }).show(ui, |ui| {
-                match tela.aba.as_str() { "Ficha" => aba_ficha(ui, est, med, &mut tela.fichas), "Corpo" => aba_corpo(ui, est, med), "Rosto" => aba_rosto(ui, est, med, &mut tela.lados), "Visual" => aba_visual(ui, est), _ => {} }
+                match tela.aba.as_str() { "Ficha" => aba_ficha(ui, est, med, &mut tela.fichas), "Corpo" => aba_corpo(ui, est, med), "Rosto" => aba_rosto(ui, est, med, &mut tela.lados), "Visual" => aba_visual(ui, est, &mut tela.fundos), _ => {} }
                 partes(ui, est, med, &tela.aba, &mut tela.lado);
             });
         });
@@ -262,6 +295,7 @@ pub fn fotografa(mut n: Local<usize>, mut tela: ResMut<Tela>, mut c: Commands, m
     let (aba, q, abas) = (*n / 60, *n % 60, abas(&med.cat)); *n += 1;
     if *n == 1 && let Ok(l) = std::env::var("FOTO_LADOS") { for b in l.split(',') { tela.lado.insert(b.into(), Lado::D); } }
     if let Ok(p) = std::env::var("FOTO_PENTE") { for (b, v) in &med.penteados[&p] { med.cat.veste(&mut est.partes, b, v) } }
+    if *n == 1 && let Ok(i) = std::env::var("FOTO_FUNDO") { est.fundo = fundo::prontos().into_iter().find(|x| x.0 == i).map(|x| x.1).unwrap_or(fundo::Fundo { imagem: Some(i), ..default() }) }
     if aba < abas.len() {
         tela.aba = abas[aba].clone();
         if q == 50 { c.spawn(Screenshot::primary_window()).observe(save_to_disk(format!("{dir}/aba_{aba}.png"))); }

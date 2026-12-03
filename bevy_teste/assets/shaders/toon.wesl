@@ -11,7 +11,7 @@ import bevy_pbr::render::{
 
 struct Toon {
     cor: vec4<f32>,
-    sombra: vec4<f32>,  // multiplica a cor na sombra
+    sombra: vec4<f32>,  // cor da parte na sombra
     luz: vec4<f32>,     // xyz = direcao ate a luz, w = 1 sem sombra nenhuma (olho, boca)
     ajuste: vec4<f32>,  // x = onde a sombra comeca, y = maciez, z = faixas (2 ou 3), w = brilho da borda
     brilho: vec4<f32>,  // y = 1 se a cor vem da paleta
@@ -78,14 +78,15 @@ fn fragment(in: VertexOutput, @builtin(front_facing) frente: bool) -> @location(
     let nl = dot(n, l) * 0.5 + 0.5;
     let s = max(m.ajuste.y, fwidth(nl)); // nunca serrilha
     let claro = smoothstep(m.ajuste.x - s, m.ajuste.x + s, nl);
-    var tom = mix(m.sombra.rgb, vec3(1.0), claro);
+    var tom = mix(m.sombra.rgb, m.cor.rgb, claro);
     if m.ajuste.z > 2.5 { // terceira faixa: sombra mais funda
         let x = m.ajuste.x - 0.24;
-        tom = mix(tom * mix(m.sombra.rgb, vec3(1.0), 0.45), tom, smoothstep(x - s, x + s, nl));
+        let escurece = min(m.sombra.rgb / max(m.cor.rgb, vec3(0.001)), vec3(1.0));
+        tom = mix(tom * mix(escurece, vec3(1.0), 0.45), tom, smoothstep(x - s, x + s, nl));
     }
     // brilho na borda, so do lado da luz
     let nv = 1.0 - max(dot(n, v), 0.0);
     let f = max(fwidth(nv), 0.02);
     let borda = smoothstep(0.72 - f, 0.72 + f, nv) * claro * m.ajuste.w;
-    return vec4(mix(m.cor.rgb * tom, vec3(1.0), borda), m.cor.a);
+    return vec4(mix(tom, vec3(1.0), borda), m.cor.a);
 }
