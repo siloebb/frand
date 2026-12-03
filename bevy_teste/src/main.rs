@@ -225,22 +225,22 @@ fn anima_corpo(est: Res<Estado>, mut q: Query<(&mut AnimationPlayer, &Toca)>, mu
 }
 type Pintado = (bool, [f32; 3], usize, Cel, partes::Usos);
 /// Imagens de cada paleta (cor e brilho) e o que esta pintado nelas.
-type Paletas = BTreeMap<String, (Handle<Image>, Handle<Image>, Vec<partes::Cel>)>;
+type Paletas = BTreeMap<String, (Handle<Image>, Handle<Image>, Pinta)>;
 fn cores(est: Res<Estado>, cs: Res<Cores>, mut mats: ResMut<Assets<StandardMaterial>>, mut toons: ResMut<Assets<Toon>>, mut tintas: ResMut<Assets<Contorno>>, tinta: Res<Tinta>, med: Res<Medidas>, mut imgs: ResMut<Assets<Image>>, mut pals: Local<Paletas>, mut antes: Local<Option<Pintado>>) {
     let agora = (est.por_parte, est.pele, cs.1 as usize, est.cel.clone(), est.partes.clone());
     if antes.as_ref() == Some(&agora) { return }
     *antes = Some(agora);
     let k = &est.cel;
     let pinturas = med.cat.pinturas(&est.partes, est.pele);
-    for (m, p) in &pinturas { if let Pinta::Paleta(c) = p {
-        if pals.get(m).is_some_and(|x| x.2 == *c) { continue }
-        let (a, b) = partes::paleta(c);
-        match pals.get_mut(m) { Some(x) => { let _ = imgs.insert(x.0.id(), a); let _ = imgs.insert(x.1.id(), b); x.2 = c.clone() } None => { let x = (imgs.add(a), imgs.add(b), c.clone()); pals.insert(m.clone(), x); } }
+    for (m, p) in &pinturas { if let Pinta::Paleta(lado, c) = p {
+        if pals.get(m).is_some_and(|x| x.2 == *p) { continue }
+        let (a, b) = partes::paleta(*lado, c);
+        pals.insert(m.clone(), (imgs.add(a), imgs.add(b), p.clone())); // imagem nova: trocar os pontos de uma que ja existe so atualiza o tamanho maior, e de longe fica a cor velha
     } }
     for (n, (h, t, orig)) in &cs.0 {
         let (corpo, n) = n.split_once('|').unwrap();
         if let Some((a, b, c)) = pals.get(n).filter(|_| pinturas.contains_key(n)) {
-            let brilha = c.iter().any(|x| x.brilha());
+            let brilha = c.brilha();
             if let Some(mut m) = mats.get_mut(h) { m.base_color = Color::WHITE; m.base_color_texture = Some(a.clone()); m.emissive_texture = Some(b.clone()); m.emissive = if brilha { LinearRgba::WHITE * 4.0 } else { LinearRgba::BLACK }; m.alpha_mode = AlphaMode::Opaque; }
             if let Some(mut m) = toons.get_mut(t) { m.cor = LinearRgba::WHITE; m.brilho = Vec4::new(0.0, 1.0, 0.0, 0.0); m.paleta = Some(a.clone()); }
             continue;
@@ -285,6 +285,12 @@ const TIPOS: [(&str, &[(&str, f32)]); 6] = [("normal", &[]), ("crianca", &[("alt
     ("magro", &[("barriga", 0.75), ("quadril", 0.85), ("perna_gross", 0.75), ("braco_gross", 0.7), ("ombro", 0.85)])];
 const MISTURAS: [(&str, [&str; 4]); 4] = [("mistA", ["normal", "reta", "fino", "rabo"]), ("mistB", ["repicada", "repicada", "longo", "longo"]), ("mistC", ["rente", "nenhuma", "nenhuma", "nenhuma"]), ("mistD", ["normal", "lado", "chanel", "rabo"])];
 const LOOKS: [&[&str]; 4] = [&["camisa/camiseta", "calca/calca", "calcado/sapato"], &["camisa/manga_longa", "calca/saia", "calcado/bota"], &["camisa/regata", "calca/bermuda", "calcado/bota", "luva/luva"], &["camisa/manga_longa", "calca/calca", "calcado/bota", "luva/luva"]];
+const IRIS: [(&str, &str); 6] = [("raios", r##"{"olho": {"peca": "anime", "iris": {"desenho": "raios", "cor_desenho": "#BFFFE8"}}}"##),
+    ("gato", r##"{"olho": {"peca": "bravo", "iris": {"desenho": "raios", "cor_desenho": "#7A3A00", "cima": "#B06A10", "baixo": "#FFD040", "luz": "#FFF0A0", "aro": "#4A2000"}, "pupila": {"forma": "gato", "tamanho": 1.6}}}"##),
+    ("coracao", r##"{"olho": {"peca": "redondo", "iris": {"cima": "#7A1050", "baixo": "#FF70B0", "luz": "#FFD0E8", "desenho": "brilhos"}, "pupila": {"forma": "coracao", "cor": "#D01050", "tamanho": 1.3}}}"##),
+    ("estrela", r##"{"olho": {"peca": "amendoado", "iris": {"cima": "#102070", "baixo": "#4090FF", "luz": "#C0E0FF", "desenho": "aneis"}, "pupila": {"forma": "estrela", "cor": "#FFE040", "tamanho": 1.3}}}"##),
+    ("espiral", r##"{"olho_E": {"peca": "anime", "iris": {"desenho": "espiral", "incandescencia": 0.5}, "pupila": {"forma": "nenhum"}}, "olho_D": {"peca": "anime", "iris": {"desenho": "petalas", "cor_desenho": "#FFB0E0"}, "pupila": {"forma": "losango"}}}"##),
+    ("cruz", r##"{"olho_E": {"peca": "anime", "iris": {"desenho": "coracao", "cor_desenho": "#FF5080"}, "pupila": {"tamanho": 0.5}}, "olho_D": {"peca": "anime", "iris": {"desenho": "estrela", "cor_desenho": "#FFF0A0"}, "pupila": {"forma": "fenda"}}}"##)];
 const PARES: [(&str, &str); 4] = [("olhos", r##"{"olho_E": {"peca": "bravo", "iris": {"cima": "#7A0A05", "baixo": "#FF5A10", "incandescencia": 1}}, "olho_D": {"peca": "redondo", "iris": {"cima": "#0B2E7A", "baixo": "#40C8FF"}}, "sobrancelha_E": {"peca": "grossa", "cor": "#E03020"}, "sobrancelha_D": {"peca": "fina", "cor": null}, "orelha_E": {"peca": "elfo"}, "orelha_D": {"peca": "robo", "pintura": "#9AA3AD"}}"##),
     ("maos", r##"{"mao_E": {"peca": "gancho", "pintura": "#9AA3AD"}, "mao_D": {"peca": "padrao", "unha": "#D8405F"}, "pe_E": {"peca": "casco", "pintura": "#3A2A20"}, "pe_D": {"peca": "bloco", "pintura": "#4060C0"}, "nariz": {"peca": "bola", "pintura": "#D83A2E"}, "calcado": {"peca": "nenhuma"}}"##),
     ("unhas", r##"{"mao_E": {"peca": "padrao", "unha": "#2050D0"}, "mao_D": {"peca": "grande", "unha": "#D8405F"}}"##),
@@ -407,6 +413,10 @@ impl Roteiro {
         for (b, arq, z) in [("m", "masculino", 0.80f32), ("f", "feminino", 0.815)] { for r in PARES.map(|x| x.0) { for (n, giro, zoom, alt, t, cel) in [("rosto", 0.15f32, 0.5f32, z, 0.0f32, 1u8), ("corpo", 0.35, 1.6, 0.5, 0.0, 1), ("lado", 1.3, 1.6, 0.5, 0.0, 1), ("anda", 0.35, 1.6, 0.5, 0.625, 1), ("maoE", 1.0, 0.45, 0.34, 0.0, 1), ("maoD", -1.0, 0.45, 0.34, 0.0, 1), ("sem_cel", 0.35, 1.6, 0.5, 0.0, 0)] {
             f.push(Foto { nome: format!("par_{r}-{b}-{n}"), arq, escolha: vec![], tempo: t, rosto: vec![], cam: (giro, zoom, alt), por_parte: false, cel, corpo: &[] });
         } } }
+        // 17. desenho na iris e forma da pupila: iris_<receita>-<corpo>-<camera>
+        for (b, arq, z) in [("m", "masculino", 0.80f32), ("f", "feminino", 0.815)] { for r in IRIS.map(|x| x.0) { for (n, giro, zoom, cel) in [("perto", 0.05f32, 0.40f32, 1u8), ("lado", 0.9, 0.35, 1), ("longe", 0.35, 1.6, 1), ("sem_cel", 0.05, 0.40, 0)] {
+            f.push(Foto { nome: format!("iris_{r}-{b}-{n}"), arq, escolha: vec![], tempo: 0.0, rosto: vec![], cam: (giro, zoom, if n == "longe" { 0.5 } else { z }), por_parte: false, cel, corpo: &[] });
+        } } }
         // 5. shape key depois de trocar de peca
         for k in [0u8, 1] { for (o, b) in [("bravo", "sorriso"), ("redondo", "aberta_O"), ("anime", "neutra")] { for v in [0.0f32, 1.0] {
             f.push(Foto { nome: format!("troca_rosto_{k}_{o}_{}", v as u8), arq: eu, escolha: vec![("olho", o), ("boca", b)], tempo: 0.0, rosto: vec![("piscar_E", v), ("piscar_D", v), ("boca_I", v)], cam: (0.25, 0.55, 0.78), por_parte: false, cel: k, corpo: &[] });
@@ -467,7 +477,7 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
         if x.starts_with("rosa") { for s in ["sobrancelha_E", "sobrancelha_D"] { est.partes.get_mut(s).unwrap().valores.insert("cor".into(), Valor::Cor([0.80, 0.20, 0.86])); } }
         for k in ["esq", "dir", "cima", "baixo"] { if x.ends_with(k) { est.rosto.insert(format!("olhar_{k}"), 1.0); } }
     }
-    if let Some(x) = f.nome.strip_prefix("par_") { let r = x.split('-').next().unwrap(); let mut a = vec![]; est.partes = partes::le(&cat, Some(&serde_json::from_str(PARES.iter().find(|p| p.0 == r).unwrap().1).unwrap()), &mut a); assert!(a.is_empty(), "{a:?}") }
+    if let Some(x) = f.nome.strip_prefix("par_").or(f.nome.strip_prefix("iris_")) { let r = x.split('-').next().unwrap(); let mut a = vec![]; est.partes = partes::le(&cat, Some(&serde_json::from_str(PARES.iter().chain(&IRIS).find(|p| p.0 == r).unwrap().1).unwrap()), &mut a); assert!(a.is_empty(), "{a:?}") }
     est.corpo = f.arq.into();
     if let Some(n) = da_ficha {
         let recado = ficha::carrega(&n, est, &mut med);

@@ -55,15 +55,17 @@ def valor(slot, k):
     """Valor atual: cor (linear), numero, ou None quando a cor opcional esta desligada."""
     sc, d = bpy.context.scene, todos_campos(base(slot))[k]
     if d['tipo'] == 'numero': return round(getattr(sc, rna(slot, k)), 3)
+    if d['tipo'] == 'desenho': return getattr(sc, rna(slot, k))
     if d['tipo'] == 'cor_opcional' and not getattr(sc, rna(slot, k) + '_liga'): return None
     return tuple(getattr(sc, rna(slot, k)))
 def por_valor(slot, k, v):
     sc, d = bpy.context.scene, todos_campos(base(slot))[k]; TRAVA[0] += 1
     if d['tipo'] == 'cor_opcional': setattr(sc, rna(slot, k) + '_liga', v is not None)
     if d['tipo'] == 'numero': setattr(sc, rna(slot, k), float(v))
+    elif d['tipo'] == 'desenho': setattr(sc, rna(slot, k), v)
     else: setattr(sc, rna(slot, k), v if v is not None else de_hexa(d['liga']))
     TRAVA[0] -= 1
-def de_fabrica_de(d): return d['padrao'] if d['tipo'] == 'numero' or d['padrao'] is None else de_hexa(d['padrao'])
+def de_fabrica_de(d): return d['padrao'] if d['tipo'] in ('numero', 'desenho') or d['padrao'] is None else de_hexa(d['padrao'])
 def igual(a, b): return hexa(a) == hexa(b) if isinstance(a, tuple) and isinstance(b, tuple) else a == b
 def cor_de(slot, k, voltas=4):
     """A cor que aparece: a do campo ou, desligada, a que ele segue. None = o pedaco some."""
@@ -79,31 +81,53 @@ def pinta_mat(m, c):
     for n in (m.node_tree.nodes if m.node_tree else []):
         if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = (*c, 1)
 def pintar():
-    celas = _json(bpy.context.scene.get('paletas', '{}'))
+    pals = _json(bpy.context.scene.get('paletas', '{}'))
     for s in todos_slots():
-        b = base(s); pin = {}
+        b = base(s); vals, chapado = {}, {}
         for d in campos(b, peca(s)):
             if d['canal'] == 'movimento': continue      # o balanco e do motor
-            v = valor(s, d['id']) if d['tipo'] == 'numero' else cor_de(s, d['id'])
-            if v is None: continue
+            v = valor(s, d['id']) if d['tipo'] in ('numero', 'desenho') else cor_de(s, d['id']); vals[d['id']] = v
+            if v is None or d['canal'] == 'pintura': continue
             for m in d['alvos']:
-                if d['paleta']: pin.setdefault(m, {})[d['canal']] = v
+                if d['paleta']: chapado[m] = v
                 else: pinta_mat(bpy.data.materials['tecido_' + s + ('' if m == 'tecido' else '+' + m)], v)
-        if pin and 'paleta_' + s in bpy.data.images: pintar_paleta(s, celas[b], pin)
-def pintar_paleta(s, celas, pin):
-    """A mesma conta esta no Bevy (propriedade.rs)."""
+        if vals and 'paleta_' + s in bpy.data.images: pintar_paleta(s, pals[b], vals, chapado)
+def ponto_a_ponto(im):
     import numpy as np
-    L = 64; cor, luz = np.ones((L, L, 4), 'f4'), np.zeros((L, L, 4), 'f4'); luz[..., 3] = 1
-    for m, p in pin.items():
-        x, y, w, h = celas[m]
-        if 'cima' in p:
-            a, z = (np.array([srgb(q) for q in p[k]]) for k in ('baixo', 'cima')); t = np.clip(((np.arange(h) + .5) / h - .15) / .7, 0, 1); t = t * t * (3 - 2 * t); c = (a + (z - a) * t[:, None])[:, None]
-        else: c = np.array([srgb(q) for q in p.get('cor', (1, 1, 1))])
-        cor[y:y + h, x:x + w, :3] = c; luz[y:y + h, x:x + w, :3] = np.vectorize(srgb)(np.vectorize(linear)(c) * p.get('brilho', 0))
-    for n, a in (('paleta_', cor), ('brilho_', luz)): im = bpy.data.images[n + s]; im.pixels.foreach_set(a.ravel()); im.update(); im.pack()
-    forca = max([p.get('brilho', 0) for p in pin.values()])
+    a = np.empty(im.size[0] * im.size[1] * 4, 'f4'); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], 4)
+def camada(c, vals, w, h):
+    """Uma camada de pintura: cor (h, w, 3), o quanto cobre (h, w, 1) e o brilho. A mesma conta esta no Bevy (partes.rs)."""
+    import numpy as np
+    sr = lambda v: np.array([srgb(q) for q in v], 'f4'); X, Y = np.meshgrid((np.arange(w) + .5) / w * 2 - 1, (np.arange(h) + .5) / h * 2 - 1); um = np.ones((h, w, 1), 'f4'); br = vals.get(c.get('brilho'), 0)
+    if 'degrade' in c:
+        a, z = sr(vals[c['degrade'][0]]), sr(vals[c['degrade'][1]]); t = np.clip(((Y + 1) / 2 - .15) / .7, 0, 1); t = (t * t * (3 - 2 * t))[..., None]; return a + (z - a) * t, um, br
+    cor = sr(vals[c['cor']])
+    if 'desenho' not in c:
+        x, y, rx, ry = c.get('elipse') or c['fora']; d = (1 - np.sqrt(((X - x) / rx) ** 2 + ((Y - y) / ry) ** 2)) * min(rx * w, ry * h) / 2
+        return cor, np.clip((d if 'elipse' in c else -d) + .5, 0, 1)[..., None], br
+    nome = vals[c['desenho']]
+    if nome == 'nenhum': return cor, um * 0, 0
+    pasta = todos_desenhos()[c['desenho']]; D = ponto_a_ponto(bpy.data.images[f'desenho_{pasta}_{nome}']); H, W = D.shape[:2]; x, y, rx, ry = c['em']; e = vals[c['escala']] if 'escala' in c else 1
+    u, v = (X - x) / (rx * e), (Y - y) / (ry * e); fora = (np.abs(u) > 1) | (np.abs(v) > 1); px, py = np.clip((u + 1) / 2 * W - .5, 0, W - 1), np.clip((v + 1) / 2 * H - .5, 0, H - 1)
+    i, j = px.astype(int), py.astype(int); i2, j2 = np.minimum(i + 1, W - 1), np.minimum(j + 1, H - 1); fx, fy = (px - i)[..., None], (py - j)[..., None]
+    q = (D[j, i] * (1 - fx) + D[j, i2] * fx) * (1 - fy) + (D[j2, i] * (1 - fx) + D[j2, i2] * fx) * fy
+    return q[..., :3] * cor, np.where(fora[..., None], 0, q[..., 3:]), br
+def todos_desenhos(): return {d['id']: d['pasta'] for b in info() for d in todos_campos(b).values() if d['tipo'] == 'desenho'}
+def pintar_paleta(s, pal, vals, chapado):
+    import numpy as np
+    L = pal['lado']; cor, luz = np.ones((L, L, 3), 'f4'), np.zeros((L, L, 1), 'f4')
+    for m, v in chapado.items(): x, y, w, h = pal['celas'][m]; cor[y:y + h, x:x + w] = [srgb(q) for q in v]
+    for m, cs in pal['pinturas'].items():
+        if m not in pal['celas']: continue
+        x, y, w, h = pal['celas'][m]
+        for c in cs:
+            if any(k not in vals or vals[k] is None for k in c_usa(c)): continue
+            k, a, br = camada(c, vals, w, h); r = (slice(y, y + h), slice(x, x + w)); cor[r] += (k - cor[r]) * a; luz[r] += (br - luz[r]) * a
+    li = np.where(cor <= .04045, cor / 12.92, ((cor + .055) / 1.055) ** 2.4) * luz; br = np.where(li <= .0031308, 12.92 * li, 1.055 * np.maximum(li, 1e-9) ** (1 / 2.4) - .055)
+    for n, a in (('paleta_', cor), ('brilho_', br)): im = bpy.data.images[n + s]; im.pixels.foreach_set(np.concatenate([a, np.ones((L, L, 1))], 2).astype('f4').ravel()); im.update(); im.pack()
     for n in bpy.data.materials['paleta_' + s].node_tree.nodes:
-        if n.type == 'BSDF_PRINCIPLED': n.inputs['Emission Strength'].default_value = 1 if forca else 0
+        if n.type == 'BSDF_PRINCIPLED': n.inputs['Emission Strength'].default_value = 1 if luz.max() > 0 else 0
+def c_usa(c): return [x for k in ('degrade', 'desenho', 'cor', 'escala', 'brilho') if k in c for x in (c[k] if isinstance(c[k], list) else [c[k]])]
 def de_fabrica():
     for b, p in info().items():
         for s in slots(b):
@@ -152,6 +176,9 @@ def le_partes(j, avisos):
                     else:
                         if not d['min'] <= y <= d['max']: avisos.append(f'{s}.{k} fora da faixa')
                         val = min(max(y, d['min']), d['max'])
+                elif tem and d['tipo'] == 'desenho':
+                    if y in d['opcoes']: val = y
+                    else: avisos.append(f'{s}.{k} com erro')
                 elif tem:
                     try: val = de_hexa(y)
                     except ValueError: avisos.append(f'{s}.{k} com erro')
@@ -491,6 +518,7 @@ def register():
         for s in slots(b):
             for k, d in todos_campos(b).items():
                 if d['tipo'] == 'numero': setattr(S, rna(s, k), P.FloatProperty(name=d['nome'], min=d['min'], max=d['max'], default=d['padrao'], update=ao_mudar(s, k)))
+                elif d['tipo'] == 'desenho': setattr(S, rna(s, k), P.EnumProperty(name=d['nome'], items=[(x, x.replace('_', ' '), '') for x in d['opcoes']], default=d['padrao'], update=ao_mudar(s, k)))
                 else: setattr(S, rna(s, k), P.FloatVectorProperty(name=d['nome'], subtype='COLOR', min=0, max=1, default=de_hexa(d['padrao'] or d['liga']), update=ao_mudar(s, k)))
                 if d['tipo'] == 'cor_opcional': setattr(S, rna(s, k) + '_liga', P.BoolProperty(name=d['nome'], default=d['padrao'] is not None, update=ao_mudar(s, k)))
     bpy.types.Scene.frand_nome = bpy.props.StringProperty(name='Nome', description='Nome da ficha')

@@ -2,9 +2,10 @@
 Blender -b <cena do corpo>.blend --python exportar_glb.py -- <pasta de saida> [--colado]
   <corpo>.glb   corpo + TODAS as pecas separadas, um esqueleto, shape keys e a animacao do corpo
   <corpo>.json  controles de corpo (medidas.py), partes e campos (partes.py) e ossos de mola (molas.py), para o motor ler
+  desenhos/     copia de blender/desenhos (iris, pupila)
   colado.glb    so com --colado: uma combinacao colada numa malha so (para comparar a emenda)
 """
-import bpy, json, os, sys
+import bpy, json, os, shutil, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI); import painel_pecas as pp, medidas, molas, enxuga_glb
 SAIDA = sys.argv[sys.argv.index('--') + 1]; os.makedirs(SAIDA, exist_ok=True)
 sc = bpy.context.scene; pp.animar('corpo'); pp.separar(False); pp.medir(); sc.frame_set(1)
@@ -32,4 +33,5 @@ nome = pp.corpo_atual()
 if '--colado' in sys.argv: exporta('colado.glb', [colado])
 exporta(nome + '.glb', [corpo] + pp.pecas() + pp.roupas())
 
+shutil.copytree(os.path.join(AQUI, '..', 'desenhos'), os.path.join(SAIDA, 'desenhos'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('.*'))
 json.dump(dict(medidas.tabela(esq), partes=[dict(p, base=b, variantes=[dict(v, id=n) for n, v in p['variantes'].items()]) for b, p in pp.info().items()], paletas=json.loads(sc['paletas']), penteados=pp.penteados(), expressoes=pp.expressoes(), mascara=[n for n in sc['mascara'].split(',') if n], **molas.tabela(esq)), open(os.path.join(SAIDA, nome + '.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)

@@ -1,17 +1,19 @@
 //! As partes do personagem: que pecas cada uma tem e o que da para mudar. Tudo vem do Blender, em <corpo>.json (receitas: blender/partes/*.json).
 //! Nada aqui conhece "olho" ou "cabelo": parte nova, peca nova e campo novo aparecem sozinhos.
 use crate::Estado;
-use bevy::{asset::RenderAssetUsages, camera::Hdr, post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter}, prelude::*, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
+use bevy::{asset::RenderAssetUsages, camera::Hdr, image::{CompressedImageFormats, ImageType}, post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter}, prelude::*, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
 use serde_json::{json, Map, Value};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{collections::{BTreeMap, BTreeSet}, sync::LazyLock};
 
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Valor { Cor([f32; 3]), Numero(f32), Nada }
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Valor { Cor([f32; 3]), Numero(f32), Nada, /** Desenho: qual da lista de opcoes. */ Opcao(usize) }
 /// Um campo: uma cor ou um numero. "iris.cima" mora no grupo Iris.
 #[derive(Clone, PartialEq)]
-pub struct Campo { pub id: String, pub grupo: Vec<String>, pub nome: String, pub tipo: String, pub padrao: Valor, pub liga: [f32; 3], pub faixa: (f32, f32), alvos: Vec<String>, paleta: bool, pub canal: String, segue: String }
+pub struct Campo { pub id: String, pub grupo: Vec<String>, pub nome: String, pub tipo: String, pub padrao: Valor, pub liga: [f32; 3], pub faixa: (f32, f32), pub opcoes: Vec<String>, pasta: String, alvos: Vec<String>, paleta: bool, pub canal: String, segue: String }
 #[derive(Clone, PartialEq)] pub struct Variante { pub id: String, pub nome: String, pub cobre: Vec<String>, pub campos: Vec<Campo> }
 #[derive(Clone, PartialEq)] pub struct Parte { pub base: String, pub nome: String, pub aba: String, pub lados: bool, pub roupa: bool, pub padrao: String, pub variantes: Vec<Variante> }
-#[derive(Clone, PartialEq, Default)] pub struct Catalogo { pub partes: Vec<Parte>, paletas: BTreeMap<String, BTreeMap<String, [usize; 4]>> }
+#[derive(Clone, PartialEq, Default)] pub struct Catalogo { pub partes: Vec<Parte>, paletas: BTreeMap<String, Paleta> }
+/// A imagem de um encaixe: tamanho, lugar de cada cor e as camadas das areas pintadas.
+#[derive(Clone, PartialEq)] struct Paleta { lado: usize, celas: BTreeMap<String, [usize; 4]>, pinturas: BTreeMap<String, Vec<Value>> }
 /// O que um encaixe (olho_E, boca, calca...) esta usando. Campo que nao estiver em `valores` esta de fabrica.
 #[derive(Clone, PartialEq, Debug)] pub struct Uso { pub peca: String, pub valores: BTreeMap<String, Valor> }
 pub type Usos = BTreeMap<String, Uso>;
@@ -20,9 +22,10 @@ pub fn base(slot: &str) -> &str { slot.split('_').next().unwrap() }
 pub fn cor(h: &str) -> Option<[f32; 3]> { let c = LinearRgba::from(Srgba::hex(h).ok()?); Some([c.red, c.green, c.blue]) }
 pub fn hexa(c: [f32; 3]) -> String { Srgba::from(LinearRgba::rgb(c[0], c[1], c[2])).to_hex()[..7].to_string() }
 fn campo(d: &Value) -> Campo {
-    let t = |k: &str| d[k].as_str().unwrap_or("").to_string(); let n = |k: &str| d[k].as_f64().unwrap_or(0.0) as f32; let l = |k: &str| d[k].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect();
-    let padrao = match &d["padrao"] { Value::String(h) => Valor::Cor(cor(h).expect("cor")), Value::Number(_) => Valor::Numero(n("padrao")), _ => Valor::Nada };
-    Campo { id: t("id"), grupo: l("grupo"), nome: t("nome"), tipo: t("tipo"), padrao, liga: cor(&t("liga")).unwrap_or_default(), faixa: (n("min"), n("max")), alvos: l("alvos"), paleta: d["paleta"] == json!(true), canal: t("canal"), segue: t("segue") }
+    let t = |k: &str| d[k].as_str().unwrap_or("").to_string(); let n = |k: &str| d[k].as_f64().unwrap_or(0.0) as f32; let l = |k: &str| -> Vec<String> { d[k].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect() };
+    let opcoes: Vec<String> = l("opcoes");
+    let padrao = match &d["padrao"] { Value::String(x) if t("tipo") == "desenho" => Valor::Opcao(opcoes.iter().position(|o| o == x).expect("desenho")), Value::String(h) => Valor::Cor(cor(h).expect("cor")), Value::Number(_) => Valor::Numero(n("padrao")), _ => Valor::Nada };
+    Campo { id: t("id"), grupo: l("grupo"), nome: t("nome"), tipo: t("tipo"), padrao, liga: cor(&t("liga")).unwrap_or_default(), faixa: (n("min"), n("max")), opcoes, pasta: t("pasta"), alvos: l("alvos"), paleta: d["paleta"] == json!(true), canal: t("canal"), segue: t("segue") }
 }
 impl Uso {
     pub fn valor(&self, d: &Campo) -> Valor { self.valores.get(&d.id).copied().unwrap_or(d.padrao) }
@@ -40,7 +43,7 @@ impl Catalogo {
     pub fn ler(partes: &Value, paletas: &Value) -> Self {
         let t = |d: &Value, k: &str| d[k].as_str().unwrap_or("").to_string();
         let variante = |v: &Value| Variante { id: t(v, "id"), nome: t(v, "nome"), cobre: v["cobre"].as_array().into_iter().flatten().map(|x| x.as_str().unwrap().to_string()).collect(), campos: v["campos"].as_array().unwrap().iter().map(campo).collect() };
-        Self { partes: partes.as_array().expect("partes").iter().map(|p| Parte { base: t(p, "base"), nome: t(p, "nome"), aba: t(p, "aba"), lados: p["lados"] == json!(true), roupa: p["roupa"] == json!(true), padrao: t(p, "padrao"), variantes: p["variantes"].as_array().unwrap().iter().map(variante).collect() }).collect(), paletas: serde_json::from_value(paletas.clone()).expect("paletas") }
+        Self { partes: partes.as_array().expect("partes").iter().map(|p| Parte { base: t(p, "base"), nome: t(p, "nome"), aba: t(p, "aba"), lados: p["lados"] == json!(true), roupa: p["roupa"] == json!(true), padrao: t(p, "padrao"), variantes: p["variantes"].as_array().unwrap().iter().map(variante).collect() }).collect(), paletas: paletas.as_object().expect("paletas").iter().map(|(b, p)| (b.clone(), Paleta { lado: p["lado"].as_u64().unwrap() as usize, celas: serde_json::from_value(p["celas"].clone()).unwrap(), pinturas: serde_json::from_value(p["pinturas"].clone()).unwrap() })).collect() }
     }
     pub fn parte(&self, b: &str) -> Option<&Parte> { self.partes.iter().find(|p| p.base == b) }
     pub fn de_fabrica(&self) -> Usos { self.partes.iter().flat_map(|p| p.slots().into_iter().map(|s| (s, Uso { peca: p.padrao.clone(), valores: default() }))).collect() }
@@ -49,7 +52,7 @@ impl Catalogo {
     /// A cor que aparece: a do campo ou, desligada, a que ele segue. `None` = o pedaco some.
     fn cor(&self, u: &Usos, pele: [f32; 3], slot: &str, id: &str, voltas: u8) -> Option<[f32; 3]> {
         let d = self.campos(u, slot).into_iter().find(|d| d.id == id)?;
-        match u[slot].valor(d) { Valor::Cor(c) => return Some(c), Valor::Numero(_) => return None, Valor::Nada if d.segue.is_empty() || voltas == 0 => return None, _ => {} }
+        match u[slot].valor(d) { Valor::Cor(c) => return Some(c), Valor::Numero(_) | Valor::Opcao(_) => return None, Valor::Nada if d.segue.is_empty() || voltas == 0 => return None, _ => {} }
         if d.segue == "pele" { return Some(pele) }
         let (b, k) = d.segue.split_once('.')?; if b.is_empty() { return self.cor(u, pele, slot, k, voltas - 1) }
         let ss = self.parte(b)?.slots(); let lado = slot.rsplit_once('_').map(|x| x.1).unwrap_or("");
@@ -57,7 +60,6 @@ impl Catalogo {
     }
     /// Quanto esta parte balanca (1 = de fabrica).
     pub fn movimento(&self, u: &Usos, slot: &str) -> f32 { match self.campos(u, slot).into_iter().find(|d| d.canal == "movimento").map(|d| u[slot].valor(d)) { Some(Valor::Numero(n)) => n, _ => 1.0 } }
-    pub fn brilha(&self, u: &Usos) -> bool { u.iter().any(|(s, x)| self.campos(u, s).iter().any(|d| d.canal == "brilho" && matches!(x.valor(d), Valor::Numero(n) if n > 0.0))) }
     /// Pele que some sob o que esta vestido.
     pub fn coberto(&self, u: &Usos) -> Vec<String> { u.iter().filter_map(|(s, x)| self.parte(base(s))?.variantes.iter().find(|v| v.id == x.peca)).flat_map(|v| v.cobre.clone()).collect() }
     /// Pedacos opcionais que nao aparecem (unha sem cor, por exemplo), pelo nome do material.
@@ -67,37 +69,98 @@ impl Catalogo {
     /// Material -> como fica.
     pub fn pinturas(&self, u: &Usos, pele: [f32; 3]) -> BTreeMap<String, Pinta> {
         let mut r: BTreeMap<String, Pinta> = BTreeMap::new();
-        for (s, x) in u { for d in self.campos(u, s) {
-            if d.canal == "movimento" { continue }
-            let c = if let Valor::Numero(n) = x.valor(d) { [n; 3] } else { match self.cor(u, pele, s, &d.id, 4) { Some(c) => c, None => continue } };
-            for m in &d.alvos {
-                if !d.paleta { r.insert(if m == "tecido" { format!("tecido_{s}") } else { format!("tecido_{s}+{m}") }, Pinta::Cor(c)); continue }
-                let Pinta::Paleta(cs) = r.entry(format!("paleta_{s}")).or_insert(Pinta::Paleta(vec![])) else { continue }; let lugar = self.paletas[base(s)][m];
-                let i = cs.iter().position(|c| c.lugar == lugar).unwrap_or_else(|| { cs.push(Cel { lugar, baixo: [1.0; 3], cima: [1.0; 3], brilho: 0.0 }); cs.len() - 1 });
-                match d.canal.as_str() { "cima" => cs[i].cima = c, "baixo" => cs[i].baixo = c, "brilho" => cs[i].brilho = c[0], _ => { cs[i].cima = c; cs[i].baixo = c } }
+        for (s, x) in u {
+            let (campos, pal) = (self.campos(u, s), &self.paletas.get(base(s))); let mut cels = vec![];
+            for d in campos.iter().filter(|d| d.canal == "cor") {
+                let Some(c) = self.cor(u, pele, s, &d.id, 4) else { continue };
+                for m in &d.alvos {
+                    if d.paleta { if let Some(l) = pal.and_then(|p| p.celas.get(m)) { cels.push(Cel { lugar: *l, camadas: vec![Camada { forma: Forma::Cheia, cor: c, brilho: 0.0 }] }) } }
+                    else { r.insert(if m == "tecido" { format!("tecido_{s}") } else { format!("tecido_{s}+{m}") }, Pinta::Cor(c)); }
+                }
             }
-        } }
+            let Some(pal) = pal else { continue };
+            let cor = |k: &Value| self.cor(u, pele, s, k.as_str()?, 4); let achado = |k: &Value| campos.iter().find(|d| Some(d.id.as_str()) == k.as_str()).map(|d| (*d, x.valor(d)));
+            let num = |k: &Value, sem: f32| if k.is_null() { Some(sem) } else { match achado(k)?.1 { Valor::Numero(n) => Some(n), _ => None } };
+            let quatro = |v: &Value| -> [f32; 4] { std::array::from_fn(|i| v[i].as_f64().unwrap_or(0.0) as f32) };
+            for (m, cs) in &pal.pinturas { let Some(l) = pal.celas.get(m) else { continue };
+                // a camada que usa um campo que a peca nao tem fica de fora
+                let camadas: Vec<Camada> = cs.iter().filter_map(|c| { let brilho = num(&c["brilho"], 0.0)?; Some(
+                    if c["degrade"].is_array() { Camada { forma: Forma::Degrade(cor(&c["degrade"][0])?), cor: cor(&c["degrade"][1])?, brilho } }
+                    else if c["elipse"].is_array() { Camada { forma: Forma::Elipse(quatro(&c["elipse"]), false), cor: cor(&c["cor"])?, brilho } }
+                    else if c["fora"].is_array() { Camada { forma: Forma::Elipse(quatro(&c["fora"]), true), cor: cor(&c["cor"])?, brilho } }
+                    else { let (d, Valor::Opcao(i)) = achado(&c["desenho"])? else { return None }; if d.opcoes[i] == "nenhum" { return None } let mut em = quatro(&c["em"]); let e = num(&c["escala"], 1.0)?; em[2] *= e; em[3] *= e; Camada { forma: Forma::Desenho(format!("{}/{}", d.pasta, d.opcoes[i]), em), cor: cor(&c["cor"])?, brilho } }) }).collect();
+                if !camadas.is_empty() { cels.push(Cel { lugar: *l, camadas }) }
+            }
+            if !cels.is_empty() { r.insert(format!("paleta_{s}"), Pinta::Paleta(pal.lado, cels)); }
+        }
         r
     }
+    /// Roda a cada quadro: so olha os numeros de brilho, sem pintar nada.
+    pub fn brilha(&self, u: &Usos) -> bool {
+        u.iter().any(|(s, x)| self.paletas.get(base(s)).is_some_and(|p| p.pinturas.values().flatten().filter_map(|c| c["brilho"].as_str()).any(|k| self.campos(u, s).iter().any(|d| d.id == k && matches!(x.valor(d), Valor::Numero(n) if n > 0.0)))))
+    }
 }
-/// Um pedaco da paleta: uma cor (cima = baixo) ou um degrade.
-#[derive(Clone, PartialEq, Debug)] pub struct Cel { lugar: [usize; 4], baixo: [f32; 3], cima: [f32; 3], brilho: f32 }
-impl Cel { pub fn brilha(&self) -> bool { self.brilho > 0.0 } }
-#[derive(Clone, PartialEq, Debug)] pub enum Pinta { Cor([f32; 3]), Paleta(Vec<Cel>) }
-const LADO: usize = 64;
-/// A paleta de um encaixe e so a parte que brilha. No alfa da primeira: quanto brilha (o cel shading usa). A mesma conta esta no Blender (painel_pecas.py, "pintar_paleta").
-pub fn paleta(cs: &[Cel]) -> (Image, Image) {
-    let s = |c: [f32; 3]| { let x = Srgba::from(LinearRgba::rgb(c[0], c[1], c[2])); [x.red, x.green, x.blue] }; let b = |x: f32| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
-    let (mut cor, mut luz) = (vec![255u8; LADO * LADO * 4], vec![0u8; LADO * LADO * 4]);
-    for p in cor.chunks_exact_mut(4) { p[3] = 0 } for p in luz.chunks_exact_mut(4) { p[3] = 255 }
-    for c in cs { let ([x, y, w, h], a, z) = (c.lugar, s(c.baixo), s(c.cima)); for j in 0..h {
-        let t = (((j as f32 + 0.5) / h as f32 - 0.15) / 0.7).clamp(0.0, 1.0); let t = t * t * (3.0 - 2.0 * t); let k: [f32; 3] = std::array::from_fn(|i| a[i] + (z[i] - a[i]) * t);
-        let l = { let x = LinearRgba::from(Srgba::rgb(k[0], k[1], k[2])) * c.brilho; s([x.red, x.green, x.blue]) };
-        for i in x..x + w { let o = ((LADO - 1 - y - j) * LADO + i) * 4; // na imagem a primeira linha e a de cima
-            for q in 0..3 { cor[o + q] = b(k[q]); luz[o + q] = b(l[q]) } cor[o + 3] = b(c.brilho) }
+/// Uma camada de pintura. Medidas de -1 a 1 dentro da area.
+#[derive(Clone, PartialEq, Debug)] pub struct Camada { forma: Forma, cor: [f32; 3], brilho: f32 }
+#[derive(Clone, PartialEq, Debug)] pub enum Forma { Cheia, /** cor de baixo */ Degrade([f32; 3]), /** x, y, largura, altura; pintar por fora? */ Elipse([f32; 4], bool), /** arquivo e lugar */ Desenho(String, [f32; 4]) }
+/// Um pedaco da paleta e o que esta pintado nele, de tras para a frente.
+#[derive(Clone, PartialEq, Debug)] pub struct Cel { lugar: [usize; 4], camadas: Vec<Camada> }
+#[derive(Clone, PartialEq, Debug)] pub enum Pinta { Cor([f32; 3]), Paleta(usize, Vec<Cel>) }
+impl Pinta { pub fn brilha(&self) -> bool { matches!(self, Pinta::Paleta(_, cs) if cs.iter().any(|c| c.camadas.iter().any(|x| x.brilho > 0.0))) } }
+/// Os PNGs de assets/desenhos, lidos uma vez: "iris/raios" -> largura, altura, pontos.
+static DESENHOS: LazyLock<BTreeMap<String, (usize, usize, Vec<u8>)>> = LazyLock::new(|| {
+    let raiz = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/desenhos"); let mut r = BTreeMap::new();
+    for d in std::fs::read_dir(raiz).into_iter().flatten().flatten() { for f in std::fs::read_dir(d.path()).into_iter().flatten().flatten() {
+        let (n, p) = (f.file_name().to_string_lossy().to_string(), d.file_name().to_string_lossy().to_string()); let Some(n) = n.strip_suffix(".png") else { continue };
+        let lido = std::fs::read(f.path()).ok().and_then(|b| Image::from_buffer(&b, ImageType::Extension("png"), CompressedImageFormats::NONE, true, default(), RenderAssetUsages::default()).ok().and_then(|im| im.convert(TextureFormat::Rgba8UnormSrgb)));
+        match lido { Some(im) if im.texture_descriptor.format == TextureFormat::Rgba8UnormSrgb => { let t = im.size(); r.insert(format!("{p}/{n}"), (t.x as usize, t.y as usize, im.data.unwrap_or_default())); } _ => eprintln!("DESENHO com erro: {p}/{n}") }
     } }
-    let im = |px: Vec<u8>| { let mut im = Image::new(Extent3d { width: LADO as u32, height: LADO as u32, depth_or_array_layers: 1 }, TextureDimension::D2, px, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::default()); im.sampler = bevy::image::ImageSampler::linear(); im };
-    (im(cor), im(luz))
+    r
+});
+impl Camada {
+    /// Cor (0 a 1, como na tela) e o quanto cobre o ponto (x, y de -1 a 1). A mesma conta esta no Blender (painel_pecas.py, "camada").
+    fn ponto(&self, des: Option<&(usize, usize, Vec<u8>)>, x: f32, y: f32, w: f32, h: f32) -> ([f32; 3], f32) {
+        let s = |c: [f32; 3]| { let x = Srgba::from(LinearRgba::rgb(c[0], c[1], c[2])); [x.red, x.green, x.blue] };
+        match &self.forma {
+            Forma::Cheia => (self.cor, 1.0), // ja vem pronta (ver paleta)
+            Forma::Degrade(a) => { let (a, z) = (s(*a), self.cor); let t = (((y + 1.0) / 2.0 - 0.15) / 0.7).clamp(0.0, 1.0); let t = t * t * (3.0 - 2.0 * t); (std::array::from_fn(|i| a[i] + (z[i] - a[i]) * t), 1.0) }
+            Forma::Elipse([cx, cy, rx, ry], fora) => { let d = (1.0 - (((x - cx) / rx).powi(2) + ((y - cy) / ry).powi(2)).sqrt()) * (rx * w).min(ry * h) / 2.0; (self.cor, (if *fora { -d } else { d } + 0.5).clamp(0.0, 1.0)) }
+            Forma::Desenho(_, [cx, cy, rx, ry]) => {
+                let Some((dw, dh, px)) = des else { return (self.cor, 0.0) }; let (u, v) = ((x - cx) / rx, (y - cy) / ry); if u.abs() > 1.0 || v.abs() > 1.0 { return (self.cor, 0.0) }
+                let (fx, fy) = (((u + 1.0) / 2.0 * *dw as f32 - 0.5).clamp(0.0, (dw - 1) as f32), ((v + 1.0) / 2.0 * *dh as f32 - 0.5).clamp(0.0, (dh - 1) as f32)); let (i, j) = (fx as usize, fy as usize); let (i2, j2) = ((i + 1).min(dw - 1), (j + 1).min(dh - 1)); let (fx, fy) = (fx - i as f32, fy - j as f32);
+                let p = |i: usize, j: usize, q: usize| px[((dh - 1 - j) * dw + i) * 4 + q] as f32 / 255.0; // no arquivo a primeira linha e a de cima
+                let q = |q: usize| (p(i, j, q) * (1.0 - fx) + p(i2, j, q) * fx) * (1.0 - fy) + (p(i, j2, q) * (1.0 - fx) + p(i2, j2, q) * fx) * fy;
+                ([q(0) * self.cor[0], q(1) * self.cor[1], q(2) * self.cor[2]], q(3))
+            }
+        }
+    }
+}
+/// A paleta de um encaixe e so a parte que brilha. No alfa da primeira: quanto brilha (o cel shading usa).
+pub fn paleta(lado: usize, cs: &[Cel]) -> (Image, Image) {
+    let s = |c: [f32; 3]| { let x = Srgba::from(LinearRgba::rgb(c[0], c[1], c[2])); [x.red, x.green, x.blue] }; let b = |x: f32| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let (mut cor, mut luz) = (vec![255u8; lado * lado * 4], vec![0u8; lado * lado * 4]);
+    for p in cor.chunks_exact_mut(4) { p[3] = 0 } for p in luz.chunks_exact_mut(4) { p[3] = 255 }
+    for c in cs {
+        let [x0, y0, w, h] = c.lugar; let camadas: Vec<(Camada, Option<&(usize, usize, Vec<u8>)>)> = c.camadas.iter().map(|k| (Camada { cor: s(k.cor), ..k.clone() }, if let Forma::Desenho(n, _) = &k.forma { DESENHOS.get(n) } else { None })).collect();
+        for j in 0..h { for i in 0..w {
+            let (x, y) = ((i as f32 + 0.5) / w as f32 * 2.0 - 1.0, (j as f32 + 0.5) / h as f32 * 2.0 - 1.0); let (mut k, mut br) = ([1.0f32; 3], 0.0f32);
+            for (c, d) in &camadas { let (q, a) = c.ponto(*d, x, y, w as f32, h as f32); for n in 0..3 { k[n] += (q[n] - k[n]) * a } br += (c.brilho - br) * a }
+            let o = ((lado - 1 - y0 - j) * lado + x0 + i) * 4; for n in 0..3 { cor[o + n] = b(k[n]) } cor[o + 3] = b(br);
+            if br > 0.0 { let l = LinearRgba::from(Srgba::rgb(k[0], k[1], k[2])) * br; let l = s([l.red, l.green, l.blue]); for n in 0..3 { luz[o + n] = b(l[n]) } }
+        } }
+    }
+    (imagem(lado, cor), imagem(lado, luz))
+}
+/// Com versoes menores (de longe nao cintila). Para quando um quadradinho da paleta teria menos de 4 pontos.
+fn imagem(lado: usize, px: Vec<u8>) -> Image {
+    let (mut todos, mut nivel, mut l, mut n) = (px.clone(), px, lado, 1u32);
+    while l / 2 / 8 >= 4 {
+        let m = l / 2; let mut v = vec![0u8; m * m * 4];
+        for j in 0..m { for i in 0..m { for q in 0..4 { let p = |a: usize, b: usize| nivel[((j * 2 + b) * l + i * 2 + a) * 4 + q] as u32; v[(j * m + i) * 4 + q] = ((p(0, 0) + p(1, 0) + p(0, 1) + p(1, 1) + 2) / 4) as u8 } } }
+        todos.extend(&v); nivel = v; l = m; n += 1;
+    }
+    let mut im = Image::new_uninit(Extent3d { width: lado as u32, height: lado as u32, depth_or_array_layers: 1 }, TextureDimension::D2, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::default());
+    im.texture_descriptor.mip_level_count = n; im.data = Some(todos); im.sampler = bevy::image::ImageSampler::linear(); im
 }
 // ---------- na ficha: {"olho": {"peca": ..., "iris": {"cima": ...}}}, ou "olho_E" e "olho_D" quando os lados sao diferentes. So o que nao esta de fabrica ----------
 fn escreve_um(cat: &Catalogo, u: &Usos, s: &str) -> Value {
@@ -106,6 +169,7 @@ fn escreve_um(cat: &Catalogo, u: &Usos, s: &str) -> Value {
         let v = match (u[s].valor(d), d.padrao) {
             (Valor::Cor(a), Valor::Cor(b)) if hexa(a) == hexa(b) => continue, (Valor::Cor(a), _) => json!(hexa(a)),
             (Valor::Numero(a), Valor::Numero(b)) if (a - b).abs() < 0.0005 => continue, (Valor::Numero(a), _) => json!((a as f64 * 1000.0).round() / 1000.0),
+            (Valor::Opcao(a), b) => if b == Valor::Opcao(a) { continue } else { json!(d.opcoes[a]) },
             (Valor::Nada, Valor::Nada) => continue, (Valor::Nada, _) => Value::Null,
         };
         let mut x = &mut j; let ids: Vec<&str> = d.id.split('.').collect(); for g in &ids[..ids.len() - 1] { if x.get(g).is_none() { x[*g] = json!({}) } x = &mut x[*g]; } x[ids[ids.len() - 1]] = v;
@@ -134,7 +198,7 @@ pub fn le(cat: &Catalogo, j: Option<&Value>, avisos: &mut Vec<String>) -> Usos {
         for k in &tem { if !cs.iter().any(|d| &d.id == k) { avisos.push(format!("'{s}.{k}' nao vale para {}", uso.peca)) } }
         for d in &cs {
             let Some(y) = x.pointer(&format!("/{}", d.id.replace('.', "/"))) else { continue };
-            let v = if y.is_null() && d.tipo == "cor_opcional" { Some(Valor::Nada) } else if d.tipo == "numero" { y.as_f64().map(|n| { let n = n as f32; if n < d.faixa.0 || n > d.faixa.1 { avisos.push(format!("{s}.{} fora da faixa", d.id)) } Valor::Numero(n.clamp(d.faixa.0, d.faixa.1)) }) } else { y.as_str().and_then(cor).map(Valor::Cor) };
+            let v = if y.is_null() && d.tipo == "cor_opcional" { Some(Valor::Nada) } else if d.tipo == "numero" { y.as_f64().map(|n| { let n = n as f32; if n < d.faixa.0 || n > d.faixa.1 { avisos.push(format!("{s}.{} fora da faixa", d.id)) } Valor::Numero(n.clamp(d.faixa.0, d.faixa.1)) }) } else if d.tipo == "desenho" { d.opcoes.iter().position(|o| y.as_str() == Some(o)).map(Valor::Opcao) } else { y.as_str().and_then(cor).map(Valor::Cor) };
             match v { Some(v) => uso.por(d, v), None => avisos.push(format!("{s}.{} com erro", d.id)) }
         }
     } }
@@ -176,8 +240,17 @@ mod tests {
     }
     #[test] fn unha_sem_cor_some() { let c = cat(); let mut u = c.de_fabrica(); assert!(c.desligados(&u).contains("tecido_mao_E+unha")); u.get_mut("mao_E").unwrap().valores.insert("unha".into(), Valor::Cor([1.0, 0.0, 0.0])); let f = c.desligados(&u); assert!(!f.contains("tecido_mao_E+unha") && f.contains("tecido_mao_D+unha")); }
     #[test] fn paleta_pinta_no_lugar() {
-        let (a, l) = paleta(&[Cel { lugar: [0, 0, 32, 64], baixo: [0.0; 3], cima: [1.0; 3], brilho: 1.0 }, Cel { lugar: [32, 8, 8, 8], baixo: [1.0, 0.0, 0.0], cima: [1.0, 0.0, 0.0], brilho: 0.0 }]);
+        let cheia = |cor| Camada { forma: Forma::Cheia, cor, brilho: 0.0 };
+        let (a, l) = paleta(64, &[Cel { lugar: [0, 0, 32, 64], camadas: vec![Camada { forma: Forma::Degrade([0.0; 3]), cor: [1.0; 3], brilho: 1.0 }] }, Cel { lugar: [32, 8, 8, 8], camadas: vec![cheia([1.0, 0.0, 0.0])] }]);
         let (a, l) = (a.data.unwrap(), l.data.unwrap()); let px = |d: &[u8], x: usize, y: usize| { let o = ((63 - y) * 64 + x) * 4; [d[o], d[o + 1], d[o + 2], d[o + 3]] };
         assert_eq!(px(&a, 5, 63), [255, 255, 255, 255]); assert_eq!(px(&a, 5, 0), [0, 0, 0, 255]); assert_eq!(px(&a, 33, 9), [255, 0, 0, 0]); assert_eq!(px(&l, 33, 9), [0, 0, 0, 255]); assert_eq!(px(&l, 5, 63), [255; 4]); assert_eq!(px(&a, 33, 7), [255, 255, 255, 0]);
+        assert_eq!(a.len(), (64 * 64 + 32 * 32) * 4); assert_eq!(paleta(256, &[]).0.texture_descriptor.mip_level_count, 4);
     }
+    #[test] fn camadas_uma_sobre_a_outra() {
+        let k = |forma, cor| Camada { forma, cor, brilho: 0.0 }; let (a, _) = paleta(64, &[Cel { lugar: [0, 0, 64, 64], camadas: vec![k(Forma::Cheia, [0.0, 0.0, 1.0]), k(Forma::Elipse([0.0, 0.0, 0.5, 0.5], false), [1.0, 0.0, 0.0]), k(Forma::Elipse([0.0, 0.0, 0.9, 0.9], true), [0.0, 1.0, 0.0]), k(Forma::Desenho("pupila/redonda".into(), [0.0, 0.0, 0.2, 0.2]), [1.0; 3])] }]);
+        let a = a.data.unwrap(); let px = |x: usize, y: usize| { let o = ((63 - y) * 64 + x) * 4; [a[o], a[o + 1], a[o + 2]] };
+        assert_eq!(px(32, 32), [255; 3]); assert_eq!(px(42, 32), [255, 0, 0]); assert_eq!(px(54, 32), [0, 0, 255]); assert_eq!(px(0, 0), [0, 255, 0]);
+    }
+    #[test] fn todo_desenho_da_lista_existe() { for p in &cat().partes { for v in &p.variantes { for d in v.campos.iter().filter(|d| d.tipo == "desenho") { for o in d.opcoes.iter().filter(|o| *o != "nenhum") { assert!(DESENHOS.contains_key(&format!("{}/{o}", d.pasta)), "{o}") } } } } }
+    #[test] fn desenho_vai_na_ficha() { let (u, a) = lido(json!({"olho": {"peca": "anime", "iris": {"desenho": "raios"}, "pupila": {"forma": "gato", "tamanho": 1.3}}})); assert!(a.is_empty(), "{a:?}"); assert_eq!(escreve(&cat(), &u)["olho"], json!({"peca": "anime", "iris": {"desenho": "raios"}, "pupila": {"forma": "gato", "tamanho": 1.3}})); assert_eq!(lido(json!({"olho": {"pupila": {"forma": "dragao"}}})).1.len(), 2); }
 }

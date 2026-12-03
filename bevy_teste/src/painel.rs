@@ -20,6 +20,7 @@ const GRUPOS: [(&str, &[&str]); 4] = [("Geral", &["altura", "cabeca", "pescoco"]
 fn nome(id: &str) -> String {
     let t = match id {
         "cabeca" => "Cabeça", "pescoco" => "Pescoço", "braco_comp" | "perna_comp" => "Comprimento", "braco_gross" | "perna_gross" => "Grossura", "mao" => "Mão", "pe" => "Pé",
+        "aneis" => "Anéis", "coracao" => "Coração", "petalas" => "Pétalas",
         "duvida" => "Dúvida", "boca_fechada" => "Fechada", "piscar" => "Fechar", "olho_feliz" => "Feliz", "olho_bravo" => "Bravo", "olho_triste" => "Triste", "olho_sono" => "Sono", "olho_susto" => "Susto",
         "sobr_sobe" => "Subir", "sobr_brava" => "Brava", "sobr_triste" => "Triste", "boca_sorriso" => "Sorriso", "boca_riso" => "Riso", "boca_triste" => "Triste", "boca_brava" => "Brava", "boca_susto" => "Susto", "boca_reta" => "Reta", "olhar_esq" => "Para a esquerda", "olhar_dir" => "Para a direita", "olhar_cima" => "Para cima", "olhar_baixo" => "Para baixo",
         _ => { let mut c = id.replace('_', " ").chars().collect::<Vec<_>>(); if let Some(x) = c.first_mut() { *x = x.to_ascii_uppercase() } return c.into_iter().collect() }
@@ -92,6 +93,10 @@ fn aba_ficha(ui: &mut egui::Ui, est: &mut Estado, med: &mut Medidas, fichas: &mu
 /// Um campo numa linha. Devolve o valor novo.
 fn linha(ui: &mut egui::Ui, id: &str, rotulo: &str, d: &Campo, v: Valor) -> Option<Valor> {
     if let Valor::Numero(n) = v { let mut l = [(rotulo.to_string(), n, d.faixa.0, d.faixa.1, true)]; return deslizes(ui, id, &mut l).map(|_| Valor::Numero(l[0].1)) }
+    if let Valor::Opcao(i) = v {
+        ui.label(rotulo); let l: Vec<(String, String)> = d.opcoes.iter().map(|x| (x.clone(), nome(x))).collect();
+        return opcoes(ui, Some(&d.opcoes[i]), &l).and_then(|x| d.opcoes.iter().position(|o| *o == x)).map(Valor::Opcao)
+    }
     ui.horizontal(|ui| {
         let mut liga = v != Valor::Nada; let mut c = if let Valor::Cor(c) = v { c } else { d.liga };
         let mudou = if d.tipo == "cor_opcional" { ui.checkbox(&mut liga, rotulo).changed() } else { ui.label(rotulo); false };

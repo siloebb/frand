@@ -19,6 +19,7 @@ Situação: **fase de testes**. O que já funciona, o que falta e o que aprendem
 | `blender/corpos/` | Um arquivo por corpo: malha base, divisões e encaixes |
 | `blender/partes/` | Um arquivo por parte (olho, mão, cabelo, camisa...): as peças, a receita e o que dá para mudar em cada uma |
 | `blender/penteados.json` | Os penteados prontos |
+| `blender/desenhos/` | Os PNGs da íris e da pupila. Colocou um arquivo, virou opção (depois de gerar de novo) |
 | `blender/expressoes.json` | A receita das bocas, pálpebras, sobrancelhas e expressões prontas |
 | `blender/partes_*.blend` | As cenas prontas, uma por corpo. São geradas por script: mudança feita à mão se perde |
 | `bevy_teste/` | O teste no Bevy, com painel e cel shading |

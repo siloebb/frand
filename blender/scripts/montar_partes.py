@@ -41,22 +41,23 @@ def novo_mat(nome, cor):
     return m
 for k, c in CORES.items():
     MATS[k] = novo_mat('parte_' + k, c); MATS[k]['cor_parte'] = c
-# paleta: uma imagem de 64x64 por encaixe (olho_E, boca...). Cada cor ocupa um quadradinho e o degrade, uma faixa em pe: a peca inteira vira um desenho so
-LADO_P, CELULA, AREA = 64, 8, 32
-AREAS = {b: sorted({m for v in ps['variantes'] for d in partes.campos(PADROES, ps, v) if d['canal'] == 'cima' for m in partes.materiais(d)}) for b, ps in PARTES.items()}
+# paleta: uma imagem por encaixe (olho_E, boca...). Cada cor ocupa um quadradinho; a area pintada em camadas (a iris) fica a esquerda. A peca inteira vira um desenho so
+LADO_P = {b: 256 if ps.get('pinturas') else 64 for b, ps in PARTES.items()}; AREA = 192
+AREAS = {b: sorted(ps.get('pinturas', {})) for b, ps in PARTES.items()}
 CELAS, USOU = defaultdict(dict), defaultdict(set)      # lugar de cada cor na paleta da parte; o que cada peca usa
 def celula(b, m):
     cs = CELAS[b]
     if m not in cs:
-        if m in AREAS[b]: cs[m] = (AREAS[b].index(m) * AREA, 0, AREA, LADO_P)
+        L = LADO_P[b]; q = L // 8; w = AREA // max(len(AREAS[b]), 1)
+        if m in AREAS[b]: cs[m] = (AREAS[b].index(m) * w, 0, w, L)
         else:
-            x0 = len(AREAS[b]) * AREA; n = sum(k not in AREAS[b] for k in cs); por = LADO_P // CELULA; cs[m] = (x0 + n // por * CELULA, n % por * CELULA, CELULA, CELULA)
-        assert cs[m][0] + cs[m][2] <= LADO_P, (b, 'paleta cheia')
+            x0 = AREA if AREAS[b] else 0; n = sum(k not in AREAS[b] for k in cs); cs[m] = (x0 + n // 8 * q, n % 8 * q, q, q)
+        assert cs[m][0] + cs[m][2] <= LADO_P[b], (b, 'paleta cheia')
     return cs[m]
 def com_paleta(slot):
     m = novo_mat('paleta_' + slot, (1, 1, 1)); nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs['Emission Strength'].default_value = 0
     for nome, entra in (('brilho_', 'Emission Color'), ('paleta_', 'Base Color')):
-        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.new(nome + slot, LADO_P, LADO_P); t.interpolation = 'Linear'; t.extension = 'EXTEND'; nt.links.new(t.outputs['Color'], b.inputs[entra])
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.new(nome + slot, *[LADO_P[slot.split('_')[0]]] * 2); t.interpolation = 'Linear'; t.extension = 'EXTEND'; nt.links.new(t.outputs['Color'], b.inputs[entra])
     nt.nodes.active = t; t.select = True; return m
 def material(nome, m):
     """Material de uma face e o quadradinho dela na paleta. Pele: o da parte. "tecido": recebe luz e contorno. O resto: cor chapada, na paleta."""
@@ -262,7 +263,7 @@ def objeto(nome, pts, faces, mats, pesos, normais_fixas, col, uvs=None):
         mt, c = material(nome, m)
         if mt not in usados: usados.append(mt); me.materials.append(mt)
         me.polygons[i].material_index = usados.index(mt)
-        if c: uvs[i] = [((c[0] + (.5 if m not in AREAS[nome.split('_')[0]] else min(max(u, 0), 1)) * c[2]) / LADO_P, (c[1] + (.5 if m not in AREAS[nome.split('_')[0]] else v) * c[3]) / LADO_P) for u, v in uvs[i]]
+        if c: b = nome.split('_')[0]; ar = m in AREAS[b]; uvs[i] = [((c[0] + (min(max(u, 0), 1) if ar else .5) * c[2]) / LADO_P[b], (c[1] + (min(max(v, 0), 1) if ar else .5) * c[3]) / LADO_P[b]) for u, v in uvs[i]]
     me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
     if uvs:
         lay = me.uv_layers.new(name='UVMap'); k = 0
@@ -397,11 +398,11 @@ def loft(slot, variante, aneis, ux, uy, osso, extra=None, centro=None, grade=Non
         pesos.append({G[osso]: 1.0} if osso else PESO[kd.find(o)[1]]); uvv.append((.5, 1))
     mat = aneis[-1][1] or base
     for (_, i), (_, j) in zip(ant, ant[1:] + ant[:1]): faces.append(([i, j, ci], mat))
-    for rings, mat, *uvf in (extra or []):     # discos soltos (iris, pupila), em aneis para seguir a curva; uvf: altura de 0 a 1 para o degrade
+    for rings, mat, *uvf in (extra or []):     # discos soltos (iris, pupila), em aneis para seguir a curva; uvf: lugar de cada ponto na area pintada, de 0 a 1
         ini = len(pts); nr, nm = len(rings), len(rings[0])
         for ps in rings:
-            for p in ps: pts.append(p); pesos.append(PESO[kd.find(p)[1]]); uvv.append((.5, uvf[0](p) if uvf else .5))
-        ci = len(pts); o = sum(rings[-1], Vector()) / nm; pts.append(o); pesos.append(PESO[kd.find(o)[1]]); uvv.append((.5, uvf[0](o) if uvf else .5))
+            for p in ps: pts.append(p); pesos.append(PESO[kd.find(p)[1]]); uvv.append(uvf[0](p) if uvf else (.5, .5))
+        ci = len(pts); o = sum(rings[-1], Vector()) / nm; pts.append(o); pesos.append(PESO[kd.find(o)[1]]); uvv.append(uvf[0](o) if uvf else (.5, .5))
         for a in range(nr - 1):
             for j in range(nm): faces.append(([ini + a * nm + j, ini + a * nm + (j + 1) % nm, ini + (a + 1) * nm + (j + 1) % nm, ini + (a + 1) * nm + j], mat))
         for j in range(nm): faces.append(([ini + (nr - 1) * nm + j, ini + (nr - 1) * nm + (j + 1) % nm, ci], mat))
@@ -646,9 +647,9 @@ for L, sx in (('E', 1), ('D', -1)):
             ps = pele_entre(bd, xf, prof=lambda t, j: (.0014 * t * max(0, sin(TN[j])) if fechado(fecha) else 0))
             ki = fecha.get('iris', 1) if isinstance(fecha, dict) else 1
             gx, gz = fecha.get('olhar', (0, 0)) if isinstance(fecha, dict) else (0, 0); gx *= forma(tipo, 0, 1)[0] - .005 if tipo == 'amendoado' else forma(tipo, 0, 1)[0]; gz *= forma(tipo, pi / 2, 1)[1]; cz_ = dz + gz; a_, b_ = rx * ki, rz * ki
-            def alto(q): return min(max((q.z - ce.z - (dz - rz)) / (2 * rz), 0), 1)      # 0 embaixo da iris, 1 em cima
+            def lugar(q): return min(max((q.x - ce.x + rx) / (2 * rx), 0), 1), min(max((q.z - ce.z - (dz - rz)) / (2 * rz), 0), 1)      # 0 a 1 dentro da iris
             return (ps + [pele(anel_o(1.07, fecha)[0]), anel_o(1.01, fecha), anel_o(.97, fecha), anel_o(.93, fecha, 'cilio'), fundo(.80)],
-                    [(disco(a_, b_, -.0054, gx, cz_), 'iris_aro'), (disco(a_ * .88, b_ * .89, -.0046, gx, cz_), 'iris', alto), (disco(a_ * .60, b_ * .30, -.0043, gx, cz_ - b_ * .52), 'iris_luz'), (disco(a_ * .42, b_ * .48, -.0040, gx, cz_ + b_ * .06), 'pupila'),
+                    [(disco(a_, b_, -.0050, gx, cz_), 'iris', lugar),
                      (disco(a_ * .30, b_ * .27, -.0034, gx - a_ * .36, cz_ + b_ * .42), 'reflexo'), (disco(a_ * .14, b_ * .12, -.0034, gx + a_ * .40, cz_ - b_ * .44), 'reflexo')], cilio(fecha) + sombra(fecha) + dobra(fecha))
         an_a, ex_a, ti_a = olho(False)
         fim_o = lambda q: (pt(q.x - ce.x, q.z - ce.z, -.0070), None)
@@ -805,18 +806,22 @@ for b_, R_ in ROUPAS_P.items():
             ob['slot'] = slot_; ob['roupa'] = b_; ob['variante'] = var_; ob['ativa'] = var_ == R_['padrao']; ob['cobre'] = ','.join(rec.get('cobre', [])); ob.hide_viewport = ob.hide_render = not ob['ativa']
             print('ROUPA', ob.name, 'v', len(dados[0]), 'f', len(dados[1]))
 # o que cada peca deixa mudar: so os campos que ela tem como usar
-def usa(b, v): return lambda d: '*mola' in USOU[b, v] if d['canal'] == 'movimento' else bool(set(partes.materiais(d)) & USOU[b, v])
+def usa(b, v): return lambda d: '*mola' in USOU[b, v] if d['canal'] == 'movimento' else bool((set(partes.materiais(d)) | {m for m, x in partes.pintam(PARTES[b]).items() if d['id'] in x}) & USOU[b, v])
 INFO = {}
 for b_, p_ in PARTES.items():
     INFO[b_] = {k: p_.get(k, x) for k, x in (('nome', b_), ('aba', ''), ('ordem', 0), ('lados', False), ('padrao', ''))} | dict(roupa=p_.get('tipo') == 'roupa', variantes={})
     for v_, r_ in p_['variantes'].items():
         cs_ = partes.campos(PADROES, p_, v_, usa(b_, v_))
-        for d in cs_: d['alvos'] = [m for m in partes.materiais(d) if m in USOU[b_, v_]]; d.pop('material', None); d['paleta'] = bool(d['alvos']) and d['alvos'][0] in CELAS[b_]
+        for d in cs_: d['alvos'] = [m for m in partes.materiais(d) if m in USOU[b_, v_]]; d.pop('material', None); d.update(canal='pintura', alvos=[m for m, x in partes.pintam(p_).items() if d['id'] in x]) if not d['alvos'] and d['canal'] == 'cor' else None; d['paleta'] = bool(d['alvos']) and d['alvos'][0] in CELAS[b_]
         sobra_ = USOU[b_, v_] - {m for d in cs_ for m in d['alvos']} - {'*mola'}; assert not sobra_, f'{b_} {v_}: sem campo para pintar {sobra_}'
         INFO[b_]['variantes'][v_] = dict(nome=r_.get('nome', ''), cobre=r_.get('cobre', []), campos=cs_)
     objs = {(o['slot'], o['variante']) for o in bpy.data.objects if 'slot' in o and o['slot'].split('_')[0] == b_}; slots_ = [b_ + '_E', b_ + '_D'] if p_.get('lados') else [b_]
     assert objs == {(s, v) for s in slots_ for v in p_['variantes']}, (b_, objs ^ {(s, v) for s in slots_ for v in p_['variantes']})
-bpy.context.scene['partes'] = json.dumps(INFO, ensure_ascii=False); bpy.context.scene['paletas'] = json.dumps(CELAS)
+bpy.context.scene['partes'] = json.dumps(INFO, ensure_ascii=False); bpy.context.scene['paletas'] = json.dumps({b: dict(lado=LADO_P[b], celas=c, pinturas=PARTES[b].get('pinturas', {})) for b, c in CELAS.items()})
+for b_, p_ in PARTES.items():
+    for m_, x_ in partes.pintam(p_).items(): assert x_ <= {d['id'] for v_ in p_['variantes'] for d in partes.campos(PADROES, p_, v_)}, (b_, m_, 'pintura usa campo que nao existe')
+for x_, ns_ in PADROES['desenhos'].items():
+    for n_ in ns_: im_ = bpy.data.images.load(os.path.join(AQUI, '..', 'desenhos', x_, n_ + '.png')); im_.name = f'desenho_{x_}_{n_}'; im_.pack(); im_.use_fake_user = True
 print('PALETAS', {b: len(c) for b, c in CELAS.items()}, 'CAMPOS', {b: max(len(v['campos']) for v in i['variantes'].values()) for b, i in INFO.items()})
 
 # mapa "cobre" na malha do corpo: cada face guarda, num numero, quais roupas a escondem (1 = a primeira da lista, 2 = a segunda, 4 = a terceira...)

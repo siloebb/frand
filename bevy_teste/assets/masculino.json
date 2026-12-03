@@ -683,11 +683,11 @@
        "nome": "Cor em cima",
        "tipo": "cor",
        "padrao": "#0C4A50",
-       "canal": "cima",
        "id": "iris.cima",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
         "iris"
        ],
@@ -697,11 +697,11 @@
        "nome": "Cor embaixo",
        "tipo": "cor",
        "padrao": "#3FC9A0",
-       "canal": "baixo",
        "id": "iris.baixo",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
         "iris"
        ],
@@ -715,9 +715,9 @@
        "grupo": [
         "Íris"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "iris_luz"
+        "iris"
        ],
        "paleta": true
       },
@@ -729,9 +729,48 @@
        "grupo": [
         "Íris"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "iris_aro"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Desenho",
+       "tipo": "desenho",
+       "pasta": "iris",
+       "padrao": "nenhum",
+       "id": "iris.desenho",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "aneis",
+        "brilhos",
+        "coracao",
+        "espiral",
+        "estrela",
+        "petalas",
+        "raios"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor do desenho",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "iris.cor_desenho",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -741,14 +780,38 @@
        "padrao": 0,
        "min": 0,
        "max": 1,
-       "canal": "brilho",
        "id": "iris.incandescencia",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
-        "iris",
-        "iris_luz"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Forma",
+       "tipo": "desenho",
+       "pasta": "pupila",
+       "padrao": "redonda",
+       "id": "pupila.forma",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "coracao",
+        "cruz",
+        "estrela",
+        "fenda",
+        "gato",
+        "losango",
+        "redonda"
+       ],
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -760,9 +823,25 @@
        "grupo": [
         "Pupila"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "pupila"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Tamanho",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0.4,
+       "max": 1.8,
+       "id": "pupila.tamanho",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -833,11 +912,11 @@
        "nome": "Cor em cima",
        "tipo": "cor",
        "padrao": "#0C4A50",
-       "canal": "cima",
        "id": "iris.cima",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
         "iris"
        ],
@@ -847,11 +926,11 @@
        "nome": "Cor embaixo",
        "tipo": "cor",
        "padrao": "#3FC9A0",
-       "canal": "baixo",
        "id": "iris.baixo",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
         "iris"
        ],
@@ -865,9 +944,9 @@
        "grupo": [
         "Íris"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "iris_luz"
+        "iris"
        ],
        "paleta": true
       },
@@ -879,9 +958,48 @@
        "grupo": [
         "Íris"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "iris_aro"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Desenho",
+       "tipo": "desenho",
+       "pasta": "iris",
+       "padrao": "nenhum",
+       "id": "iris.desenho",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "aneis",
+        "brilhos",
+        "coracao",
+        "espiral",
+        "estrela",
+        "petalas",
+        "raios"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor do desenho",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "iris.cor_desenho",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -891,14 +1009,38 @@
        "padrao": 0,
        "min": 0,
        "max": 1,
-       "canal": "brilho",
        "id": "iris.incandescencia",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
-        "iris",
-        "iris_luz"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Forma",
+       "tipo": "desenho",
+       "pasta": "pupila",
+       "padrao": "redonda",
+       "id": "pupila.forma",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "coracao",
+        "cruz",
+        "estrela",
+        "fenda",
+        "gato",
+        "losango",
+        "redonda"
+       ],
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -910,9 +1052,25 @@
        "grupo": [
         "Pupila"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "pupila"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Tamanho",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0.4,
+       "max": 1.8,
+       "id": "pupila.tamanho",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -983,11 +1141,11 @@
        "nome": "Cor em cima",
        "tipo": "cor",
        "padrao": "#0C4A50",
-       "canal": "cima",
        "id": "iris.cima",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
         "iris"
        ],
@@ -997,11 +1155,11 @@
        "nome": "Cor embaixo",
        "tipo": "cor",
        "padrao": "#3FC9A0",
-       "canal": "baixo",
        "id": "iris.baixo",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
         "iris"
        ],
@@ -1015,9 +1173,9 @@
        "grupo": [
         "Íris"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "iris_luz"
+        "iris"
        ],
        "paleta": true
       },
@@ -1029,9 +1187,48 @@
        "grupo": [
         "Íris"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "iris_aro"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Desenho",
+       "tipo": "desenho",
+       "pasta": "iris",
+       "padrao": "nenhum",
+       "id": "iris.desenho",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "aneis",
+        "brilhos",
+        "coracao",
+        "espiral",
+        "estrela",
+        "petalas",
+        "raios"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor do desenho",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "iris.cor_desenho",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -1041,14 +1238,38 @@
        "padrao": 0,
        "min": 0,
        "max": 1,
-       "canal": "brilho",
        "id": "iris.incandescencia",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
-        "iris",
-        "iris_luz"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Forma",
+       "tipo": "desenho",
+       "pasta": "pupila",
+       "padrao": "redonda",
+       "id": "pupila.forma",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "coracao",
+        "cruz",
+        "estrela",
+        "fenda",
+        "gato",
+        "losango",
+        "redonda"
+       ],
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -1060,9 +1281,25 @@
        "grupo": [
         "Pupila"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "pupila"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Tamanho",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0.4,
+       "max": 1.8,
+       "id": "pupila.tamanho",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -1133,11 +1370,11 @@
        "nome": "Cor em cima",
        "tipo": "cor",
        "padrao": "#0C4A50",
-       "canal": "cima",
        "id": "iris.cima",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
         "iris"
        ],
@@ -1147,11 +1384,11 @@
        "nome": "Cor embaixo",
        "tipo": "cor",
        "padrao": "#3FC9A0",
-       "canal": "baixo",
        "id": "iris.baixo",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
         "iris"
        ],
@@ -1165,9 +1402,9 @@
        "grupo": [
         "Íris"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "iris_luz"
+        "iris"
        ],
        "paleta": true
       },
@@ -1179,9 +1416,48 @@
        "grupo": [
         "Íris"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "iris_aro"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Desenho",
+       "tipo": "desenho",
+       "pasta": "iris",
+       "padrao": "nenhum",
+       "id": "iris.desenho",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "aneis",
+        "brilhos",
+        "coracao",
+        "espiral",
+        "estrela",
+        "petalas",
+        "raios"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor do desenho",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "iris.cor_desenho",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -1191,14 +1467,38 @@
        "padrao": 0,
        "min": 0,
        "max": 1,
-       "canal": "brilho",
        "id": "iris.incandescencia",
        "grupo": [
         "Íris"
        ],
+       "canal": "pintura",
        "alvos": [
-        "iris",
-        "iris_luz"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Forma",
+       "tipo": "desenho",
+       "pasta": "pupila",
+       "padrao": "redonda",
+       "id": "pupila.forma",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "coracao",
+        "cruz",
+        "estrela",
+        "fenda",
+        "gato",
+        "losango",
+        "redonda"
+       ],
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -1210,9 +1510,25 @@
        "grupo": [
         "Pupila"
        ],
-       "canal": "cor",
+       "canal": "pintura",
        "alvos": [
-        "pupila"
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Tamanho",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0.4,
+       "max": 1.8,
+       "id": "pupila.tamanho",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
        ],
        "paleta": true
       },
@@ -2422,95 +2738,188 @@
  ],
  "paletas": {
   "olho": {
-   "cilio": [
-    32,
-    0,
-    8,
-    8
-   ],
-   "branco": [
-    32,
-    8,
-    8,
-    8
-   ],
-   "iris_aro": [
-    32,
-    16,
-    8,
-    8
-   ],
-   "iris": [
-    0,
-    0,
-    32,
-    64
-   ],
-   "iris_luz": [
-    32,
-    24,
-    8,
-    8
-   ],
-   "pupila": [
-    32,
-    32,
-    8,
-    8
-   ],
-   "reflexo": [
-    32,
-    40,
-    8,
-    8
-   ],
-   "sombra_olho": [
-    32,
-    48,
-    8,
-    8
-   ]
+   "lado": 256,
+   "celas": {
+    "cilio": [
+     192,
+     0,
+     32,
+     32
+    ],
+    "branco": [
+     192,
+     32,
+     32,
+     32
+    ],
+    "iris": [
+     0,
+     0,
+     192,
+     256
+    ],
+    "reflexo": [
+     192,
+     64,
+     32,
+     32
+    ],
+    "sombra_olho": [
+     192,
+     96,
+     32,
+     32
+    ]
+   },
+   "pinturas": {
+    "iris": [
+     {
+      "degrade": [
+       "iris.baixo",
+       "iris.cima"
+      ],
+      "brilho": "iris.incandescencia"
+     },
+     {
+      "desenho": "iris.desenho",
+      "cor": "iris.cor_desenho",
+      "em": [
+       0,
+       0,
+       0.88,
+       0.89
+      ],
+      "brilho": "iris.incandescencia"
+     },
+     {
+      "elipse": [
+       0,
+       -0.52,
+       0.6,
+       0.3
+      ],
+      "cor": "iris.luz",
+      "brilho": "iris.incandescencia"
+     },
+     {
+      "fora": [
+       0,
+       0,
+       0.88,
+       0.89
+      ],
+      "cor": "iris.aro"
+     },
+     {
+      "desenho": "pupila.forma",
+      "cor": "pupila.cor",
+      "em": [
+       0,
+       0.06,
+       0.4375,
+       0.5
+      ],
+      "escala": "pupila.tamanho"
+     }
+    ]
+   }
   },
   "boca": {
-   "boca_dentro": [
-    0,
-    0,
-    8,
-    8
-   ],
-   "lingua": [
-    0,
-    8,
-    8,
-    8
-   ],
-   "dente": [
-    0,
-    16,
-    8,
-    8
-   ]
+   "lado": 64,
+   "celas": {
+    "boca_dentro": [
+     0,
+     0,
+     8,
+     8
+    ],
+    "lingua": [
+     0,
+     8,
+     8,
+     8
+    ],
+    "dente": [
+     0,
+     16,
+     8,
+     8
+    ]
+   },
+   "pinturas": {}
   },
   "sobrancelha": {
-   "borda": [
-    0,
-    0,
-    8,
-    8
-   ]
+   "lado": 64,
+   "celas": {
+    "borda": [
+     0,
+     0,
+     8,
+     8
+    ]
+   },
+   "pinturas": {}
   },
-  "nariz": {},
-  "orelha": {},
-  "mao": {},
-  "pe": {},
-  "cabelo-base": {},
-  "cabelo-frente": {},
-  "cabelo-lados": {},
-  "cabelo-tras": {},
-  "camisa": {},
-  "calca": {},
-  "calcado": {},
-  "luva": {}
+  "nariz": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "orelha": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "mao": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "pe": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "cabelo-base": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "cabelo-frente": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "cabelo-lados": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "cabelo-tras": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "camisa": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "calca": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "calcado": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  },
+  "luva": {
+   "lado": 64,
+   "celas": {},
+   "pinturas": {}
+  }
  },
  "penteados": {
   "curto": {

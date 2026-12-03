@@ -4,18 +4,36 @@
   "ordem": 20,
   "lados": true,
   "padrao": "anime",
+  "pinturas": {
+    "iris": [
+      {"degrade": ["iris.baixo", "iris.cima"], "brilho": "iris.incandescencia"},
+      {"desenho": "iris.desenho", "cor": "iris.cor_desenho", "em": [0, 0, 0.88, 0.89], "brilho": "iris.incandescencia"},
+      {"elipse": [0, -0.52, 0.6, 0.3], "cor": "iris.luz", "brilho": "iris.incandescencia"},
+      {"fora": [0, 0, 0.88, 0.89], "cor": "iris.aro"},
+      {"desenho": "pupila.forma", "cor": "pupila.cor", "em": [0, 0.06, 0.4375, 0.5], "escala": "pupila.tamanho"}
+    ]
+  },
   "campos": {
     "iris": {
       "nome": "Íris",
       "campos": {
-        "cima": {"nome": "Cor em cima", "tipo": "cor", "padrao": "#0C4A50", "material": "iris", "canal": "cima"},
-        "baixo": {"nome": "Cor embaixo", "tipo": "cor", "padrao": "#3FC9A0", "material": "iris", "canal": "baixo"},
-        "luz": {"nome": "Luz", "tipo": "cor", "padrao": "#A4F2CF", "material": "iris_luz"},
-        "aro": {"nome": "Aro", "tipo": "cor", "padrao": "#0A2A33", "material": "iris_aro"},
-        "incandescencia": {"nome": "Incandescência", "tipo": "numero", "padrao": 0, "min": 0, "max": 1, "material": "iris,iris_luz", "canal": "brilho"}
+        "cima": {"nome": "Cor em cima", "tipo": "cor", "padrao": "#0C4A50"},
+        "baixo": {"nome": "Cor embaixo", "tipo": "cor", "padrao": "#3FC9A0"},
+        "luz": {"nome": "Luz", "tipo": "cor", "padrao": "#A4F2CF"},
+        "aro": {"nome": "Aro", "tipo": "cor", "padrao": "#0A2A33"},
+        "desenho": {"nome": "Desenho", "tipo": "desenho", "pasta": "iris", "padrao": "nenhum"},
+        "cor_desenho": {"nome": "Cor do desenho", "tipo": "cor", "padrao": "#FFFFFF"},
+        "incandescencia": {"nome": "Incandescência", "tipo": "numero", "padrao": 0, "min": 0, "max": 1}
       }
     },
-    "pupila": {"nome": "Pupila", "campos": {"cor": {"nome": "Cor", "tipo": "cor", "padrao": "#081A22", "material": "pupila"}}},
+    "pupila": {
+      "nome": "Pupila",
+      "campos": {
+        "forma": {"nome": "Forma", "tipo": "desenho", "pasta": "pupila", "padrao": "redonda"},
+        "cor": {"nome": "Cor", "tipo": "cor", "padrao": "#081A22"},
+        "tamanho": {"nome": "Tamanho", "tipo": "numero", "padrao": 1, "min": 0.4, "max": 1.8}
+      }
+    },
     "reflexo": {"nome": "Reflexo", "campos": {"cor": {"nome": "Cor", "tipo": "cor", "padrao": "#FFFFFF", "material": "reflexo"}}},
     "branco": {
       "nome": "Branco do olho",
