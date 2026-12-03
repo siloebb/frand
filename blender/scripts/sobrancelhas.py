@@ -1,5 +1,5 @@
 """Sobrancelha: uma faixa gordinha sobre o rosto, nos dois lados, com shape keys para subir, franzir e entristecer.
-A receita mora em blender/expressoes.json. Tudo e medido a partir do centro do olho, entao serve em qualquer corpo.
+A receita mora em blender/partes/sobrancelha.json; as expressoes (chaves), em blender/expressoes.json. Tudo e medido a partir do centro do olho, entao serve em qualquer corpo.
   meia: metade do comprimento   arco: quanto o meio sobe   inclina: quanto a ponta de fora sobe
   grossa: [dentro, meio, fora]  pico: onde fica o alto do arco (-1 dentro, 1 fora)
 """
@@ -29,7 +29,7 @@ def fazer(rosto, peso, centros, receita, rec):
         for i in range(N):
             for j in range(nc - 1):
                 f = [b + i * nc + j, b + (i + 1) * nc + j, b + (i + 1) * nc + j + 1, b + i * nc + j + 1]; f = f[::-1] if inverte else f
-                faces.append((f, 'sobrancelha_borda' if j in (0, 1, nc - 3, nc - 2) or i in (0, N - 1) else 'tecido_sobrancelha')); uvs.append([((q - b) // nc / N, (q - b) % nc / (nc - 1)) for q in f])
+                faces.append((f, 'borda' if j in (0, 1, nc - 3, nc - 2) or i in (0, N - 1) else 'tecido_sobrancelha')); uvs.append([((q - b) // nc / N, (q - b) % nc / (nc - 1)) for q in f])
     chaves = {}
     for nome, c in receita['chaves'].items():
         for L in 'ED':

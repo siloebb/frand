@@ -439,168 +439,2078 @@
   "perna": 0.3313826844096184,
   "pe": 0.056530095636844635
  },
- "roupas": {
-  "cabelo-base": {
+ "partes": [
+  {
+   "nome": "Sobrancelha",
+   "aba": "Rosto",
+   "ordem": 10,
+   "lados": true,
    "padrao": "normal",
-   "cor": "#5A3825",
-   "variantes": {
-    "normal": {
-     "cobre": []
+   "roupa": true,
+   "variantes": [
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": "#3A2419",
+       "liga": "#3A2419",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Segunda cor",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#000000",
+       "segue": ".cor",
+       "id": "borda",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "borda"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "normal"
     },
-    "rente": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": "#3A2419",
+       "liga": "#3A2419",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Segunda cor",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#000000",
+       "segue": ".cor",
+       "id": "borda",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "borda"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "fina"
     },
-    "repicada": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": "#3A2419",
+       "liga": "#3A2419",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Segunda cor",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#000000",
+       "segue": ".cor",
+       "id": "borda",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "borda"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "grossa"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": "#3A2419",
+       "liga": "#3A2419",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Segunda cor",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#000000",
+       "segue": ".cor",
+       "id": "borda",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "borda"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "reta"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": "#3A2419",
+       "liga": "#3A2419",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Segunda cor",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#000000",
+       "segue": ".cor",
+       "id": "borda",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "borda"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "arqueada"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": "#3A2419",
+       "liga": "#3A2419",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Segunda cor",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#000000",
+       "segue": ".cor",
+       "id": "borda",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "borda"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "curtinha"
     }
-   }
+   ],
+   "base": "sobrancelha"
   },
-  "cabelo-frente": {
+  {
+   "nome": "Olho",
+   "aba": "Rosto",
+   "ordem": 20,
+   "lados": true,
+   "padrao": "anime",
+   "roupa": false,
+   "variantes": [
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [],
+     "id": "liso"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor em cima",
+       "tipo": "cor",
+       "padrao": "#0C4A50",
+       "canal": "cima",
+       "id": "iris.cima",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor embaixo",
+       "tipo": "cor",
+       "padrao": "#3FC9A0",
+       "canal": "baixo",
+       "id": "iris.baixo",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Luz",
+       "tipo": "cor",
+       "padrao": "#A4F2CF",
+       "id": "iris.luz",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "iris_luz"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Aro",
+       "tipo": "cor",
+       "padrao": "#0A2A33",
+       "id": "iris.aro",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "iris_aro"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Incandescência",
+       "tipo": "numero",
+       "padrao": 0,
+       "min": 0,
+       "max": 1,
+       "canal": "brilho",
+       "id": "iris.incandescencia",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris",
+        "iris_luz"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#081A22",
+       "id": "pupila.cor",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "pupila"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "reflexo.cor",
+       "grupo": [
+        "Reflexo"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "reflexo"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#FAFAFC",
+       "id": "branco.cor",
+       "grupo": [
+        "Branco do olho"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "branco"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Sombra",
+       "tipo": "cor",
+       "padrao": "#C6CDE4",
+       "id": "branco.sombra",
+       "grupo": [
+        "Branco do olho"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "sombra_olho"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#1C171C",
+       "id": "cilio.cor",
+       "grupo": [
+        "Cílio"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "cilio"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "anime"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor em cima",
+       "tipo": "cor",
+       "padrao": "#0C4A50",
+       "canal": "cima",
+       "id": "iris.cima",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor embaixo",
+       "tipo": "cor",
+       "padrao": "#3FC9A0",
+       "canal": "baixo",
+       "id": "iris.baixo",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Luz",
+       "tipo": "cor",
+       "padrao": "#A4F2CF",
+       "id": "iris.luz",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "iris_luz"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Aro",
+       "tipo": "cor",
+       "padrao": "#0A2A33",
+       "id": "iris.aro",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "iris_aro"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Incandescência",
+       "tipo": "numero",
+       "padrao": 0,
+       "min": 0,
+       "max": 1,
+       "canal": "brilho",
+       "id": "iris.incandescencia",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris",
+        "iris_luz"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#081A22",
+       "id": "pupila.cor",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "pupila"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "reflexo.cor",
+       "grupo": [
+        "Reflexo"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "reflexo"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#FAFAFC",
+       "id": "branco.cor",
+       "grupo": [
+        "Branco do olho"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "branco"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Sombra",
+       "tipo": "cor",
+       "padrao": "#C6CDE4",
+       "id": "branco.sombra",
+       "grupo": [
+        "Branco do olho"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "sombra_olho"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#1C171C",
+       "id": "cilio.cor",
+       "grupo": [
+        "Cílio"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "cilio"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "redondo"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor em cima",
+       "tipo": "cor",
+       "padrao": "#0C4A50",
+       "canal": "cima",
+       "id": "iris.cima",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor embaixo",
+       "tipo": "cor",
+       "padrao": "#3FC9A0",
+       "canal": "baixo",
+       "id": "iris.baixo",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Luz",
+       "tipo": "cor",
+       "padrao": "#A4F2CF",
+       "id": "iris.luz",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "iris_luz"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Aro",
+       "tipo": "cor",
+       "padrao": "#0A2A33",
+       "id": "iris.aro",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "iris_aro"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Incandescência",
+       "tipo": "numero",
+       "padrao": 0,
+       "min": 0,
+       "max": 1,
+       "canal": "brilho",
+       "id": "iris.incandescencia",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris",
+        "iris_luz"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#081A22",
+       "id": "pupila.cor",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "pupila"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "reflexo.cor",
+       "grupo": [
+        "Reflexo"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "reflexo"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#FAFAFC",
+       "id": "branco.cor",
+       "grupo": [
+        "Branco do olho"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "branco"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Sombra",
+       "tipo": "cor",
+       "padrao": "#C6CDE4",
+       "id": "branco.sombra",
+       "grupo": [
+        "Branco do olho"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "sombra_olho"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#1C171C",
+       "id": "cilio.cor",
+       "grupo": [
+        "Cílio"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "cilio"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "amendoado"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor em cima",
+       "tipo": "cor",
+       "padrao": "#0C4A50",
+       "canal": "cima",
+       "id": "iris.cima",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor embaixo",
+       "tipo": "cor",
+       "padrao": "#3FC9A0",
+       "canal": "baixo",
+       "id": "iris.baixo",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Luz",
+       "tipo": "cor",
+       "padrao": "#A4F2CF",
+       "id": "iris.luz",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "iris_luz"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Aro",
+       "tipo": "cor",
+       "padrao": "#0A2A33",
+       "id": "iris.aro",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "iris_aro"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Incandescência",
+       "tipo": "numero",
+       "padrao": 0,
+       "min": 0,
+       "max": 1,
+       "canal": "brilho",
+       "id": "iris.incandescencia",
+       "grupo": [
+        "Íris"
+       ],
+       "alvos": [
+        "iris",
+        "iris_luz"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#081A22",
+       "id": "pupila.cor",
+       "grupo": [
+        "Pupila"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "pupila"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "reflexo.cor",
+       "grupo": [
+        "Reflexo"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "reflexo"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#FAFAFC",
+       "id": "branco.cor",
+       "grupo": [
+        "Branco do olho"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "branco"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Sombra",
+       "tipo": "cor",
+       "padrao": "#C6CDE4",
+       "id": "branco.sombra",
+       "grupo": [
+        "Branco do olho"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "sombra_olho"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#1C171C",
+       "id": "cilio.cor",
+       "grupo": [
+        "Cílio"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "cilio"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "bravo"
+    }
+   ],
+   "base": "olho"
+  },
+  {
+   "nome": "Boca",
+   "aba": "Rosto",
+   "ordem": 30,
+   "lados": false,
+   "padrao": "neutra",
+   "roupa": false,
+   "variantes": [
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [],
+     "id": "lisa"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Dentro da boca",
+       "tipo": "cor",
+       "padrao": "#A0393F",
+       "id": "dentro",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "boca_dentro"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Língua",
+       "tipo": "cor",
+       "padrao": "#E78F95",
+       "id": "lingua",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "lingua"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Dentes",
+       "tipo": "cor",
+       "padrao": "#FAFAFC",
+       "id": "dente",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "dente"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "neutra"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Dentro da boca",
+       "tipo": "cor",
+       "padrao": "#A0393F",
+       "id": "dentro",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "boca_dentro"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Língua",
+       "tipo": "cor",
+       "padrao": "#E78F95",
+       "id": "lingua",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "lingua"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Dentes",
+       "tipo": "cor",
+       "padrao": "#FAFAFC",
+       "id": "dente",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "dente"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "sorriso"
+    },
+    {
+     "nome": "Aberta",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Dentro da boca",
+       "tipo": "cor",
+       "padrao": "#A0393F",
+       "id": "dentro",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "boca_dentro"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Língua",
+       "tipo": "cor",
+       "padrao": "#E78F95",
+       "id": "lingua",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "lingua"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Dentes",
+       "tipo": "cor",
+       "padrao": "#FAFAFC",
+       "id": "dente",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "dente"
+       ],
+       "paleta": true
+      }
+     ],
+     "id": "aberta_O"
+    }
+   ],
+   "base": "boca"
+  },
+  {
+   "nome": "Nariz",
+   "aba": "Rosto",
+   "ordem": 40,
+   "lados": false,
+   "padrao": "anime",
+   "roupa": false,
+   "variantes": [
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [],
+     "id": "liso"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [],
+     "id": "anime"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor da bola",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#D83A2E",
+       "segue": "pele",
+       "id": "pintura",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "peca"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "bola"
+    },
+    {
+     "nome": "Comprido",
+     "cobre": [],
+     "campos": [],
+     "id": "longo_retangular"
+    }
+   ],
+   "base": "nariz"
+  },
+  {
+   "nome": "Orelha",
+   "aba": "Rosto",
+   "ordem": 50,
+   "lados": true,
+   "padrao": "padrao",
+   "roupa": false,
+   "variantes": [
+    {
+     "nome": "Padrão",
+     "cobre": [],
+     "campos": [],
+     "id": "padrao"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [],
+     "id": "elfo"
+    },
+    {
+     "nome": "Robô",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor do metal",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#9AA3AD",
+       "segue": "pele",
+       "id": "pintura",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "peca"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "robo"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [],
+     "id": "sem_orelha"
+    }
+   ],
+   "base": "orelha"
+  },
+  {
+   "nome": "Mão",
+   "aba": "Corpo",
+   "ordem": 60,
+   "lados": true,
+   "padrao": "padrao",
+   "roupa": false,
+   "variantes": [
+    {
+     "nome": "Padrão",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Unhas pintadas",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#D8405F",
+       "id": "unha",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "unha"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "padrao"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Unhas pintadas",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#D8405F",
+       "id": "unha",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "unha"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "grande"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor da peça",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#9AA3AD",
+       "segue": "pele",
+       "id": "pintura",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "peca"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "bola"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor do gancho",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#9AA3AD",
+       "segue": "pele",
+       "id": "pintura",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "peca"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "gancho"
+    }
+   ],
+   "base": "mao"
+  },
+  {
+   "nome": "Pé",
+   "aba": "Corpo",
+   "ordem": 70,
+   "lados": true,
+   "padrao": "padrao",
+   "roupa": false,
+   "variantes": [
+    {
+     "nome": "Padrão",
+     "cobre": [],
+     "campos": [],
+     "id": "padrao"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [],
+     "id": "grande"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor do casco",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#4A3A30",
+       "segue": "pele",
+       "id": "pintura",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "peca"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "casco"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor da peça",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#9AA3AD",
+       "segue": "pele",
+       "id": "pintura",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "peca"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "bloco"
+    }
+   ],
+   "base": "pe"
+  },
+  {
+   "nome": "Base",
+   "aba": "Cabelo",
+   "ordem": 80,
+   "lados": false,
+   "padrao": "normal",
+   "roupa": true,
+   "variantes": [
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor do cabelo",
+       "tipo": "cor",
+       "padrao": "#5A3825",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "normal"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor do cabelo",
+       "tipo": "cor",
+       "padrao": "#5A3825",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "rente"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor do cabelo",
+       "tipo": "cor",
+       "padrao": "#5A3825",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "repicada"
+    }
+   ],
+   "base": "cabelo-base"
+  },
+  {
+   "nome": "Frente",
+   "aba": "Cabelo",
+   "ordem": 81,
+   "lados": false,
    "padrao": "lado",
-   "cor": "#5A3825",
-   "variantes": {
-    "curta": {
-     "cobre": []
+   "roupa": true,
+   "variantes": [
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "lado"
     },
-    "lado": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "reta"
     },
-    "repicada": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "repicada"
     },
-    "reta": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "curta"
     }
-   }
+   ],
+   "base": "cabelo-frente"
   },
-  "cabelo-lados": {
+  {
+   "nome": "Lados",
+   "aba": "Cabelo",
+   "ordem": 82,
+   "lados": false,
    "padrao": "curto",
-   "cor": "#5A3825",
-   "variantes": {
-    "chanel": {
-     "cobre": []
+   "roupa": true,
+   "variantes": [
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "curto"
     },
-    "curto": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "repicado"
     },
-    "fino": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Força do movimento",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0,
+       "max": 2.5,
+       "canal": "movimento",
+       "id": "movimento",
+       "grupo": [],
+       "alvos": [],
+       "paleta": false
+      }
+     ],
+     "id": "chanel"
     },
-    "longo": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Força do movimento",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0,
+       "max": 2.5,
+       "canal": "movimento",
+       "id": "movimento",
+       "grupo": [],
+       "alvos": [],
+       "paleta": false
+      }
+     ],
+     "id": "longo"
     },
-    "repicado": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "fino"
     }
-   }
+   ],
+   "base": "cabelo-lados"
   },
-  "cabelo-tras": {
+  {
+   "nome": "Atrás",
+   "aba": "Cabelo",
+   "ordem": 83,
+   "lados": false,
    "padrao": "curto",
-   "cor": "#5A3825",
-   "variantes": {
-    "chanel": {
-     "cobre": []
+   "roupa": true,
+   "variantes": [
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "curto"
     },
-    "curto": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "repicado"
     },
-    "longo": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Força do movimento",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0,
+       "max": 2.5,
+       "canal": "movimento",
+       "id": "movimento",
+       "grupo": [],
+       "alvos": [],
+       "paleta": false
+      }
+     ],
+     "id": "chanel"
     },
-    "rabo": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Força do movimento",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0,
+       "max": 2.5,
+       "canal": "movimento",
+       "id": "movimento",
+       "grupo": [],
+       "alvos": [],
+       "paleta": false
+      }
+     ],
+     "id": "longo"
     },
-    "repicado": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Força do movimento",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0,
+       "max": 2.5,
+       "canal": "movimento",
+       "id": "movimento",
+       "grupo": [],
+       "alvos": [],
+       "paleta": false
+      }
+     ],
+     "id": "rabo"
     },
-    "twintails": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor própria",
+       "tipo": "cor_opcional",
+       "padrao": null,
+       "liga": "#5A3825",
+       "segue": "cabelo-base.cor",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Força do movimento",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0,
+       "max": 2.5,
+       "canal": "movimento",
+       "id": "movimento",
+       "grupo": [],
+       "alvos": [],
+       "paleta": false
+      },
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#E8406A",
+       "id": "elastico.cor",
+       "grupo": [
+        "Elástico"
+       ],
+       "canal": "cor",
+       "alvos": [
+        "elastico"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "twintails"
     }
-   }
+   ],
+   "base": "cabelo-tras"
   },
-  "sobrancelha": {
-   "padrao": "normal",
-   "cor": "#3A2419",
-   "variantes": {
-    "arqueada": {
-     "cobre": []
-    },
-    "curtinha": {
-     "cobre": []
-    },
-    "fina": {
-     "cobre": []
-    },
-    "grossa": {
-     "cobre": []
-    },
-    "normal": {
-     "cobre": []
-    },
-    "reta": {
-     "cobre": []
-    }
-   }
-  },
-  "camisa": {
+  {
+   "nome": "Camisa",
+   "aba": "Roupa",
+   "ordem": 90,
+   "lados": false,
    "padrao": "camiseta",
-   "cor": "#3F78B5",
-   "variantes": {
-    "camiseta": {
-     "cobre": []
+   "roupa": true,
+   "variantes": [
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#3F78B5",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "camiseta"
     },
-    "manga_longa": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#3F78B5",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "manga_longa"
     },
-    "regata": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#3F78B5",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "regata"
     }
-   }
+   ],
+   "base": "camisa"
   },
-  "calca": {
+  {
+   "nome": "Calça",
+   "aba": "Roupa",
+   "ordem": 91,
+   "lados": false,
    "padrao": "calca",
-   "cor": "#3A3F55",
-   "variantes": {
-    "bermuda": {
-     "cobre": []
-    },
-    "calca": {
+   "roupa": true,
+   "variantes": [
+    {
+     "nome": "Calça",
      "cobre": [
       "coxa"
-     ]
+     ],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#3A3F55",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "calca"
     },
-    "saia": {
-     "cobre": []
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#3A3F55",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "bermuda"
+    },
+    {
+     "nome": "",
+     "cobre": [],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#3A3F55",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      },
+      {
+       "nome": "Balanço da saia",
+       "tipo": "numero",
+       "padrao": 1,
+       "min": 0,
+       "max": 2.5,
+       "canal": "movimento",
+       "id": "movimento",
+       "grupo": [],
+       "alvos": [],
+       "paleta": false
+      }
+     ],
+     "id": "saia"
     }
-   }
+   ],
+   "base": "calca"
   },
-  "calcado": {
+  {
+   "nome": "Calçado",
+   "aba": "Roupa",
+   "ordem": 92,
+   "lados": false,
    "padrao": "sapato",
-   "cor": "#4A2E22",
-   "variantes": {
-    "bota": {
+   "roupa": true,
+   "variantes": [
+    {
+     "nome": "",
      "cobre": [
       "pe"
-     ]
+     ],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#4A2E22",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "sapato"
     },
-    "sapato": {
+    {
+     "nome": "",
      "cobre": [
       "pe"
-     ]
+     ],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#4A2E22",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "bota"
     }
-   }
+   ],
+   "base": "calcado"
   },
-  "luva": {
+  {
+   "nome": "Luva",
+   "aba": "Roupa",
+   "ordem": 93,
+   "lados": false,
    "padrao": "nenhuma",
-   "cor": "#7A3B2E",
-   "variantes": {
-    "luva": {
+   "roupa": true,
+   "variantes": [
+    {
+     "nome": "",
      "cobre": [
       "mao"
-     ]
+     ],
+     "campos": [
+      {
+       "nome": "Cor",
+       "tipo": "cor",
+       "padrao": "#7A3B2E",
+       "id": "cor",
+       "grupo": [],
+       "canal": "cor",
+       "alvos": [
+        "tecido"
+       ],
+       "paleta": false
+      }
+     ],
+     "id": "luva"
     }
-   }
+   ],
+   "base": "luva"
   }
+ ],
+ "paletas": {
+  "olho": {
+   "cilio": [
+    32,
+    0,
+    8,
+    8
+   ],
+   "branco": [
+    32,
+    8,
+    8,
+    8
+   ],
+   "iris_aro": [
+    32,
+    16,
+    8,
+    8
+   ],
+   "iris": [
+    0,
+    0,
+    32,
+    64
+   ],
+   "iris_luz": [
+    32,
+    24,
+    8,
+    8
+   ],
+   "pupila": [
+    32,
+    32,
+    8,
+    8
+   ],
+   "reflexo": [
+    32,
+    40,
+    8,
+    8
+   ],
+   "sombra_olho": [
+    32,
+    48,
+    8,
+    8
+   ]
+  },
+  "boca": {
+   "boca_dentro": [
+    0,
+    0,
+    8,
+    8
+   ],
+   "lingua": [
+    0,
+    8,
+    8,
+    8
+   ],
+   "dente": [
+    0,
+    16,
+    8,
+    8
+   ]
+  },
+  "sobrancelha": {
+   "borda": [
+    0,
+    0,
+    8,
+    8
+   ]
+  },
+  "nariz": {},
+  "orelha": {},
+  "mao": {},
+  "pe": {},
+  "cabelo-base": {},
+  "cabelo-frente": {},
+  "cabelo-lados": {},
+  "cabelo-tras": {},
+  "camisa": {},
+  "calca": {},
+  "calcado": {},
+  "luva": {}
  },
  "penteados": {
   "curto": {
@@ -748,155 +2658,6 @@
    }
   }
  },
- "propriedades": [
-  {
-   "parte": "olho",
-   "id": "iris_cima",
-   "nome": "\u00cdris em cima",
-   "tipo": "cor",
-   "padrao": "#0C4A50",
-   "material": "iris",
-   "canal": "cima"
-  },
-  {
-   "parte": "olho",
-   "id": "iris_baixo",
-   "nome": "\u00cdris embaixo",
-   "tipo": "cor",
-   "padrao": "#3FC9A0",
-   "material": "iris",
-   "canal": "baixo"
-  },
-  {
-   "parte": "olho",
-   "id": "luz",
-   "nome": "Luz da \u00edris",
-   "tipo": "cor",
-   "padrao": "#A4F2CF",
-   "material": "iris_luz"
-  },
-  {
-   "parte": "olho",
-   "id": "aro",
-   "nome": "Aro da \u00edris",
-   "tipo": "cor",
-   "padrao": "#0A2A33",
-   "material": "iris_aro"
-  },
-  {
-   "parte": "olho",
-   "id": "pupila",
-   "nome": "Pupila",
-   "tipo": "cor",
-   "padrao": "#081A22",
-   "material": "pupila"
-  },
-  {
-   "parte": "olho",
-   "id": "reflexo",
-   "nome": "Reflexo",
-   "tipo": "cor",
-   "padrao": "#FFFFFF",
-   "material": "reflexo"
-  },
-  {
-   "parte": "olho",
-   "id": "branco",
-   "nome": "Branco do olho",
-   "tipo": "cor",
-   "padrao": "#FAFAFC",
-   "material": "branco"
-  },
-  {
-   "parte": "olho",
-   "id": "sombra",
-   "nome": "Sombra no branco",
-   "tipo": "cor",
-   "padrao": "#C6CDE4",
-   "material": "sombra_olho"
-  },
-  {
-   "parte": "olho",
-   "id": "cilio",
-   "nome": "C\u00edlio",
-   "tipo": "cor",
-   "padrao": "#1C171C",
-   "material": "cilio"
-  },
-  {
-   "parte": "olho",
-   "id": "incandescencia",
-   "nome": "Incandesc\u00eancia",
-   "tipo": "numero",
-   "padrao": 0,
-   "min": 0,
-   "max": 1,
-   "material": "iris,iris_luz",
-   "canal": "brilho"
-  },
-  {
-   "parte": "sobrancelha",
-   "id": "borda",
-   "nome": "Segunda cor",
-   "tipo": "cor_opcional",
-   "padrao": null,
-   "liga": "#000000",
-   "material": "sobrancelha_borda",
-   "segue": "tecido_sobrancelha"
-  },
-  {
-   "parte": "boca",
-   "id": "dentro",
-   "nome": "Dentro da boca",
-   "tipo": "cor",
-   "padrao": "#A0393F",
-   "material": "boca_dentro"
-  },
-  {
-   "parte": "boca",
-   "id": "lingua",
-   "nome": "L\u00edngua",
-   "tipo": "cor",
-   "padrao": "#E78F95",
-   "material": "lingua"
-  },
-  {
-   "parte": "boca",
-   "id": "dente",
-   "nome": "Dentes",
-   "tipo": "cor",
-   "padrao": "#FAFAFC",
-   "material": "dente"
-  },
-  {
-   "parte": "cabelo",
-   "id": "movimento",
-   "nome": "For\u00e7a do movimento",
-   "tipo": "numero",
-   "padrao": 1,
-   "min": 0,
-   "max": 2.5,
-   "canal": "movimento"
-  },
-  {
-   "parte": "cabelo",
-   "id": "elastico",
-   "nome": "El\u00e1stico",
-   "tipo": "cor",
-   "padrao": "#E8406A",
-   "material": "tecido_elastico"
-  },
-  {
-   "parte": "calca",
-   "id": "movimento",
-   "nome": "Balan\u00e7o da saia",
-   "tipo": "numero",
-   "padrao": 1,
-   "min": 0,
-   "max": 2.5,
-   "canal": "movimento"
-  }
- ],
  "mascara": [
   "camisa__camiseta",
   "camisa__manga_longa",
@@ -908,355 +2669,6 @@
   "luva__luva"
  ],
  "molas": {
-  "calca__saia": {
-   "freq": 1.7,
-   "amortece": 0.4,
-   "cone": 28,
-   "correntes": [
-    [
-     {
-      "osso": "mola_calca_saia_00_0",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.67565,
-       "mixamorig:Hips_forma": 0.31261,
-       "mixamorig:Spine_forma": 0.01174,
-       "mixamorig:RightUpLeg_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_00_1",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:RightUpLeg_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_00_2",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:RightUpLeg_forma": 0.0
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_01_0",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.65531,
-       "mixamorig:Hips_forma": 0.32032,
-       "mixamorig:Spine_forma": 0.02437,
-       "mixamorig:RightUpLeg_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_01_1",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:RightUpLeg_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_01_2",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:RightUpLeg_forma": 0.0
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_02_0",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.5404,
-       "mixamorig:Hips_forma": 0.35984,
-       "mixamorig:RightUpLeg_forma": 0.06362,
-       "mixamorig:Spine_forma": 0.03614
-      }
-     },
-     {
-      "osso": "mola_calca_saia_02_1",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.72175,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:RightUpLeg_forma": 0.07825,
-       "mixamorig:Spine_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_02_2",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.74003,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:RightUpLeg_forma": 0.05997,
-       "mixamorig:Spine_forma": 0.0
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_03_0",
-      "segue": {
-       "mixamorig:Hips_forma": 0.4453,
-       "mixamorig:RightUpLeg_forma": 0.26298,
-       "mixamorig:LeftUpLeg_forma": 0.24678,
-       "mixamorig:Spine_forma": 0.04494
-      }
-     },
-     {
-      "osso": "mola_calca_saia_03_1",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.40001,
-       "mixamorig:LeftUpLeg_forma": 0.39999,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_03_2",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.40001,
-       "mixamorig:LeftUpLeg_forma": 0.39999,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_04_0",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.55533,
-       "mixamorig:Hips_forma": 0.35073,
-       "mixamorig:LeftUpLeg_forma": 0.06068,
-       "mixamorig:Spine_forma": 0.03327
-      }
-     },
-     {
-      "osso": "mola_calca_saia_04_1",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.72135,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:LeftUpLeg_forma": 0.07865,
-       "mixamorig:Spine_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_04_2",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.73953,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:LeftUpLeg_forma": 0.06047,
-       "mixamorig:Spine_forma": 0.0
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_05_0",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.66564,
-       "mixamorig:Hips_forma": 0.31328,
-       "mixamorig:Spine_forma": 0.02106,
-       "mixamorig:LeftUpLeg_forma": 2e-05
-      }
-     },
-     {
-      "osso": "mola_calca_saia_05_1",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:LeftUpLeg_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_05_2",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:LeftUpLeg_forma": 0.0
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_06_0",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.67791,
-       "mixamorig:Hips_forma": 0.31127,
-       "mixamorig:Spine_forma": 0.01082,
-       "mixamorig:LeftUpLeg_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_06_1",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:LeftUpLeg_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_06_2",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:LeftUpLeg_forma": 0.0
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_07_0",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.65257,
-       "mixamorig:Hips_forma": 0.34393,
-       "mixamorig:Spine_forma": 0.00324,
-       "mixamorig:LeftUpLeg_forma": 0.00026
-      }
-     },
-     {
-      "osso": "mola_calca_saia_07_1",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:LeftUpLeg_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_07_2",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:LeftUpLeg_forma": 0.0
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_08_0",
-      "segue": {
-       "mixamorig:Hips_forma": 0.48516,
-       "mixamorig:RightUpLeg_forma": 0.45842,
-       "mixamorig:LeftUpLeg_forma": 0.05642
-      }
-     },
-     {
-      "osso": "mola_calca_saia_08_1",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.721,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:LeftUpLeg_forma": 0.079
-      }
-     },
-     {
-      "osso": "mola_calca_saia_08_2",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.73908,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:LeftUpLeg_forma": 0.06092
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_09_0",
-      "segue": {
-       "mixamorig:Hips_forma": 0.56728,
-       "mixamorig:RightUpLeg_forma": 0.21744,
-       "mixamorig:LeftUpLeg_forma": 0.21528
-      }
-     },
-     {
-      "osso": "mola_calca_saia_09_1",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.40004,
-       "mixamorig:LeftUpLeg_forma": 0.39996,
-       "mixamorig:Hips_forma": 0.2
-      }
-     },
-     {
-      "osso": "mola_calca_saia_09_2",
-      "segue": {
-       "mixamorig:RightUpLeg_forma": 0.40006,
-       "mixamorig:LeftUpLeg_forma": 0.39994,
-       "mixamorig:Hips_forma": 0.2
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_10_0",
-      "segue": {
-       "mixamorig:Hips_forma": 0.49328,
-       "mixamorig:LeftUpLeg_forma": 0.44948,
-       "mixamorig:RightUpLeg_forma": 0.05667,
-       "mixamorig:Spine_forma": 0.00057
-      }
-     },
-     {
-      "osso": "mola_calca_saia_10_1",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.7208,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:RightUpLeg_forma": 0.0792,
-       "mixamorig:Spine_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_10_2",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.73883,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:RightUpLeg_forma": 0.06117,
-       "mixamorig:Spine_forma": 0.0
-      }
-     }
-    ],
-    [
-     {
-      "osso": "mola_calca_saia_11_0",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.65108,
-       "mixamorig:Hips_forma": 0.34371,
-       "mixamorig:Spine_forma": 0.0052,
-       "mixamorig:RightUpLeg_forma": 2e-05
-      }
-     },
-     {
-      "osso": "mola_calca_saia_11_1",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:RightUpLeg_forma": 0.0
-      }
-     },
-     {
-      "osso": "mola_calca_saia_11_2",
-      "segue": {
-       "mixamorig:LeftUpLeg_forma": 0.8,
-       "mixamorig:Hips_forma": 0.2,
-       "mixamorig:Spine_forma": 0.0,
-       "mixamorig:RightUpLeg_forma": 0.0
-      }
-     }
-    ]
-   ]
-  },
   "cabelo-lados__chanel": {
    "freq": 2.6,
    "amortece": 0.45,
@@ -2282,6 +3694,355 @@
       "segue": {
        "mixamorig:Head": 0.88,
        "mixamorig:Spine2_forma": 0.12
+      }
+     }
+    ]
+   ]
+  },
+  "calca__saia": {
+   "freq": 1.7,
+   "amortece": 0.4,
+   "cone": 28,
+   "correntes": [
+    [
+     {
+      "osso": "mola_calca_saia_00_0",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.67565,
+       "mixamorig:Hips_forma": 0.31261,
+       "mixamorig:Spine_forma": 0.01174,
+       "mixamorig:RightUpLeg_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_00_1",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:RightUpLeg_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_00_2",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:RightUpLeg_forma": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_01_0",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.65531,
+       "mixamorig:Hips_forma": 0.32032,
+       "mixamorig:Spine_forma": 0.02437,
+       "mixamorig:RightUpLeg_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_01_1",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:RightUpLeg_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_01_2",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:RightUpLeg_forma": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_02_0",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.5404,
+       "mixamorig:Hips_forma": 0.35984,
+       "mixamorig:RightUpLeg_forma": 0.06362,
+       "mixamorig:Spine_forma": 0.03614
+      }
+     },
+     {
+      "osso": "mola_calca_saia_02_1",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.72175,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:RightUpLeg_forma": 0.07825,
+       "mixamorig:Spine_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_02_2",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.74003,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:RightUpLeg_forma": 0.05997,
+       "mixamorig:Spine_forma": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_03_0",
+      "segue": {
+       "mixamorig:Hips_forma": 0.4453,
+       "mixamorig:RightUpLeg_forma": 0.26298,
+       "mixamorig:LeftUpLeg_forma": 0.24678,
+       "mixamorig:Spine_forma": 0.04494
+      }
+     },
+     {
+      "osso": "mola_calca_saia_03_1",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.40001,
+       "mixamorig:LeftUpLeg_forma": 0.39999,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_03_2",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.40001,
+       "mixamorig:LeftUpLeg_forma": 0.39999,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_04_0",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.55533,
+       "mixamorig:Hips_forma": 0.35073,
+       "mixamorig:LeftUpLeg_forma": 0.06068,
+       "mixamorig:Spine_forma": 0.03327
+      }
+     },
+     {
+      "osso": "mola_calca_saia_04_1",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.72135,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:LeftUpLeg_forma": 0.07865,
+       "mixamorig:Spine_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_04_2",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.73953,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:LeftUpLeg_forma": 0.06047,
+       "mixamorig:Spine_forma": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_05_0",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.66564,
+       "mixamorig:Hips_forma": 0.31328,
+       "mixamorig:Spine_forma": 0.02106,
+       "mixamorig:LeftUpLeg_forma": 2e-05
+      }
+     },
+     {
+      "osso": "mola_calca_saia_05_1",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:LeftUpLeg_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_05_2",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:LeftUpLeg_forma": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_06_0",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.67791,
+       "mixamorig:Hips_forma": 0.31127,
+       "mixamorig:Spine_forma": 0.01082,
+       "mixamorig:LeftUpLeg_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_06_1",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:LeftUpLeg_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_06_2",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:LeftUpLeg_forma": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_07_0",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.65257,
+       "mixamorig:Hips_forma": 0.34393,
+       "mixamorig:Spine_forma": 0.00324,
+       "mixamorig:LeftUpLeg_forma": 0.00026
+      }
+     },
+     {
+      "osso": "mola_calca_saia_07_1",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:LeftUpLeg_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_07_2",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:LeftUpLeg_forma": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_08_0",
+      "segue": {
+       "mixamorig:Hips_forma": 0.48516,
+       "mixamorig:RightUpLeg_forma": 0.45842,
+       "mixamorig:LeftUpLeg_forma": 0.05642
+      }
+     },
+     {
+      "osso": "mola_calca_saia_08_1",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.721,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:LeftUpLeg_forma": 0.079
+      }
+     },
+     {
+      "osso": "mola_calca_saia_08_2",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.73908,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:LeftUpLeg_forma": 0.06092
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_09_0",
+      "segue": {
+       "mixamorig:Hips_forma": 0.56728,
+       "mixamorig:RightUpLeg_forma": 0.21744,
+       "mixamorig:LeftUpLeg_forma": 0.21528
+      }
+     },
+     {
+      "osso": "mola_calca_saia_09_1",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.40004,
+       "mixamorig:LeftUpLeg_forma": 0.39996,
+       "mixamorig:Hips_forma": 0.2
+      }
+     },
+     {
+      "osso": "mola_calca_saia_09_2",
+      "segue": {
+       "mixamorig:RightUpLeg_forma": 0.40006,
+       "mixamorig:LeftUpLeg_forma": 0.39994,
+       "mixamorig:Hips_forma": 0.2
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_10_0",
+      "segue": {
+       "mixamorig:Hips_forma": 0.49328,
+       "mixamorig:LeftUpLeg_forma": 0.44948,
+       "mixamorig:RightUpLeg_forma": 0.05667,
+       "mixamorig:Spine_forma": 0.00057
+      }
+     },
+     {
+      "osso": "mola_calca_saia_10_1",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.7208,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:RightUpLeg_forma": 0.0792,
+       "mixamorig:Spine_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_10_2",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.73883,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:RightUpLeg_forma": 0.06117,
+       "mixamorig:Spine_forma": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "osso": "mola_calca_saia_11_0",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.65108,
+       "mixamorig:Hips_forma": 0.34371,
+       "mixamorig:Spine_forma": 0.0052,
+       "mixamorig:RightUpLeg_forma": 2e-05
+      }
+     },
+     {
+      "osso": "mola_calca_saia_11_1",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:RightUpLeg_forma": 0.0
+      }
+     },
+     {
+      "osso": "mola_calca_saia_11_2",
+      "segue": {
+       "mixamorig:LeftUpLeg_forma": 0.8,
+       "mixamorig:Hips_forma": 0.2,
+       "mixamorig:Spine_forma": 0.0,
+       "mixamorig:RightUpLeg_forma": 0.0
       }
      }
     ]

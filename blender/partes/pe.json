@@ -1,0 +1,8 @@
+{
+  "nome": "Pé",
+  "aba": "Corpo",
+  "ordem": 70,
+  "lados": true,
+  "padrao": "padrao",
+  "variantes": {"padrao": {"nome": "Padrão"}, "grande": {}, "casco": {"campos": {"pintura": {"usa": "cor_da_peca", "nome": "Cor do casco", "liga": "#4A3A30"}}}, "bloco": {"campos": {"pintura": "cor_da_peca"}}}
+}

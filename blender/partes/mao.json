@@ -1,0 +1,9 @@
+{
+  "nome": "Mão",
+  "aba": "Corpo",
+  "ordem": 60,
+  "lados": true,
+  "padrao": "padrao",
+  "campos": {"unha": "unha"},
+  "variantes": {"padrao": {"nome": "Padrão"}, "grande": {}, "bola": {"campos": {"pintura": "cor_da_peca"}}, "gancho": {"campos": {"pintura": {"usa": "cor_da_peca", "nome": "Cor do gancho"}}}}
+}

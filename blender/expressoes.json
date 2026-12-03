@@ -22,26 +22,12 @@
     "olho_sono": {"cima": [0.4, 0.4], "baixo": [0.9, 0.9]},
     "olho_susto": {"cima": [1.1, 1.1], "baixo": [1.06, 1.06], "iris": 0.74}
   },
-  "olhar": {
-    "olhar_esq": {"olhar": [0.25, 0]},
-    "olhar_dir": {"olhar": [-0.25, 0]},
-    "olhar_cima": {"olhar": [0, 0.2]},
-    "olhar_baixo": {"olhar": [0, -0.2]}
-  },
+  "olhar": {"olhar_esq": {"olhar": [0.25, 0]}, "olhar_dir": {"olhar": [-0.25, 0]}, "olhar_cima": {"olhar": [0, 0.2]}, "olhar_baixo": {"olhar": [0, -0.2]}},
   "sobrancelha": {
-    "cor": "#3A2419", "padrao": "normal", "altura": 0.055,
     "chaves": {
       "sobr_sobe": {"z": [0.011, 0.011], "curva": 0.002},
       "sobr_brava": {"z": [-0.011, 0.003], "x": [-0.004, 0], "curva": 0.001},
       "sobr_triste": {"z": [0.0085, -0.0055], "x": [0.002, 0], "curva": -0.002}
-    },
-    "variantes": {
-      "normal": {"meia": 0.028, "arco": 0.0075, "inclina": 0.002, "grossa": [0.0068, 0.0082, 0.002], "pico": 0.15},
-      "fina": {"meia": 0.027, "arco": 0.0095, "inclina": 0.001, "grossa": [0.0026, 0.0036, 0.001], "pico": 0.1},
-      "grossa": {"meia": 0.029, "arco": 0.006, "inclina": 0.003, "grossa": [0.0105, 0.0125, 0.005], "pico": 0.2},
-      "reta": {"meia": 0.028, "arco": 0.0008, "inclina": 0.001, "grossa": [0.0065, 0.0068, 0.004], "pico": 0.1},
-      "arqueada": {"meia": 0.029, "arco": 0.011, "inclina": 0.006, "grossa": [0.0055, 0.0066, 0.0012], "pico": 0.35},
-      "curtinha": {"meia": 0.0135, "arco": 0.003, "inclina": 0.0, "grossa": [0.0085, 0.0105, 0.0085], "pico": 0.0}
     }
   },
   "prontas": {

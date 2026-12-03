@@ -17,7 +17,7 @@ fn sobra(m: &Mesh, bits: u32) -> Option<Vec<u32>> {
     (fica.len() < todos.len()).then_some(fica)
 }
 pub fn recorta(est: Res<Estado>, med: Res<Medidas>, mut copias: ResMut<Copias>, mut malhas: ResMut<Assets<Mesh>>, mut q: Query<(&mut Parte, &mut Mesh3d)>) {
-    let bits = if est.corta { med.bits(&est.roupa) } else { 0 };
+    let bits = if est.corta { med.bits(&est.partes) } else { 0 };
     for (mut p, mut m) in &mut q {
         if p.bits == bits { continue }
         let Some(base) = malhas.get(&p.original) else { continue };

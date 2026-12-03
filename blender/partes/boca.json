@@ -1,0 +1,12 @@
+{
+  "nome": "Boca",
+  "aba": "Rosto",
+  "ordem": 30,
+  "padrao": "neutra",
+  "campos": {
+    "dentro": {"nome": "Dentro da boca", "tipo": "cor", "padrao": "#A0393F", "material": "boca_dentro"},
+    "lingua": {"nome": "Língua", "tipo": "cor", "padrao": "#E78F95", "material": "lingua"},
+    "dente": {"nome": "Dentes", "tipo": "cor", "padrao": "#FAFAFC", "material": "dente"}
+  },
+  "variantes": {"lisa": {}, "neutra": {}, "sorriso": {}, "aberta_O": {"nome": "Aberta"}}
+}

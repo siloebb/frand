@@ -1,5 +1,5 @@
 //! O personagem num arquivo: corpo, cor da pele, pecas e medidas. O Blender le e escreve o mesmo formato (painel_pecas.py).
-use crate::{medidas::Medidas, Estado};
+use crate::{medidas::Medidas, partes, Estado};
 use bevy::prelude::*;
 use serde_json::{json, Map, Value};
 use std::{fs, path::PathBuf};
@@ -15,42 +15,20 @@ pub fn lista() -> Vec<String> {
 fn arredonda(x: f32) -> f64 { (x as f64 * 1000.0).round() / 1000.0 }
 pub fn escreve(est: &Estado, med: &Medidas) -> String {
     let medidas: Map<String, Value> = med.valor.iter().filter(|(_, v)| (**v - 1.0).abs() > 0.0005).map(|(k, v)| (k.clone(), json!(arredonda(*v)))).collect();
-    let hexa = |c: [f32; 3]| Srgba::from(LinearRgba::rgb(c[0], c[1], c[2])).to_hex()[..7].to_string();
-    let roupas: Map<String, Value> = est.roupa.iter().map(|(b, (v, cor))| (b.clone(), json!({ "peca": v, "cor": hexa(*cor) }))).collect();
     let rosto: Map<String, Value> = med.expressoes.limpa(&est.rosto).into_iter().map(|(k, v)| (k, json!(arredonda(v)))).collect();
-    let j = json!({ "versao": 1, "corpo": est.corpo, "pele": hexa(est.pele), "pecas": est.escolha, "roupas": roupas, "rosto": rosto, "propriedades": crate::propriedade::escreve(&med.props, &est.props), "medidas": medidas });
+    let j = json!({ "versao": 2, "corpo": est.corpo, "pele": partes::hexa(est.pele), "partes": partes::escreve(&med.cat, &est.partes), "rosto": rosto, "medidas": medidas });
     serde_json::to_string_pretty(&j).unwrap() + "\n"
 }
 /// Le a ficha. O que faltar fica no padrao; o que nao existir e ignorado e volta na lista de avisos.
 pub fn le(txt: &str, est: &mut Estado, med: &mut Medidas) -> Result<Vec<String>, String> {
     let j: Value = serde_json::from_str(txt).map_err(|e| format!("arquivo com erro: {e}"))?;
     let o = j.as_object().ok_or("arquivo nao e uma ficha")?;
-    if o.get("versao").and_then(Value::as_u64) != Some(1) { return Err("versao desconhecida".into()) }
+    if o.get("versao").and_then(Value::as_u64) != Some(2) { return Err("versao desconhecida".into()) }
     let c = o.get("corpo").and_then(Value::as_str).unwrap_or(crate::CORPOS[0].0);
     let Some(c) = crate::CORPOS.iter().find(|x| x.0 == c) else { return Err(format!("corpo '{c}' ainda nao existe aqui")) };
     est.corpo = c.0.into();
     let mut avisos = vec![];
-    let pecas = o.get("pecas").and_then(Value::as_object).cloned().unwrap_or_default();
-    for k in pecas.keys() { if !crate::ORDEM.contains(&k.as_str()) { avisos.push(format!("encaixe '{k}' nao existe")) } }
-    for (b, padrao) in crate::ORDEM.iter().zip(crate::INICIO) {
-        let quer = pecas.get(*b).and_then(Value::as_str).unwrap_or(padrao);
-        let tem = est.variantes.get(*b).is_some_and(|v| v.iter().any(|x| x == quer));
-        if !tem { avisos.push(format!("{b} '{quer}' nao existe")) }
-        est.escolha.insert(b.to_string(), if tem { quer } else { padrao }.to_string());
-    }
-    let rp = o.get("roupas").and_then(Value::as_object).cloned().unwrap_or_default();
-    for k in rp.keys() { if !med.roupas.contains_key(k) { avisos.push(format!("roupa '{k}' nao existe")) } }
-    for (b, r) in &med.roupas {
-        let f = rp.get(b); let quer = f.and_then(|x| x.get("peca")).and_then(Value::as_str).unwrap_or(&r.padrao);
-        let tem = quer == "nenhuma" || r.cobre.contains_key(quer);
-        if !tem { avisos.push(format!("{b} '{quer}' nao existe")) }
-        let mut cor = r.cor;
-        match f.and_then(|x| x.get("cor")).and_then(Value::as_str).map(Srgba::hex) {
-            Some(Ok(c)) => { let c = LinearRgba::from(c); cor = [c.red, c.green, c.blue] }
-            Some(Err(_)) => avisos.push(format!("cor de {b} com erro")), None => {}
-        }
-        est.roupa.insert(b.clone(), (if tem { quer.to_string() } else { r.padrao.clone() }, cor));
-    }
+    est.partes = partes::le(&med.cat, o.get("partes"), &mut avisos);
     let mut cara = crate::expressao::Cara::new();
     for (k, v) in o.get("rosto").and_then(Value::as_object).into_iter().flatten() {
         match v.as_f64().filter(|_| med.expressoes.controles.contains(k) && med.expressoes.da_expressao(k)) {
@@ -59,7 +37,6 @@ pub fn le(txt: &str, est: &mut Estado, med: &mut Medidas) -> Result<Vec<String>,
         }
     }
     med.expressoes.expressa(&mut est.rosto, &cara);
-    est.props = crate::propriedade::le(&med.props, o.get("propriedades"), &mut avisos);
     med.medir(&[]);
     for (k, v) in o.get("medidas").and_then(Value::as_object).into_iter().flatten() {
         match (med.faixa.iter().find(|x| x.0 == *k).cloned(), v.as_f64()) {
@@ -95,21 +72,18 @@ mod tests {
     use super::*;
     fn novo() -> (Estado, Medidas) {
         let mut e = Estado::default();
-        for (b, v) in [("nariz", &["anime", "bola"][..]), ("olho", &["anime", "bravo"]), ("boca", &["neutra", "sorriso"]), ("orelha", &["padrao", "elfo"]), ("mao", &["padrao", "gancho"]), ("pe", &["padrao", "casco"])] {
-            e.variantes.insert(b.into(), v.iter().map(|x| x.to_string()).collect());
-        }
-        let m = Medidas::ler(&crate::CORPOS); e.roupa = m.roupa_padrao(); (e, m)
+        let m = Medidas::ler(&crate::CORPOS); e.partes = m.cat.de_fabrica(); (e, m)
     }
     #[test] fn vai_e_volta_igual() {
-        let (mut e, mut m) = novo(); e.corpo = "feminino".into(); e.escolha.insert("olho".into(), "bravo".into()); e.pele = [0.2, 0.1, 0.05]; e.roupa.insert("calca".into(), ("saia".into(), [0.1, 0.2, 0.3])); e.roupa.insert("luva".into(), ("nenhuma".into(), [0.5, 0.5, 0.5])); e.rosto.insert("sobr_sobe_E".into(), 0.357); e.rosto.insert("boca_A".into(), 1.0); m.medir(&[("cabeca", 1.234), ("perna_comp", 0.85)]);
+        let (mut e, mut m) = novo(); e.corpo = "feminino".into(); e.partes.get_mut("olho_E").unwrap().peca = "bravo".into(); e.pele = [0.2, 0.1, 0.05]; e.partes.get_mut("calca").unwrap().peca = "saia".into(); e.partes.get_mut("luva").unwrap().valores.insert("cor".into(), partes::Valor::Cor([0.5, 0.5, 0.5])); e.rosto.insert("sobr_sobe_E".into(), 0.357); e.rosto.insert("boca_A".into(), 1.0); m.medir(&[("cabeca", 1.234), ("perna_comp", 0.85)]);
         let t = escreve(&e, &m); let (mut e2, mut m2) = novo();
-        assert_eq!(le(&t, &mut e2, &mut m2), Ok(vec![])); assert_eq!(escreve(&e2, &m2), t); assert_eq!(e2.escolha, e.escolha); assert_eq!(m2.valor, m.valor); assert_eq!(e2.corpo, "feminino"); assert_eq!(e2.rosto["sobr_sobe_E"], 0.357); assert!(!e2.rosto.contains_key("boca_A"));
+        assert_eq!(le(&t, &mut e2, &mut m2), Ok(vec![])); assert_eq!(escreve(&e2, &m2), t); assert_eq!((e2.partes["olho_E"].peca.as_str(), e2.partes["olho_D"].peca.as_str()), ("bravo", "anime")); assert_eq!(m2.valor, m.valor); assert_eq!(e2.corpo, "feminino"); assert_eq!(e2.rosto["sobr_sobe_E"], 0.357); assert!(!e2.rosto.contains_key("boca_A"));
     }
     #[test] fn ruim_nao_quebra() {
         let (mut e, mut m) = novo();
-        for t in ["", "{", "[]", "{}", r#"{"versao":2}"#, r#"{"versao":1,"corpo":"dragao"}"#] { assert!(le(t, &mut e, &mut m).is_err(), "{t}") }
-        let a = le(r##"{"versao":1,"pele":"xx","pecas":{"olho":"laser","asa":"x"},"roupas":{"capa":{},"calca":{"peca":"armadura","cor":"zz"}},"rosto":{"olho_sono_E":7,"boca_A":1,"bigode":1},"medidas":{"cabeca":99,"rabo":1,"pe":"a"}}"##, &mut e, &mut m).unwrap();
-        assert_eq!(e.roupa["calca"].0, "calca"); assert_eq!(e.rosto["olho_sono_E"], 1.0); assert_eq!(a.len(), 12, "{a:?}"); assert_eq!(e.escolha["olho"], "anime"); assert_eq!(m.valor["cabeca"], 1.4); assert_eq!(m.valor["pe"], 1.0);
+        for t in ["", "{", "[]", "{}", r#"{"versao":1}"#, r#"{"versao":2,"corpo":"dragao"}"#] { assert!(le(t, &mut e, &mut m).is_err(), "{t}") }
+        let a = le(r##"{"versao":2,"pele":"xx","partes":{"nariz":{"peca":"laser"},"asa":{},"calca":{"peca":"armadura","cor":"zz"}},"rosto":{"olho_sono_E":7,"boca_A":1,"bigode":1},"medidas":{"cabeca":99,"rabo":1,"pe":"a"}}"##, &mut e, &mut m).unwrap();
+        assert_eq!(e.partes["calca"].peca, "calca"); assert_eq!(e.rosto["olho_sono_E"], 1.0); assert_eq!(a.len(), 11, "{a:?}"); assert_eq!(e.partes["nariz"].peca, "anime"); assert_eq!(m.valor["cabeca"], 1.4); assert_eq!(m.valor["pe"], 1.0);
     }
     #[test] fn nome_de_arquivo_seguro() { assert_eq!(nome_limpo(" ../../Zé do Pé*1 "), "Zé do Pé1"); assert_eq!(nome_limpo("../"), ""); }
 }

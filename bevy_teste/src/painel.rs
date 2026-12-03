@@ -1,21 +1,25 @@
 //! Interface da janela: painel com abas na esquerda, barra de movimentos embaixo e o boneco no espaco que sobra.
-use crate::{camera::{self, Olhar, Vista}, ficha, medidas::Medidas, propriedade::Valor, Estado, CORPOS};
+use crate::{camera::{self, Olhar, Vista}, ficha, medidas::Medidas, partes::{Campo, Catalogo, Parte, Valor}, Estado, CORPOS};
 use bevy::{camera::{CameraOutputMode, Viewport, visibility::RenderLayers}, core_pipeline::tonemapping::Tonemapping, prelude::*, render::render_resource::BlendState, window::PrimaryWindow};
+use std::collections::BTreeMap;
 use bevy_egui::{egui::{self, RichText}, EguiContexts, EguiGlobalSettings, PrimaryEguiContext};
 
-#[derive(Clone, Copy, PartialEq, Default, Debug)] pub enum Aba { #[default] Ficha, Corpo, Rosto, Cabelo, Roupa, Visual }
-pub const ABAS: [Aba; 6] = [Aba::Ficha, Aba::Corpo, Aba::Rosto, Aba::Cabelo, Aba::Roupa, Aba::Visual];
+#[derive(Clone, Copy, PartialEq, Default)] enum Lado { #[default] Dois, E, D }
 #[derive(Resource, Default)]
-pub struct Tela { pub aba: Aba, lados: bool, pub livre: bool, pub altura: f32, fichas: Vec<String>, pronta: bool }
+pub struct Tela { pub aba: String, lados: bool, lado: BTreeMap<String, Lado>, pub livre: bool, pub altura: f32, fichas: Vec<String>, pronta: bool }
+/// As abas fixas e as que as partes pedem.
+pub fn abas(cat: &Catalogo) -> Vec<String> {
+    let mut r: Vec<String> = ["Ficha", "Corpo", "Rosto"].map(String::from).into();
+    for p in &cat.partes { if !r.contains(&p.aba) { r.push(p.aba.clone()) } }
+    r.push("Visual".into()); r
+}
 const CINZA: egui::Color32 = egui::Color32::from_gray(160);
-const ROUPAS: [&str; 4] = ["camisa", "calca", "calcado", "luva"]; // ordem no painel; roupa nova que nao estiver aqui vai para o fim
 const GRUPOS: [(&str, &[&str]); 4] = [("Geral", &["altura", "cabeca", "pescoco"]), ("Tronco", &["ombro", "tronco", "barriga", "quadril"]), ("Braços", &["braco_comp", "braco_gross", "mao"]), ("Pernas", &["perna_comp", "perna_gross", "pe"])];
 
 /// Nome bonito de um codigo. O que nao esta na lista so ganha letra maiuscula e espacos.
 fn nome(id: &str) -> String {
     let t = match id {
         "cabeca" => "Cabeça", "pescoco" => "Pescoço", "braco_comp" | "perna_comp" => "Comprimento", "braco_gross" | "perna_gross" => "Grossura", "mao" => "Mão", "pe" => "Pé",
-        "calca" => "Calça", "calcado" => "Calçado", "padrao" => "Padrão", "robo" => "Robô", "longo_retangular" => "Comprido", "aberta_O" => "Aberta", "tras" => "Atrás",
         "duvida" => "Dúvida", "boca_fechada" => "Fechada", "piscar" => "Fechar", "olho_feliz" => "Feliz", "olho_bravo" => "Bravo", "olho_triste" => "Triste", "olho_sono" => "Sono", "olho_susto" => "Susto",
         "sobr_sobe" => "Subir", "sobr_brava" => "Brava", "sobr_triste" => "Triste", "boca_sorriso" => "Sorriso", "boca_riso" => "Riso", "boca_triste" => "Triste", "boca_brava" => "Brava", "boca_susto" => "Susto", "boca_reta" => "Reta", "olhar_esq" => "Para a esquerda", "olhar_dir" => "Para a direita", "olhar_cima" => "Para cima", "olhar_baixo" => "Para baixo",
         _ => { let mut c = id.replace('_', " ").chars().collect::<Vec<_>>(); if let Some(x) = c.first_mut() { *x = x.to_ascii_uppercase() } return c.into_iter().collect() }
@@ -38,16 +42,17 @@ fn titulo_cor(ui: &mut egui::Ui, t: &str, cor: &mut [f32; 3]) -> bool {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.color_edit_button_rgb(cor).changed()).inner
     }).inner
 }
-/// Botoes do mesmo tamanho, em 3 colunas. Devolve o clicado.
-fn opcoes(ui: &mut egui::Ui, atual: Option<&str>, lista: &[String], mostra: fn(&str) -> String) -> Option<String> {
+/// Botoes do mesmo tamanho, em 3 colunas: (codigo, nome). Devolve o clicado.
+fn opcoes(ui: &mut egui::Ui, atual: Option<&str>, lista: &[(String, String)]) -> Option<String> {
     let (n, sp) = (3, ui.spacing().item_spacing.x); let w = ((ui.available_width() - sp * (n - 1) as f32) / n as f32).floor(); let mut r = None;
     for linha in lista.chunks(n) {
-        ui.horizontal(|ui| for x in linha {
-            if ui.add_sized([w, 28.0], egui::Button::new(mostra(x)).selected(atual == Some(x.as_str())).truncate()).clicked() { r = Some(x.clone()) }
+        ui.horizontal(|ui| for (x, t) in linha {
+            if ui.add_sized([w, 28.0], egui::Button::new(t.as_str()).selected(atual == Some(x.as_str())).truncate()).clicked() { r = Some(x.clone()) }
         });
     }
     r
 }
+fn com_nome<'a>(l: impl IntoIterator<Item = &'a String>) -> Vec<(String, String)> { l.into_iter().map(|x| (x.clone(), nome(x))).collect() }
 /// Linhas "nome | controle deslizante", alinhadas.
 fn deslizes(ui: &mut egui::Ui, id: &str, linhas: &mut [(String, f32, f32, f32, bool)]) -> Option<usize> {
     let mut mudou = None; let largura = ui.available_width();
@@ -61,8 +66,6 @@ fn deslizes(ui: &mut egui::Ui, id: &str, linhas: &mut [(String, f32, f32, f32, b
     });
     mudou
 }
-fn com_nenhuma(med: &Medidas, b: &str) -> Vec<String> { std::iter::once("nenhuma".to_string()).chain(med.roupas[b].cobre.keys().cloned()).collect() }
-
 fn aba_ficha(ui: &mut egui::Ui, est: &mut Estado, med: &mut Medidas, fichas: &mut Vec<String>) {
     titulo(ui, "Salvar personagem");
     ui.horizontal(|ui| {
@@ -81,37 +84,66 @@ fn aba_ficha(ui: &mut egui::Ui, est: &mut Estado, med: &mut Medidas, fichas: &mu
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.small_button("Atualizar lista").clicked() { *fichas = ficha::lista() });
     });
     let atual = est.nome.clone();
-    if let Some(n) = opcoes(ui, Some(&atual), fichas, |x| x.to_string()) {
+    if let Some(n) = opcoes(ui, Some(&atual), &fichas.iter().map(|x| (x.clone(), x.clone())).collect::<Vec<_>>()) {
         est.recado = match ficha::carrega(&n, est, med) { Ok(t) => t, Err(e) => format!("nao carregou {n}: {e}") };
         est.nome = n;
     }
 }
-fn pecas(ui: &mut egui::Ui, est: &mut Estado, quais: &[&str]) {
-    for b in quais {
-        titulo(ui, &nome(b)); let vs = est.variantes.get(*b).cloned().unwrap_or_default(); let at = est.escolha.get(*b).cloned();
-        if let Some(v) = opcoes(ui, at.as_deref(), &vs, nome) { est.escolha.insert(b.to_string(), v); }
+/// Um campo numa linha. Devolve o valor novo.
+fn linha(ui: &mut egui::Ui, id: &str, rotulo: &str, d: &Campo, v: Valor) -> Option<Valor> {
+    if let Valor::Numero(n) = v { let mut l = [(rotulo.to_string(), n, d.faixa.0, d.faixa.1, true)]; return deslizes(ui, id, &mut l).map(|_| Valor::Numero(l[0].1)) }
+    ui.horizontal(|ui| {
+        let mut liga = v != Valor::Nada; let mut c = if let Valor::Cor(c) = v { c } else { d.liga };
+        let mudou = if d.tipo == "cor_opcional" { ui.checkbox(&mut liga, rotulo).changed() } else { ui.label(rotulo); false };
+        let pegou = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| liga && ui.color_edit_button_rgb(&mut c).changed()).inner;
+        (mudou || pegou).then_some(if liga { Valor::Cor(c) } else { Valor::Nada })
+    }).inner
+}
+/// Campos em grupos, um dentro do outro. Grupo de um campo so vira uma linha com o nome do grupo.
+fn grupos(ui: &mut egui::Ui, id: &str, nivel: usize, ds: &[(Campo, Valor)], muda: &mut Vec<(Campo, Valor)>) {
+    let mut i = 0;
+    while i < ds.len() {
+        let Some(g) = ds[i].0.grupo.get(nivel).cloned() else { if let Some(v) = linha(ui, &format!("{id}{}", ds[i].0.id), &ds[i].0.nome, &ds[i].0, ds[i].1) { muda.push((ds[i].0.clone(), v)) } i += 1; continue };
+        let n = ds[i..].iter().take_while(|x| x.0.grupo.get(nivel) == Some(&g)).count(); let dentro = &ds[i..i + n]; i += n;
+        if n == 1 { if let Some(v) = linha(ui, &format!("{id}{}", dentro[0].0.id), &g, &dentro[0].0, dentro[0].1) { muda.push((dentro[0].0.clone(), v)) } }
+        else { egui::CollapsingHeader::new(g.as_str()).id_salt(format!("{id}{g}{nivel}")).default_open(true).show(ui, |ui| grupos(ui, id, nivel + 1, dentro, muda)); }
     }
 }
-/// Cores e numeros de uma parte. O que aparece vem do arquivo de propriedades.
-fn propriedades(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, parte: &str) {
-    if !med.props.iter().any(|d| d.parte == parte) { return }
-    egui::CollapsingHeader::new("Cores e detalhes").id_salt(format!("p_{parte}")).default_open(matches!(parte, "cabelo")).show(ui, |ui| {
-        for d in med.props.iter().filter(|d| d.parte == parte) {
-            let v = d.valor(&est.props);
-            if let Valor::Numero(n) = v {
-                let mut l = [(d.nome.clone(), n, d.faixa.0, d.faixa.1, true)];
-                if deslizes(ui, &format!("{parte}{}", d.id), &mut l).is_some() { d.por(&mut est.props, Valor::Numero(l[0].1)) }
-                continue
-            }
-            ui.horizontal(|ui| {
-                let mut liga = v != Valor::Nada; let mut c = if let Valor::Cor(c) = v { c } else { d.liga };
-                let mudou = if d.tipo == "cor_opcional" { ui.checkbox(&mut liga, d.nome.as_str()).changed() } else { ui.label(d.nome.as_str()); false };
-                let pegou = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| liga && ui.color_edit_button_rgb(&mut c).changed()).inner;
-                if mudou || pegou { d.por(&mut est.props, if liga { Valor::Cor(c) } else { Valor::Nada }) }
-            });
-        }
-        if ui.button("Voltar ao normal").clicked() { for d in med.props.iter().filter(|d| d.parte == parte) { d.por(&mut est.props, d.padrao) } }
-    });
+/// Uma parte inteira: nome, lado, pecas e os campos da peca escolhida. Nao conhece nenhuma parte pelo nome.
+fn parte(ui: &mut egui::Ui, est: &mut Estado, p: &Parte, lado: &mut BTreeMap<String, Lado>) {
+    let ss = p.slots(); let l = lado.entry(p.base.clone()).or_default();
+    let mexe: Vec<&String> = match l { _ if !p.lados => ss.iter().collect(), Lado::Dois => ss.iter().collect(), Lado::E => vec![&ss[0]], Lado::D => vec![&ss[1]] };
+    let uso = est.partes[mexe[0]].clone(); let campos: Vec<(Campo, Valor)> = p.campos(&uso.peca).into_iter().map(|d| (d.clone(), uso.valor(d))).collect(); let mut muda = vec![];
+    // a cor principal mora ao lado do nome
+    let principal = campos.iter().find(|(d, v)| d.id == "cor" && d.nome == "Cor" && matches!(v, Valor::Cor(_)));
+    match principal { Some((d, Valor::Cor(c))) => { let mut c = *c; if titulo_cor(ui, &p.nome, &mut c) { muda.push((d.clone(), Valor::Cor(c))) } } _ => titulo(ui, &p.nome) }
+    if p.lados {
+        ui.horizontal(|ui| { let w = ((ui.available_width() - 2.0 * ui.spacing().item_spacing.x) / 3.0).floor(); for (x, t) in [(Lado::Dois, "Os dois"), (Lado::E, "Esquerdo"), (Lado::D, "Direito")] { if ui.add_sized([w, 24.0], egui::Button::new(RichText::new(t).size(13.0)).selected(*l == x)).clicked() { *l = x } } });
+        if *l == Lado::Dois && est.partes[&ss[0]] != est.partes[&ss[1]] { ui.label(RichText::new("Os lados estão diferentes. Aqui, a mudança vale para os dois.").size(12.5).color(CINZA)); }
+        ui.add_space(2.0);
+    }
+    let mut lista: Vec<(String, String)> = if p.roupa { vec![("nenhuma".into(), "Nenhuma".into())] } else { vec![] };
+    lista.extend(p.variantes.iter().map(|v| (v.id.clone(), if v.nome.is_empty() { nome(&v.id) } else { v.nome.clone() })));
+    if let Some(v) = opcoes(ui, Some(&uso.peca), &lista) { for s in &mexe { est.partes.get_mut(*s).unwrap().peca = v.clone() } }
+    let resto: Vec<(Campo, Valor)> = campos.iter().filter(|x| principal.is_none_or(|y| y.0.id != x.0.id)).cloned().collect();
+    if !resto.is_empty() && uso.peca != "nenhuma" {
+        let mut volta = false;
+        let mut corpo = |ui: &mut egui::Ui| { grupos(ui, &p.base, 0, &resto, &mut muda); if campos.iter().any(|(d, v)| *v != d.padrao) { volta = ui.button("Voltar ao normal").clicked() } };
+        if resto.len() > 3 { egui::CollapsingHeader::new("Cores e detalhes").id_salt(format!("p_{}", p.base)).default_open(std::env::var("FOTO_UI").is_ok()).show(ui, |ui| corpo(ui)); } else { corpo(ui) }
+        if volta { muda = campos.iter().map(|(d, _)| (d.clone(), d.padrao)).collect() }
+    }
+    for (d, v) in muda { for s in &mexe { let u = est.partes.get_mut(*s).unwrap(); let meu = p.campos(&u.peca).into_iter().find(|x| x.id == d.id).cloned(); if let Some(x) = meu { u.por(&x, v) } } }
+}
+/// Todas as partes de uma aba, na ordem do arquivo.
+fn partes(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, aba: &str, lado: &mut BTreeMap<String, Lado>) {
+    let ps: Vec<&Parte> = med.cat.partes.iter().filter(|p| p.aba == aba).collect();
+    if med.penteados.values().any(|x| x.keys().any(|b| ps.iter().any(|p| p.base == *b))) {
+        titulo(ui, "Penteados prontos");
+        let at = med.penteados.iter().find(|(_, p)| p.iter().all(|(b, v)| est.partes.get(b).is_some_and(|x| &x.peca == v))).map(|x| x.0.clone());
+        if let Some(n) = opcoes(ui, at.as_deref(), &com_nome(med.penteados.keys())) { for (b, v) in &med.penteados[&n] { med.cat.veste(&mut est.partes, b, v) } }
+        ui.add_space(8.0); ui.separator();
+    }
+    for p in ps { parte(ui, est, p, lado) }
 }
 fn aba_corpo(ui: &mut egui::Ui, est: &mut Estado, med: &mut Medidas) {
     let mut p = est.pele; if titulo_cor(ui, "Pele", &mut p) { est.pele = p }
@@ -122,13 +154,12 @@ fn aba_corpo(ui: &mut egui::Ui, est: &mut Estado, med: &mut Medidas) {
     }
     ui.add_space(8.0);
     if ui.add_sized([ui.available_width(), 28.0], egui::Button::new("Voltar as medidas ao normal")).clicked() { med.medir(&[]) }
-    pecas(ui, est, &["mao", "pe"]);
 }
 fn aba_rosto(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, lados: &mut bool) {
     let ex = &med.expressoes;
     titulo(ui, "Expressão"); let agora = ex.limpa(&est.rosto);
     let at = ex.prontas.iter().find(|x| *x.1 == agora).map(|x| x.0.clone());
-    if let Some(n) = opcoes(ui, at.as_deref(), &ex.prontas.keys().cloned().collect::<Vec<_>>(), nome) { ex.expressa(&mut est.rosto, &ex.prontas[&n]) }
+    if let Some(n) = opcoes(ui, at.as_deref(), &com_nome(ex.prontas.keys())) { ex.expressa(&mut est.rosto, &ex.prontas[&n]) }
     ui.add_space(6.0);
     egui::CollapsingHeader::new("Ajuste fino").show(ui, |ui| {
         ui.checkbox(lados, "Um lado de cada vez");
@@ -150,39 +181,6 @@ fn aba_rosto(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas, lados: &mut boo
             if !livre { ui.label(RichText::new("Para mexer, desligue Piscar (barra de baixo).").size(12.5).color(CINZA)); }
         }
     });
-    if let Some((at, cor)) = est.roupa.get("sobrancelha").cloned() {
-        let mut c = cor; if titulo_cor(ui, "Sobrancelha", &mut c) { est.roupa.get_mut("sobrancelha").unwrap().1 = c }
-        if let Some(v) = opcoes(ui, Some(&at), &com_nenhuma(med, "sobrancelha"), nome) { est.roupa.get_mut("sobrancelha").unwrap().0 = v }
-        if let Some(c) = est.roupa.get("cabelo-base").map(|x| x.1) && ui.add_sized([ui.available_width(), 28.0], egui::Button::new("Usar a cor do cabelo")).clicked() { est.roupa.get_mut("sobrancelha").unwrap().1 = c }
-        propriedades(ui, est, med, "sobrancelha");
-    }
-    for b in ["olho", "boca", "nariz", "orelha"] { pecas(ui, est, &[b]); propriedades(ui, est, med, b); }
-}
-fn aba_cabelo(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas) {
-    let partes: Vec<String> = med.roupas.keys().filter(|b| b.starts_with("cabelo-")).cloned().collect();
-    let Some(cor) = partes.first().and_then(|b| est.roupa.get(b)).map(|x| x.1) else { return };
-    let mut c = cor; if titulo_cor(ui, "Cor do cabelo", &mut c) { for b in &partes { if let Some(x) = est.roupa.get_mut(b) { x.1 = c } } }
-    titulo(ui, "Penteados prontos");
-    let at = med.penteados.iter().find(|(_, p)| p.iter().all(|(b, v)| est.roupa.get(b).is_some_and(|x| &x.0 == v))).map(|x| x.0.clone());
-    if let Some(n) = opcoes(ui, at.as_deref(), &med.penteados.keys().cloned().collect::<Vec<_>>(), nome) {
-        for (b, v) in &med.penteados[&n] { if let Some(x) = est.roupa.get_mut(b) { x.0 = v.clone() } }
-    }
-    propriedades(ui, est, med, "cabelo");
-    ui.add_space(8.0); ui.separator();
-    for b in &partes {
-        titulo(ui, &nome(b.trim_start_matches("cabelo-"))); let at = est.roupa[b].0.clone();
-        if let Some(v) = opcoes(ui, Some(&at), &com_nenhuma(med, b), nome) { est.roupa.get_mut(b).unwrap().0 = v }
-    }
-}
-fn aba_roupa(ui: &mut egui::Ui, est: &mut Estado, med: &Medidas) {
-    let mut tipos: Vec<&String> = med.roupas.keys().filter(|b| !b.starts_with("cabelo-") && *b != "sobrancelha").collect();
-    tipos.sort_by_key(|b| ROUPAS.iter().position(|x| x == b).unwrap_or(ROUPAS.len()));
-    for b in tipos {
-        let Some((at, cor)) = est.roupa.get(b).cloned() else { continue }; let mut c = cor;
-        if titulo_cor(ui, &nome(b), &mut c) { est.roupa.get_mut(b).unwrap().1 = c }
-        if let Some(v) = opcoes(ui, Some(&at), &com_nenhuma(med, b), nome) { est.roupa.get_mut(b).unwrap().0 = v }
-        propriedades(ui, est, med, b);
-    }
 }
 fn aba_visual(ui: &mut egui::Ui, est: &mut Estado) {
     titulo(ui, "Desenho");
@@ -204,8 +202,9 @@ fn aba_visual(ui: &mut egui::Ui, est: &mut Estado) {
 
 pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Medidas>, mut tela: ResMut<Tela>, mut cams: Query<&mut Camera, With<Olhar>>, janela: Query<&Window, With<PrimaryWindow>>) -> Result {
     let (ctx, est, med, tela) = (ctx.ctx_mut()?.clone(), &mut *est, &mut *med, &mut *tela);
+    let abas = abas(&med.cat); if tela.aba.is_empty() { tela.aba = abas[0].clone() }
     if !tela.pronta {
-        tela.pronta = true; tela.fichas = ficha::lista();
+        tela.pronta = true; tela.fichas = ficha::lista(); if let Some(z) = std::env::var("FOTO_ZOOM").ok().and_then(|z| z.parse().ok()) { ctx.set_zoom_factor(z) }
         ctx.all_styles_mut(|s| { s.spacing.item_spacing = egui::vec2(6.0, 6.0); s.spacing.button_padding = egui::vec2(8.0, 4.0); s.spacing.interact_size.y = 26.0; s.visuals.override_text_color = Some(egui::Color32::from_gray(222)); s.visuals.selection.bg_fill = egui::Color32::from_rgb(52, 108, 176); });
     }
     let mut raiz = egui::Ui::new(ctx.clone(), "janela".into(), egui::UiBuilder::new().layer_id(egui::LayerId::background()).max_rect(ctx.viewport_rect()));
@@ -217,18 +216,14 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
         });
         ui.add_space(4.0); ui.separator();
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 3.0; ui.spacing_mut().button_padding.x = 2.0; let w = ((ui.available_width() - 15.0) / 6.0).floor();
-            for a in ABAS { if ui.add_sized([w, 30.0], egui::Button::new(RichText::new(format!("{a:?}")).size(13.5)).selected(tela.aba == a)).clicked() { tela.aba = a } }
+            ui.spacing_mut().item_spacing.x = 3.0; ui.spacing_mut().button_padding.x = 2.0; let w = ((ui.available_width() - 3.0 * (abas.len() - 1) as f32) / abas.len() as f32).floor();
+            for a in &abas { if ui.add_sized([w, 30.0], egui::Button::new(RichText::new(a).size(13.5)).selected(tela.aba == *a)).clicked() { tela.aba = a.clone() } }
         });
         ui.separator();
-        egui::ScrollArea::vertical().id_salt(format!("{:?}", tela.aba)).auto_shrink([false, false]).show(ui, |ui| {
-            egui::Frame::new().inner_margin(egui::Margin { left: 2, right: 12, top: 0, bottom: 12 }).show(ui, |ui| match tela.aba {
-                Aba::Ficha => aba_ficha(ui, est, med, &mut tela.fichas),
-                Aba::Corpo => aba_corpo(ui, est, med),
-                Aba::Rosto => aba_rosto(ui, est, med, &mut tela.lados),
-                Aba::Cabelo => aba_cabelo(ui, est, med),
-                Aba::Roupa => aba_roupa(ui, est, med),
-                Aba::Visual => aba_visual(ui, est),
+        egui::ScrollArea::vertical().id_salt(tela.aba.clone()).auto_shrink([false, false]).show(ui, |ui| {
+            egui::Frame::new().inner_margin(egui::Margin { left: 2, right: 12, top: 0, bottom: 12 }).show(ui, |ui| {
+                match tela.aba.as_str() { "Ficha" => aba_ficha(ui, est, med, &mut tela.fichas), "Corpo" => aba_corpo(ui, est, med), "Rosto" => aba_rosto(ui, est, med, &mut tela.lados), "Visual" => aba_visual(ui, est), _ => {} }
+                partes(ui, est, med, &tela.aba, &mut tela.lado);
             });
         });
     });
@@ -256,20 +251,23 @@ pub fn painel(mut ctx: EguiContexts, mut est: ResMut<Estado>, mut med: ResMut<Me
 }
 
 /// FOTO_UI=pasta: fotografa a propria janela em cada aba e fecha. So para conferir o layout.
-pub fn fotografa(mut n: Local<usize>, mut tela: ResMut<Tela>, mut c: Commands, mut sair: MessageWriter<AppExit>, mut est: ResMut<Estado>, mut janela: Query<&mut Window, With<PrimaryWindow>>) {
+pub fn fotografa(mut n: Local<usize>, mut tela: ResMut<Tela>, mut c: Commands, mut sair: MessageWriter<AppExit>, med: Res<Medidas>, mut est: ResMut<Estado>, mut janela: Query<&mut Window, With<PrimaryWindow>>) {
     let Ok(dir) = std::env::var("FOTO_UI") else { return };
     use bevy::render::view::screenshot::{save_to_disk, Screenshot};
-    let (aba, q) = (*n / 60, *n % 60); *n += 1;
-    if aba < ABAS.len() {
-        tela.aba = ABAS[aba];
+    let (aba, q, abas) = (*n / 60, *n % 60, abas(&med.cat)); *n += 1;
+    if *n == 1 && let Ok(l) = std::env::var("FOTO_LADOS") { for b in l.split(',') { tela.lado.insert(b.into(), Lado::D); } }
+    if let Ok(p) = std::env::var("FOTO_PENTE") { for (b, v) in &med.penteados[&p] { med.cat.veste(&mut est.partes, b, v) } }
+    if aba < abas.len() {
+        tela.aba = abas[aba].clone();
         if q == 50 { c.spawn(Screenshot::primary_window()).observe(save_to_disk(format!("{dir}/aba_{aba}.png"))); }
-    } else if aba == ABAS.len() {      // janela pequena e outro corpo
+    } else if aba == abas.len() {      // janela pequena e outro corpo
         if q == 0 && let Ok(mut j) = janela.single_mut() { j.resolution.set(820.0, 560.0); est.corpo = "feminino".into() }
         if q == 50 { c.spawn(Screenshot::primary_window()).observe(save_to_disk(format!("{dir}/pequena.png"))); }
     } else if q == 40 { sair.write(AppExit::Success); }
 }
 #[cfg(test)]
 mod tests {
-    #[test] fn nomes() { assert_eq!(super::nome("manga_longa"), "Manga longa"); assert_eq!(super::nome("tras"), "Atrás"); assert_eq!(super::nome(""), ""); }
+    #[test] fn abas_vem_das_partes() { assert_eq!(super::abas(&crate::Medidas::ler(&crate::CORPOS).cat), ["Ficha", "Corpo", "Rosto", "Cabelo", "Roupa", "Visual"]); }
+    #[test] fn nomes() { assert_eq!(super::nome("manga_longa"), "Manga longa"); assert_eq!(super::nome("pe"), "Pé"); assert_eq!(super::nome(""), ""); }
     #[test] fn toda_medida_aparece() { let m = crate::Medidas::ler(&crate::CORPOS); for (k, _, _) in &m.faixa { assert!(super::GRUPOS.iter().any(|g| g.1.contains(&k.as_str())), "{k} sem lugar no painel") } assert_eq!(super::GRUPOS.iter().map(|g| g.1.len()).sum::<usize>(), m.faixa.len()); }
 }

@@ -1,4 +1,4 @@
-"""Roupas feitas da superficie do proprio corpo, pela receita em blender/roupas.json (serve para qualquer corpo).
+"""Roupas feitas da superficie do proprio corpo, pela receita em blender/partes/*.json (serve para qualquer corpo).
 
 Cada roupa: pega as partes do corpo, corta reto com planos medidos por ossos, afasta da pele (camada), alisa e faz a barra.
 Os pesos sao os da pele embaixo: a roupa acompanha a animacao e os controles de corpo sozinha.

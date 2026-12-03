@@ -1,0 +1,8 @@
+{
+  "nome": "Orelha",
+  "aba": "Rosto",
+  "ordem": 50,
+  "lados": true,
+  "padrao": "padrao",
+  "variantes": {"padrao": {"nome": "Padrão"}, "elfo": {}, "robo": {"nome": "Robô", "campos": {"pintura": {"usa": "cor_da_peca", "nome": "Cor do metal"}}}, "sem_orelha": {}}
+}

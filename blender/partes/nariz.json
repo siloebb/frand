@@ -1,0 +1,7 @@
+{
+  "nome": "Nariz",
+  "aba": "Rosto",
+  "ordem": 40,
+  "padrao": "anime",
+  "variantes": {"liso": {}, "anime": {}, "bola": {"campos": {"pintura": {"usa": "cor_da_peca", "nome": "Cor da bola", "liga": "#D83A2E"}}}, "longo_retangular": {"nome": "Comprido"}}
+}

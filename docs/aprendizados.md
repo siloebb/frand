@@ -7,7 +7,7 @@ O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
 | # | Objetivo | Situação |
 |---|---|---|
 | 1 | Trocar partes do corpo por malha | ✅ provado no Blender (teste 1) e no Bevy (teste 3) |
-| 2 | UV modular (cada peça traz a sua) | 🟡 a íris já usa textura pela UV dela (teste 13); falta textura nas outras peças |
+| 2 | UV modular (cada peça traz a sua) | 🟡 olho, boca e borda da sobrancelha usam a UV numa paleta própria (teste 15); falta textura nas outras peças |
 | 3 | Shape keys (olho e boca) | ✅ piscar e falar (testes 2 e 3); sobrancelhas e 10 expressões (teste 12) |
 | 4 | Controles de corpo (sliders) | ✅ 13 controles, no Blender e no Bevy (teste 5) |
 | 5 | Ossos/animação reutilizáveis | 🟡 todas as peças seguem o mesmo esqueleto; os dois corpos têm ossos com os mesmos nomes; falta tocar a animação de um no outro |
@@ -24,7 +24,7 @@ O que testamos, o que funcionou e como. Um bloco por teste, o mais novo em cima.
 - Visual: **cel shading com contorno** aprovado, feito no Bevy; o modo normal continua disponível no painel.
 - **Não fazer cel shading no Blender** (o usuário achou gambiarra). Para registro: o comum lá é `Shader to RGB` + `Color Ramp` no Eevee para a sombra (não vai no `.glb`) e `Solidify` com normais viradas para o contorno (vai, porque vira malha). A cabeça de estudo só tem cor chapada sem luz + cópia preta virada do avesso.
 - **Depender pouco do Bevy:** o que der nasce no Blender e vai no `.glb` (ou num arquivo de dados ao lado). O Bevy é o visualizador.
-- **Configuração por arquivo, em três partes:** *personagem* (o que foi escolhido, ✅ feito), *corpo* (malha base, divisões e encaixes, ✅ feito) e *peças* (nome, encaixe, em qual corpo serve).
+- **Configuração por arquivo, em três partes:** *personagem* (o que foi escolhido, ✅ feito), *corpo* (malha base, divisões e encaixes, ✅ feito) e *partes* (peças e campos de cada uma, ✅ feito no teste 15).
 - **Bordas dos encaixes: marcar na malha com nome** (grupo de vértices, ex.: `borda_olho_E`). Não guardar números de vértice: mudam quando a malha é editada.
 - Versões usadas: Blender 5.3.0, Bevy 0.20.1, bevy_egui 0.43.1.
 
@@ -43,8 +43,7 @@ O usuário quer chegar a algo **tão bom quanto o VRoid, ou melhor**. Não é pa
 - [ ] Cabelo: a orelha comprida (elfo) atravessa as mechas do chanel e do longo.
 - [ ] Cabelo: os braços não empurram o cabelo comprido.
 - [ ] Rosto: no corpo feminino, com a boca "sorriso", a expressão de boca fechada deixa uma manchinha de sombra no queixo.
-- [ ] Olho: cada olho desenha 9 pedaços. Juntar num só com textura deixaria mais leve (ver teste 13).
-- [ ] **Editar pares um a um** (pedido do usuário, para depois): olho, mão, pé, orelha e sobrancelha, cada lado com a sua peça e as suas cores. Hoje os dois lados mudam juntos.
+- [ ] Luva e calçado ainda mudam nos dois lados juntos (a pele que eles escondem também é por par).
 - [ ] Olho: olhando bem para o lado, a beirada da íris fica um pouco serrilhada.
 - [ ] Cabelo: a sombra de cor escura fica avermelhada.
 
@@ -58,10 +57,59 @@ O usuário quer chegar a algo **tão bom quanto o VRoid, ou melhor**. Não é pa
 
 - Código em `bevy_teste/src/painel.rs`.
 - O boneco tem a própria câmera, que ocupa só o meio. A interface usa outra câmera, por cima.
-- Roupa, cabelo ou peça nova aparece no painel sozinha. Só o nome com acento precisa entrar na lista `nome()`.
+- Aba, parte, peça e campo novos aparecem no painel sozinhos. O nome com acento vai no JSON da parte (`nome`).
 - Para conferir o layout: `FOTO_UI=/tmp cargo run --offline` fotografa cada aba e fecha.
 
 Foto: `bevy_teste/fotos/14_interface.png`.
+
+## Teste 15: partes em módulos, pares separados e olho leve (02/12/2026)
+
+**Resposta: funciona** nos dois corpos, no Blender e no Bevy.
+
+**Um arquivo por parte**, em `blender/partes/` (substitui `propriedades.json`, `roupas.json` e `cabelos.json`):
+
+```json
+{ "nome": "Olho", "aba": "Rosto", "ordem": 20, "lados": true, "padrao": "anime",
+  "campos": { "iris": { "nome": "Íris", "campos": { "cima": { "nome": "Cor em cima", "tipo": "cor", "padrao": "#0C4A50", "material": "iris", "canal": "cima" } } } },
+  "variantes": { "anime": {}, "bravo": { "campos": { "iris": { "campos": { "cima": { "padrao": "#7A0A05" } } } } } } }
+```
+
+| Quero | No arquivo |
+|---|---|
+| campo em todas as peças da parte | `campos` da parte |
+| campo só de uma peça, ou padrão diferente | `campos` dentro da peça |
+| tirar um campo de uma peça | `null` |
+| grupo dentro de grupo | `campos` dentro de um campo |
+| usar um padrão pronto | `"movimento"` ou `{"usa": "movimento", "padrao": 2}` (de `_padroes.json`) |
+| copiar outra cor enquanto desligado | `"segue": "cabelo-base.cor"`, `".cor"` ou `"pele"` |
+| lados separados | `"lados": true` |
+| outra aba | `"aba": "Acessórios"` |
+
+- O painel (Blender e Bevy) não conhece nenhuma parte pelo nome: lê tudo do arquivo.
+- Campo que a peça não tem como usar não aparece (força do movimento só em cabelo que balança).
+- Depois de mudar um arquivo é preciso gerar de novo (cenas e exportação).
+- **Pares:** olho, sobrancelha, orelha, mão e pé têm "Os dois", "Esquerdo" e "Direito" (do personagem).
+- **Campos novos:** unhas, cor do gancho, do casco, do bloco, da orelha de robô, do nariz e da mão de bola, cor de cada parte do cabelo, força do movimento de cada parte do cabelo.
+- **Ficha, versão 2:** tudo em `partes`. Lados iguais: `olho`. Diferentes: `olho_E` e `olho_D`. A versão 1 não abre mais; as 7 fichas foram convertidas.
+
+**Olho leve:** as cores do olho viraram uma imagem de 64×64 (a paleta). Cada cor é um quadradinho e a íris é uma faixa em degradê. Os 9 pedaços viram um só. A boca e a borda da sobrancelha usam o mesmo jeito.
+
+| 40 bonecos, medidos na mesma hora | Antes | Depois |
+|---|---|---|
+| tempo por quadro | 7,05 ms | 6,0 a 6,2 ms |
+| desenhos por quadro | 2.521 | 2.052 |
+
+**Aprendizados**
+- Material por lado (`paleta_olho_E`, `paleta_olho_D`) é o que deixa cada lado ter a sua cor, sem nada especial no motor.
+- O brilho precisa ser multiplicado na cor linear, antes de virar imagem. Se não, fica mais fraco.
+- Unha: pegar só a pele do dedo (pelos pesos dos ossos), ajustar uma curva lisa e subir até nenhum ponto da pele furar.
+- O elástico das twintails estava sem sombra; agora tem.
+
+**Conferido:** 42 peças sem fresta; 7 fichas iguais byte por byte no Blender e no Bevy; ida e volta com lados diferentes; 29 testes do Rust; numa cópia, mudar só o JSON trocou padrão, tirou campo e criou aba. Das 753 fotos paradas comparadas (sem as twintails), 4 mudaram mais que 5 pontos: 2 do chanel feminino (diferença antiga, já vista) e 2 da conferência por cor (até 24 pontos). As twintails mudaram pela sombra do elástico. Trocar de corpo 12 vezes não deixa sobra.
+
+**Não conferido:** clicar no painel com o mouse; o painel do Blender aberto na tela (só por script); todas as misturas de peças por lado.
+
+Fotos: `bevy_teste/fotos/20_pares_e_cores.png`, `21_painel_por_campos.png`.
 
 ## Teste 14: força do movimento e twintails (02/12/2026)
 

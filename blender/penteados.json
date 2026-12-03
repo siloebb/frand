@@ -1,0 +1,8 @@
+{
+  "curto": {"cabelo-base": "normal", "cabelo-frente": "lado", "cabelo-lados": "curto", "cabelo-tras": "curto"},
+  "repicado": {"cabelo-base": "repicada", "cabelo-frente": "repicada", "cabelo-lados": "repicado", "cabelo-tras": "repicado"},
+  "chanel": {"cabelo-base": "normal", "cabelo-frente": "reta", "cabelo-lados": "chanel", "cabelo-tras": "chanel"},
+  "longo": {"cabelo-base": "normal", "cabelo-frente": "lado", "cabelo-lados": "longo", "cabelo-tras": "longo"},
+  "rabo": {"cabelo-base": "normal", "cabelo-frente": "curta", "cabelo-lados": "fino", "cabelo-tras": "rabo"},
+  "twintails": {"cabelo-base": "normal", "cabelo-frente": "reta", "cabelo-lados": "fino", "cabelo-tras": "twintails"}
+}

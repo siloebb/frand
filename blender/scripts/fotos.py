@@ -24,7 +24,7 @@ def salvar(nome, linhas):
     im.filepath_raw = os.path.join(FOTOS, nome + '.png'); im.file_format = 'PNG'; im.save()
 def padrao():
     for o in pp.roupas(): o['ativa'] = False
-    for b in pp.ORDEM: pp.trocar(b, pp.variantes(b)[0])
+    for b in pp.ordem(): pp.trocar(b, pp.variantes(b)[0])
 sc.frame_set(1); padrao(); pp.colorir(True)
 ESC = 1.1
 a = [tile((0, 0, .5), d, ESC, t, 560, 900) for d, t in (((0, -1, 0), 'frente'), ((1, -.0, 0), 'lado'), ((0, 1, 0), 'costas'))]
@@ -33,7 +33,7 @@ salvar('1_partes_coloridas', [a])
 F = {'nariz': ((0, 0, .77), (.65, -1, .1), .42), 'olho': ((0, 0, .8), (0, -1, 0), .38), 'boca': ((0, 0, .72), (.25, -1, 0), .30), 'orelha': ((0, 0, .79), (.75, -.6, .1), .46), 'mao': ((.19, 0, .36), (.35, -1, .1), .30), 'pe': ((0, 0, .1), (.7, -1, .25), .36)}
 def rosto_base(): padrao(); pp.trocar('olho', 'redondo'); pp.trocar('boca', 'sorriso'); pp.trocar('nariz', 'anime')
 linhas = []
-for b in pp.ORDEM:
+for b in pp.ordem():
     l = []
     for v in pp.variantes(b):
         padrao()
@@ -70,7 +70,7 @@ salvar('13_corpo_tipos', [[corpo(n, q, d, **v) for n, v in TIPOS.items()] for q,
 LOOKS = [dict(camisa='camiseta', calca='calca', calcado='sapato'), dict(camisa='manga_longa', calca='saia', calcado='bota'), dict(camisa='regata', calca='bermuda', calcado='bota', luva='luva'), dict(camisa='manga_longa', calca='calca', calcado='bota', luva='luva')]
 linhas = []
 for l in LOOKS:
-    for b in pp.ROUPAS: pp.vestir(b, l.get(b, 'nenhuma'), False)
+    for b in pp.lista_roupas(): pp.vestir(b, l.get(b, 'nenhuma'), False)
     pp.montar()
     linhas.append([corpo('frente', 1, (.3, -1, .05)), corpo('costas', 1, (-.3, 1, .1)), corpo('andando', 16, (.45, -1, .05)), corpo('forte', 16, (.45, -1, .05), **TIPOS['forte']), corpo('gordo', 46, (.45, -1, .05), **TIPOS['gordo'])])
 salvar('14_roupas', linhas); pp.despir()
@@ -78,7 +78,7 @@ salvar('14_roupas', linhas); pp.despir()
 pp.medir(); pp.animar('parado'); sc.frame_set(1); pp.trocar('olho', 'anime'); pp.trocar('boca', 'neutra'); pp.vestir('sobrancelha', 'normal'); Z_ = .79 if pp.corpo_atual() == 'masculino' else .805; linhas = [[], []]
 for i, (n, v) in enumerate(pp.expressoes()['prontas'].items()): pp.expressar(v); linhas[i // 5].append(tile((0, 0, Z_), (.15, -1, .02), .36, n, 300, 300))
 pp.expressar({}); linhas.append([])
-for v in pp.variantes_roupa('sobrancelha')[:5]: pp.vestir('sobrancelha', v); linhas[2].append(tile((0, 0, Z_), (.15, -1, .02), .36, 'sobrancelha ' + v, 300, 300))
+for v in pp.variantes('sobrancelha')[:5]: pp.vestir('sobrancelha', v); linhas[2].append(tile((0, 0, Z_), (.15, -1, .02), .36, 'sobrancelha ' + v, 300, 300))
 salvar('15_expressoes', linhas); pp.despir()
 pp.medir(); pp.animar('tudo')
 # prova de que o teste de emenda nao e vazio

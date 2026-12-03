@@ -80,8 +80,8 @@ pub fn balanca(time: Res<Time>, est: Res<Estado>, med: Res<crate::Medidas>, mut 
             Some(Capsula { a: g.get(c.de).ok()?.translation(), b: g.get(c.ate).ok()?.translation(), raio: c.raio * e })
         }).collect();
         for t in tecidos {
-            if b.0 != est.corpo || est.roupa.get(&t.base).is_none_or(|x| x.0 != t.variante) { t.solto = false; continue }
-            let forca = crate::propriedade::movimento(&med.props, &est.props, &t.base);
+            if b.0 != est.corpo || est.partes.get(&t.base).is_none_or(|x| x.peca != t.variante) { t.solto = false; continue }
+            let forca = med.cat.movimento(&est.partes, &t.base);
             // no teste de fotos o tempo e parado: sem balanco, a nao ser que a foto peca (passo)
             let dt = match (est.tempo_fixo, est.passo) { (_, Some(p)) => Some(p), (Some(_), None) => None, _ => Some(time.delta_secs()) };
             for (elos, pontos) in t.elos.iter().zip(&mut t.pontos) {

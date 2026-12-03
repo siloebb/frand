@@ -9,39 +9,21 @@
     "perna_comp": 1.3,
     "perna_gross": 0.85
   },
-  "pecas": {
-    "boca": "neutra",
-    "mao": "padrao",
-    "nariz": "anime",
-    "olho": "amendoado",
-    "orelha": "elfo",
-    "pe": "padrao"
-  },
-  "pele": "#C4CEB3",
-  "propriedades": {
-    "olho": {
-      "aro": "#12300C",
-      "iris_baixo": "#A8E04A",
-      "iris_cima": "#1E5A14",
-      "luz": "#EAFFB0"
-    }
-  },
-  "rosto": {},
-  "roupas": {
+  "partes": {
+    "boca": {
+      "peca": "neutra"
+    },
     "cabelo-base": {
       "cor": "#E3D08A",
       "peca": "normal"
     },
     "cabelo-frente": {
-      "cor": "#E3D08A",
       "peca": "lado"
     },
     "cabelo-lados": {
-      "cor": "#E3D08A",
       "peca": "longo"
     },
     "cabelo-tras": {
-      "cor": "#E3D08A",
       "peca": "longo"
     },
     "calca": {
@@ -57,13 +39,35 @@
       "peca": "manga_longa"
     },
     "luva": {
-      "cor": "#7A3B2E",
       "peca": "nenhuma"
+    },
+    "mao": {
+      "peca": "padrao"
+    },
+    "nariz": {
+      "peca": "anime"
+    },
+    "olho": {
+      "iris": {
+        "aro": "#12300C",
+        "baixo": "#A8E04A",
+        "cima": "#1E5A14",
+        "luz": "#EAFFB0"
+      },
+      "peca": "amendoado"
+    },
+    "orelha": {
+      "peca": "elfo"
+    },
+    "pe": {
+      "peca": "padrao"
     },
     "sobrancelha": {
       "cor": "#B59A55",
       "peca": "arqueada"
     }
   },
-  "versao": 1
+  "pele": "#C4CEB3",
+  "rosto": {},
+  "versao": 2
 }

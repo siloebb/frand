@@ -1,0 +1,10 @@
+{
+  "camadas": {"1": 0.0045, "2": 0.0085, "3": 0.0125},
+  "campos": {
+    "cor": {"nome": "Cor", "tipo": "cor", "padrao": "#808080", "material": "tecido"},
+    "cor_do_cabelo": {"nome": "Cor própria", "tipo": "cor_opcional", "padrao": null, "liga": "#5A3825", "material": "tecido", "segue": "cabelo-base.cor"},
+    "movimento": {"nome": "Força do movimento", "tipo": "numero", "padrao": 1, "min": 0, "max": 2.5, "canal": "movimento"},
+    "unha": {"nome": "Unhas pintadas", "tipo": "cor_opcional", "padrao": null, "liga": "#D8405F", "material": "unha"},
+    "cor_da_peca": {"nome": "Cor da peça", "tipo": "cor_opcional", "padrao": null, "liga": "#9AA3AD", "material": "peca", "segue": "pele"}
+  }
+}

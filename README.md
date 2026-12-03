@@ -17,10 +17,9 @@ Situação: **fase de testes**. O que já funciona, o que falta e o que aprendem
 | `assets/` | Modelos e imagens originais. **Não mexer**: os scripts só leem daqui |
 | `blender/scripts/` | Scripts que montam as peças, o painel de troca, as fotos e a exportação |
 | `blender/corpos/` | Um arquivo por corpo: malha base, divisões e encaixes |
-| `blender/roupas.json` | A receita das roupas: de onde corta, quanto afasta da pele, o que esconde |
-| `blender/cabelos.json` | A receita dos cabelos, em 4 partes: base, frente, lados e trás |
+| `blender/partes/` | Um arquivo por parte (olho, mão, cabelo, camisa...): as peças, a receita e o que dá para mudar em cada uma |
+| `blender/penteados.json` | Os penteados prontos |
 | `blender/expressoes.json` | A receita das bocas, pálpebras, sobrancelhas e expressões prontas |
-| `blender/propriedades.json` | As cores e os números que cada parte deixa mudar |
 | `blender/partes_*.blend` | As cenas prontas, uma por corpo. São geradas por script: mudança feita à mão se perde |
 | `bevy_teste/` | O teste no Bevy, com painel e cel shading |
 | `personagens/` | Fichas salvas: um arquivo por personagem, lido pelo Blender e pelo Bevy |

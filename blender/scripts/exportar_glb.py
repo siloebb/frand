@@ -1,16 +1,14 @@
 """Exporta para o Bevy. Nao salva nem altera o .blend.
 Blender -b <cena do corpo>.blend --python exportar_glb.py -- <pasta de saida> [--colado]
   <corpo>.glb   corpo + TODAS as pecas separadas, um esqueleto, shape keys e a animacao do corpo
-  <corpo>.json  controles de corpo (medidas.py), roupas e ossos de mola (molas.py), para o motor ler
+  <corpo>.json  controles de corpo (medidas.py), partes e campos (partes.py) e ossos de mola (molas.py), para o motor ler
   colado.glb    so com --colado: uma combinacao colada numa malha so (para comparar a emenda)
 """
 import bpy, json, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI); import painel_pecas as pp, medidas, molas, enxuga_glb
 SAIDA = sys.argv[sys.argv.index('--') + 1]; os.makedirs(SAIDA, exist_ok=True)
 sc = bpy.context.scene; pp.animar('corpo'); pp.separar(False); pp.medir(); sc.frame_set(1)
-COMBO = dict(nariz='anime', olho='anime', boca='neutra', orelha='padrao', mao='padrao', pe='padrao')
-pp.despir(); pp.expressar({}); pp.le_props({}, []); pp.pintar_props()
-for b, v in COMBO.items(): pp.trocar(b, v)
+pp.expressar({}); pp.de_fabrica(); pp.despir()
 esq, corpo, colado = (bpy.data.objects[n] for n in ('Esqueleto', 'Corpo', 'Personagem'))
 def solta(o):
     # no jogo quem manda nas shape keys e o codigo: exporta sem driver e com valor 0
@@ -34,5 +32,4 @@ nome = pp.corpo_atual()
 if '--colado' in sys.argv: exporta('colado.glb', [colado])
 exporta(nome + '.glb', [corpo] + pp.pecas() + pp.roupas())
 
-rp = {b: dict(padrao=pp.roupas(b)[0]['padrao'], cor=pp.hexa(bpy.data.materials['tecido_' + b]['cor_padrao']), variantes={o['variante']: dict(cobre=[c for c in o['cobre'].split(',') if c]) for o in pp.roupas(b)}) for b in pp.ROUPAS if pp.roupas(b)}
-json.dump(dict(medidas.tabela(esq), roupas=rp, penteados=pp.penteados(), expressoes=pp.expressoes(), propriedades=[dict(parte=b, id=k, **d) for b, ps in pp.propriedades().items() for k, d in ps.items()], mascara=[n for n in sc['mascara'].split(',') if n], **molas.tabela(esq)), open(os.path.join(SAIDA, nome + '.json'), 'w'), indent=1)
+json.dump(dict(medidas.tabela(esq), partes=[dict(p, base=b, variantes=[dict(v, id=n) for n, v in p['variantes'].items()]) for b, p in pp.info().items()], paletas=json.loads(sc['paletas']), penteados=pp.penteados(), expressoes=pp.expressoes(), mascara=[n for n in sc['mascara'].split(',') if n], **molas.tabela(esq)), open(os.path.join(SAIDA, nome + '.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)

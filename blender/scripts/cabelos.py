@@ -1,5 +1,5 @@
-"""Cabelos feitos por receita (blender/cabelos.json), para qualquer corpo. Quatro partes que se misturam: base, frente, lados e tras.
-A base veste a cabeca ("linha" = ate onde desce em cada lado); as outras sao mechas grossas por cima. "prontos" = combinacoes com nome.
+"""Cabelos feitos por receita (blender/partes/cabelo-*.json), para qualquer corpo. Quatro partes que se misturam: base, frente, lados e tras.
+A base veste a cabeca ("linha" = ate onde desce em cada lado); as outras sao mechas grossas por cima. As combinacoes com nome moram em blender/penteados.json.
 
 Tudo e medido por angulos em volta da cabeca: az = para que lado (0 = frente, 90 = lado esquerdo dele, 180 = atras), e = altura (90 = topo, 0 = meio).
 Cada grupo de mechas: n, az [de, ate], junta (< 1: nascem mais juntas no alto), e [raiz, ponta], gira e varia (graus), h [distancia da pele na raiz, na ponta],
@@ -111,5 +111,5 @@ def fazer(ctx, slot, variante, r):
                             w = 2 * math.pi * c_ / 6; tb[-1].append(len(pts)); pts.append(m_ + dr * (math.cos(w) * r_) + tg * (math.sin(w) * r_ * 1.5)); pesos.append(peso(u))
                     for a_ in range(R_):
                         for c_ in range(6):
-                            x, y = (a_ + 1) % R_, (c_ + 1) % 6; faces.append(([tb[a_][c_], tb[x][c_], tb[x][y], tb[a_][y]], 'tecido_elastico')); uvs.append([(a_ / R_, c_ / 6), ((a_ + 1) / R_, c_ / 6), ((a_ + 1) / R_, (c_ + 1) / 6), (a_ / R_, (c_ + 1) / 6)])
+                            x, y = (a_ + 1) % R_, (c_ + 1) % 6; faces.append(([tb[a_][c_], tb[x][c_], tb[x][y], tb[a_][y]], 'tecido+elastico')); uvs.append([(a_ / R_, c_ / 6), ((a_ + 1) / R_, c_ / 6), ((a_ + 1) / R_, (c_ + 1) / 6), (a_ / R_, (c_ + 1) / 6)])
     return pts, faces, pesos, uvs, list(molas.values()), set()

@@ -1,0 +1,39 @@
+{
+  "nome": "Camisa",
+  "aba": "Roupa",
+  "ordem": 90,
+  "tipo": "roupa",
+  "padrao": "camiseta",
+  "campos": {"cor": {"usa": "cor", "padrao": "#3F78B5"}},
+  "variantes": {
+    "camiseta": {
+      "camada": 2,
+      "alisa": 6,
+      "partes": ["torso", "quadril", "braco", "antebraco", "pescoco"],
+      "cortes": [
+        {"em": ["braco", "antebraco"], "de": "Arm", "para": "ForeArm", "t": 0.72, "fica": "antes", "abre": 0.006, "faixa": 0.05},
+        {"em": ["quadril"], "de": "Hips", "para": "LeftUpLeg", "t": 0.45, "normal": "z", "fica": "antes", "abre": 0.004, "faixa": 0.05},
+        {"em": ["pescoco", "torso"], "de": "Neck", "para": "Head", "t": 0.1, "normal": "z", "inclina": 22, "fica": "antes"}
+      ]
+    },
+    "manga_longa": {
+      "camada": 2,
+      "alisa": 6,
+      "partes": ["torso", "quadril", "braco", "antebraco", "mao", "pescoco"],
+      "cortes": [
+        {"em": ["antebraco", "mao"], "de": "ForeArm", "para": "Hand", "t": 0.93, "fica": "antes", "abre": 0.003, "faixa": 0.04},
+        {"em": ["quadril"], "de": "Hips", "para": "LeftUpLeg", "t": 0.45, "normal": "z", "fica": "antes", "abre": 0.004, "faixa": 0.05},
+        {"em": ["pescoco", "torso"], "de": "Neck", "para": "Head", "t": 0.25, "normal": "z", "inclina": 10, "fica": "antes"}
+      ]
+    },
+    "regata": {
+      "camada": 2,
+      "alisa": 6,
+      "partes": ["torso", "quadril", "pescoco"],
+      "cortes": [
+        {"em": ["quadril"], "de": "Hips", "para": "LeftUpLeg", "t": 0.3, "normal": "z", "fica": "antes", "abre": 0.003, "faixa": 0.05},
+        {"em": ["pescoco", "torso"], "de": "Neck", "para": "Head", "t": 0.05, "normal": "z", "inclina": 24, "fica": "antes"}
+      ]
+    }
+  }
+}

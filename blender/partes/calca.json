@@ -1,0 +1,51 @@
+{
+  "nome": "Calça",
+  "aba": "Roupa",
+  "ordem": 91,
+  "tipo": "roupa",
+  "padrao": "calca",
+  "campos": {"cor": {"usa": "cor", "padrao": "#3A3F55"}},
+  "variantes": {
+    "calca": {
+      "nome": "Calça",
+      "camada": 1,
+      "alisa": 3,
+      "partes": ["quadril", "coxa", "canela"],
+      "cobre": ["coxa"],
+      "cortes": [
+        {"em": ["quadril"], "de": "Hips", "para": "Spine", "t": 1.15, "normal": "z", "fica": "antes"},
+        {"em": ["canela"], "de": "Leg", "para": "Foot", "t": 0.86, "fica": "antes", "abre": 0.002, "faixa": 0.06}
+      ]
+    },
+    "bermuda": {
+      "camada": 1,
+      "alisa": 3,
+      "partes": ["quadril", "coxa", "canela"],
+      "cortes": [
+        {"em": ["quadril"], "de": "Hips", "para": "Spine", "t": 1.15, "normal": "z", "fica": "antes"},
+        {"em": ["coxa", "canela"], "de": "UpLeg", "para": "Leg", "t": 0.78, "fica": "antes", "abre": 0.008, "faixa": 0.07}
+      ]
+    },
+    "saia": {
+      "campos": {"movimento": {"usa": "movimento", "nome": "Balanço da saia"}},
+      "camada": 1,
+      "alisa": 3,
+      "partes": ["quadril"],
+      "cortes": [
+        {"em": ["quadril"], "de": "Hips", "para": "Spine", "t": 1.15, "normal": "z", "fica": "antes"},
+        {"em": ["quadril"], "de": "Hips", "para": "LeftUpLeg", "t": 0.2, "normal": "z", "fica": "antes"}
+      ],
+      "saia": {
+        "de": "UpLeg",
+        "para": "Leg",
+        "t": 0.85,
+        "abre": 0.06,
+        "aneis": 7,
+        "perna": 0.8,
+        "segue": 2,
+        "curva": 0.6,
+        "mola": {"correntes": 12, "juntas": [0.3, 0.65, 1.0], "freq": 1.7, "amortece": 0.4, "cone": 28}
+      }
+    }
+  }
+}

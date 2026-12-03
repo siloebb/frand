@@ -30,9 +30,9 @@ CORES = {
  'braco': (.0,.65,.60), 'antebraco': (.45,.90,.10), 'coxa': (.95,.15,.50), 'canela': (.95,.38,.18),
  'nariz': (.85,.01,.01), 'olho': (.02,.50,1), 'boca': (.70,.01,.35), 'orelha': (1,.25,.0),
  'mao': (.02,.45,.06), 'pe': (.16,.02,.32)}
-with open(os.path.join(AQUI, '..', 'propriedades.json'), encoding='utf-8') as f_: PROPS = json.load(f_)      # cores e numeros que cada parte deixa mudar
+sys.path.insert(0, AQUI); import partes
+PADROES, PARTES = partes.carregar(os.path.join(AQUI, '..', 'partes'))      # um arquivo por parte: pecas e campos que da para mudar
 hexa = lambda h: tuple((lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
-EXTRAS = {x['material']: hexa(x['padrao'] or x['liga']) for ps_ in PROPS.values() for x in ps_.values() if x['tipo'] != 'numero'}      # numero nao cria material
 MATS = {}
 def novo_mat(nome, cor):
     m = bpy.data.materials.new(nome); m.diffuse_color = (*cor, 1); m.use_nodes = True
@@ -41,13 +41,34 @@ def novo_mat(nome, cor):
     return m
 for k, c in CORES.items():
     MATS[k] = novo_mat('parte_' + k, c); MATS[k]['cor_parte'] = c
-for k, c in EXTRAS.items(): MATS[k] = novo_mat(k, c)
-def com_rampa(m):      # degrade de duas cores: uma imagem fininha, que a UV da peca percorre de baixo para cima
-    im = bpy.data.images.new('rampa_' + m.name, 4, 64); nt = m.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; t.interpolation = 'Linear'; t.extension = 'EXTEND'
-    b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); nt.links.new(t.outputs['Color'], b.inputs['Base Color']); nt.links.new(t.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 0
-    nt.nodes.active = t; t.select = True
-for k in {x['material'] for ps_ in PROPS.values() for x in ps_.values() if x.get('canal') == 'cima'}: com_rampa(MATS[k])
-bpy.context.scene['propriedades'] = json.dumps(PROPS)
+# paleta: uma imagem de 64x64 por encaixe (olho_E, boca...). Cada cor ocupa um quadradinho e o degrade, uma faixa em pe: a peca inteira vira um desenho so
+LADO_P, CELULA, AREA = 64, 8, 32
+AREAS = {b: sorted({m for v in ps['variantes'] for d in partes.campos(PADROES, ps, v) if d['canal'] == 'cima' for m in partes.materiais(d)}) for b, ps in PARTES.items()}
+CELAS, USOU = defaultdict(dict), defaultdict(set)      # lugar de cada cor na paleta da parte; o que cada peca usa
+def celula(b, m):
+    cs = CELAS[b]
+    if m not in cs:
+        if m in AREAS[b]: cs[m] = (AREAS[b].index(m) * AREA, 0, AREA, LADO_P)
+        else:
+            x0 = len(AREAS[b]) * AREA; n = sum(k not in AREAS[b] for k in cs); por = LADO_P // CELULA; cs[m] = (x0 + n // por * CELULA, n % por * CELULA, CELULA, CELULA)
+        assert cs[m][0] + cs[m][2] <= LADO_P, (b, 'paleta cheia')
+    return cs[m]
+def com_paleta(slot):
+    m = novo_mat('paleta_' + slot, (1, 1, 1)); nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs['Emission Strength'].default_value = 0
+    for nome, entra in (('brilho_', 'Emission Color'), ('paleta_', 'Base Color')):
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.new(nome + slot, LADO_P, LADO_P); t.interpolation = 'Linear'; t.extension = 'EXTEND'; nt.links.new(t.outputs['Color'], b.inputs[entra])
+    nt.nodes.active = t; t.select = True; return m
+def material(nome, m):
+    """Material de uma face e o quadradinho dela na paleta. Pele: o da parte. "tecido": recebe luz e contorno. O resto: cor chapada, na paleta."""
+    if m in CORES: return MATS[m], None
+    slot = nome.split('__')[0]; b = slot.split('_')[0]
+    if m.startswith('tecido'):
+        n, usa, cel = 'tecido_' + slot + ('+' + m.split('+')[1] if '+' in m else ''), m.split('+')[1] if '+' in m else 'tecido', None
+        if n not in MATS: MATS[n] = novo_mat(n, (.5, .5, .5))
+    else:
+        n, usa, cel = 'paleta_' + slot, m, celula(b, m)
+        if n not in MATS: MATS[n] = com_paleta(slot)
+    USOU[b, nome.split('__')[1]].add(usa); return MATS[n], cel
 
 # ---------- 1. medidas (maos e pes: bordas nas arestas que a malha ja tem; rosto e orelhas: corte em elipse, 1b) ----------
 bm = bmesh.new(); bm.from_mesh(orig.data)
@@ -236,10 +257,12 @@ CENTRO_CORPO = Vector((0, 0, .5))
 def objeto(nome, pts, faces, mats, pesos, normais_fixas, col, uvs=None):
     """faces: [(indices, nome_material)]; normais_fixas: {indice: normal}"""
     me = bpy.data.meshes.new(nome); me.from_pydata(pts, [], [f for f, _ in faces]); me.update()
-    usados = []
+    usados, uvs = [], [list(x) for x in uvs] if uvs else None
     for i, (_, m) in enumerate(faces):
-        if m not in usados: usados.append(m); me.materials.append(MATS[m])
-        me.polygons[i].material_index = usados.index(m)
+        mt, c = material(nome, m)
+        if mt not in usados: usados.append(mt); me.materials.append(mt)
+        me.polygons[i].material_index = usados.index(mt)
+        if c: uvs[i] = [((c[0] + (.5 if m not in AREAS[nome.split('_')[0]] else min(max(u, 0), 1)) * c[2]) / LADO_P, (c[1] + (.5 if m not in AREAS[nome.split('_')[0]] else v) * c[3]) / LADO_P) for u, v in uvs[i]]
     me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
     if uvs:
         lay = me.uv_layers.new(name='UVMap'); k = 0
@@ -256,7 +279,8 @@ def objeto(nome, pts, faces, mats, pesos, normais_fixas, col, uvs=None):
     ob.parent = arm; ob.matrix_parent_inverse = arm.matrix_world.inverted()
     ob.modifiers.new('Armature', 'ARMATURE').object = arm
     return ob
-def extrair(nome, classes, col):
+def extrair(nome, classes, col, mais=None):
+    """mais: pedaco solto que vai junto (unhas): pontos, normais e faces."""
     mapa, pts, faces, uvs = {}, [], [], []
     for k in classes:
         for vs, uv in FACES[k]:
@@ -264,7 +288,11 @@ def extrair(nome, classes, col):
                 if v not in mapa: mapa[v] = len(pts); pts.append(POS[v])
             faces.append(([mapa[v] for v in vs], k.split('_')[0])); uvs.append(uv)
     inv = {i: v for v, i in mapa.items()}
-    return objeto(nome, pts, faces, None, [PESO[inv[i]] for i in range(len(pts))], {i: NORMAL[inv[i]] for i in range(len(pts))}, col, uvs), mapa
+    pesos, nor = [PESO[inv[i]] for i in range(len(pts))], {i: NORMAL[inv[i]] for i in range(len(pts))}
+    if mais:
+        n = len(pts); pts += mais[0]; pesos += [PESO[kd.find(p)[1]] for p in mais[0]]; nor.update({n + i: x for i, x in enumerate(mais[1])})
+        for f, m in mais[2]: faces.append(([n + i for i in f], m)); uvs.append([(.5, .5)] * len(f))
+    return objeto(nome, pts, faces, None, pesos, nor, col, uvs), mapa
 
 corpo, mapa_corpo = extrair('Corpo', [k for k in FACES if k not in SLOTS], C_CORPO)
 def anel(slot):
@@ -411,7 +439,7 @@ def me_chaves(ob): return ob.data.shape_keys
 
 def deformada(slot, variante, fn):
     """Variante com a MESMA malha, empurrada; a borda fica parada (poderia ser shape key)."""
-    ob, mapa = extrair(f'{slot}__{variante}', [slot], col_slot(slot))
+    ob, mapa = extrair(f'{slot}__{variante}', [slot], col_slot(slot), UNHAS.get(slot))
     bset = {mapa[v] for v in ANEL[slot]}; me = ob.data
     for v in me.vertices:
         if v.index not in bset: v.co = fn(v.co.copy())
@@ -422,9 +450,39 @@ def deformada(slot, variante, fn):
     me.normals_split_custom_set_from_vertices(ns)
     registrar(ob, slot, variante, False)
 
+def unhas(L, s, sx):
+    """Uma plaquinha lisa pousada nas costas da ponta de cada dedo. Os ossos dizem onde o dedo esta; os pesos, qual pele e dele."""
+    fs = [vs for vs, _ in FACES['mao_' + L]]; pts, nor, faces = [], [], []; N_, AN = 20, (.35, .65, .88, 1)
+    dono = {v: max(PESO[v], key=PESO[v].get) for vs in fs for v in vs}
+    for dedo in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'):
+        p2, p3 = cabeca(f'{s}Hand{dedo}3'), cabeca(f'{s}Hand{dedo}4'); gs = {G[f'{s}Hand{dedo}{k}'] for k in (1, 2, 3, 4) if f'{s}Hand{dedo}{k}' in G}
+        meus = [vs for vs in fs if sum(dono[v] in gs for v in vs) * 2 >= len(vs)]; ids = sorted({v for vs in meus for v in vs})
+        if len(ids) < 8: print('UNHA sem dedo', L, dedo); continue
+        ix = {v: i for i, v in enumerate(ids)}; bv = BVHTree.FromPolygons([POS[v] for v in ids], [[ix[v] for v in vs] for vs in meus])
+        a = (p3 - p2).normalized(); ponta = max((POS[v] - p2).dot(a) for v in ids); fim = [POS[v] for v in ids if (POS[v] - p2).dot(a) > ponta - .016]; meio = sum(fim, Vector()) / len(fim)
+        costas = Vector((sx * .75, -.66, 0)) if dedo == 'Thumb' else Vector((sx, 0, 0)); d = (costas - a * costas.dot(a)).normalized(); w = a.cross(d)
+        larg = min(max((max((q - meio).dot(w) for q in fim) - min((q - meio).dot(w) for q in fim)) * .5, .005), .0085) * .70; comp = larg * 1.22; c = meio + a * (ponta - comp - .0030 - (meio - p2).dot(a))
+        xy = [(0, 0)] + [(copysign(abs(cos(t_)) ** .75, cos(t_)) * larg * e, copysign(abs(sin(t_)) ** .75, sin(t_)) * comp * e) for e in AN for t_ in (2 * pi * k / N_ for k in range(N_))]
+        hs = [bv.ray_cast(c + w * x + a * y + d * .03, -d, .06)[0] for x, y in xy]; h0 = [(h - c).dot(d) if h else None for h in hs]; ref = h0[0] if h0[0] is not None else max(h for h in h0 if h is not None)
+        bons = [(x, y, h) for (x, y), h in zip(xy, h0) if h is not None and abs(h - ref) < larg * .9]      # a pele do dedo vira uma curva lisa
+        M_ = lambda x, y: [1, x / larg, y / comp, (x / larg) ** 2, x * y / larg / comp, (y / comp) ** 2]
+        q_, *_ = np.linalg.lstsq(np.array([M_(x, y) for x, y, _ in bons]), np.array([h for _, _, h in bons]), rcond=None); alt = lambda x, y: float(np.dot(M_(x, y), q_))
+        pele_ = [((POS[v] - c).dot(w), (POS[v] - c).dot(a), (POS[v] - c).dot(d)) for v in ids]      # pontos da pele debaixo da unha: nenhum pode furar
+        pele_ = [(x, y, h) for x, y, h in pele_ if (x / larg) ** 2 + (y / comp) ** 2 < 1.1 and abs(h - ref) < larg * .9]
+        sobe = max(h - alt(x, y) for x, y, h in bons + pele_) + .0004; ini = len(pts)
+        for k, (x, y) in enumerate(xy):
+            pts.append(c + w * x + a * y + d * (alt(x, y) + sobe)); gx, gy = (alt(x + 1e-4, y) - alt(x - 1e-4, y)) / 2e-4, (alt(x, y + 1e-4) - alt(x, y - 1e-4)) / 2e-4; nor.append((d - w * gx - a * gy).normalized())
+        for x, y in xy[-N_:]: pts.append(c + w * x * 1.03 + a * y * 1.03 + d * (alt(x, y) + sobe - .0030)); nor.append((w * x / larg + a * y / comp + d * .6).normalized())      # a beirada entra na pele
+        novas = []
+        for k in range(N_):
+            q = (k + 1) % N_; novas.append([ini, ini + 1 + k, ini + 1 + q])
+            for r_ in range(len(AN)): x = ini + 1 + r_ * N_; novas.append([x + k, x + N_ + k, x + N_ + q, x + q])
+        faces += [f if (pts[novas[0][1]] - pts[novas[0][0]]).cross(pts[novas[0][2]] - pts[novas[0][0]]).dot(d) > 0 else f[::-1] for f in novas]
+    return pts, nor, [(f, 'tecido+unha') for f in faces]
+UNHAS = {'mao_E': unhas('E', 'Left', 1), 'mao_D': unhas('D', 'Right', -1)}
 for s in SLOTS:
     nome = {'nariz': 'liso', 'olho': 'liso', 'boca': 'lisa'}.get(s.split('_')[0], 'padrao')
-    ob, _ = extrair(f'{s}__{nome}', [s], col_slot(s)); registrar(ob, s, nome, True)
+    ob, _ = extrair(f'{s}__{nome}', [s], col_slot(s), UNHAS.get(s)); registrar(ob, s, nome, True)
 
 X, Y, ZZ = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 FRENTE = Vector((0, -1, 0))
@@ -477,7 +535,8 @@ bola = [([na_esfera(t, g) for t, g in zip(TT, GG)], None)]
 for k in range(12):
     ps = [na_esfera(t, g + .0004 + (math.radians(80) - g) * k / 11) for t, g in zip(TT, GG)]
     bola.append((ps, None, [(p - Cb).normalized() for p in ps]))
-nariz('bola', bola)
+TP = 'tecido+peca'      # pedaco da peca que aceita cor propria
+nariz('bola', [(x[0], TP, *x[2:]) if k else x for k, x in enumerate(bola)])
 
 # --- expressoes (receita em blender/expressoes.json): boca, palpebras e sobrancelha ---
 with open(os.path.join(AQUI, '..', 'expressoes.json'), encoding='utf-8') as f_: EXPR = json.load(f_)
@@ -669,6 +728,7 @@ for L, sx, s in (('E', 1, 'Left'), ('D', -1, 'Right')):
     ae = [an_e(.010, .002, .004, .92, .80), an_e(.030, .012, .014, .68, .55), an_e(.055, .026, .028, .42, .35), an_e(.078, .040, .040, .16, .16)]
     loft('orelha_' + L, 'elfo', ae, fr, up, None, centro=c, grade=domo(ae[-1], n * .023 + up * .014 + tras * .012, .009))
     ar_ = [an_e(.004, 0, 0, .75, 1.0), an_e(.012, 0, 0, .75, 1.0), an_e(.013, 0, 0, 1.0, 1.3), an_e(.024, 0, 0, 1.0, 1.3), an_e(.025, 0, 0, .45, .6), an_e(.050, 0, 0, .25, .3)]
+    ar_ = [(ps_, TP if k else None) for k, (ps_, _) in enumerate(ar_)]
     loft('orelha_' + L, 'robo', ar_, fr, up, None, centro=c, grade=domo(ar_[-1], n, .009))
     # --- maos ---
     slot = 'mao_' + L; b = ANEL[slot]; c = sum((POS[v] for v in b), Vector()) / len(b)
@@ -677,6 +737,7 @@ for L, sx, s in (('E', 1, 'Left'), ('D', -1, 'Right')):
     def an_m(d, rr, off=0): return (sup(c + e * (d + topo) + w * off, rr, rr, 2, 20, u, w), None)
     R = .036; bola = [an_m(.006, r * .95)]
     for g in (-50, -25, 0, 25, 50, 72): bola.append(an_m(.036 + R * sin(math.radians(g)), R * cos(math.radians(g))))
+    bola = [(ps_, TP if k else None) for k, (ps_, _) in enumerate(bola)]
     loft(slot, 'bola', bola, u, w, s + 'Hand', centro=c)
     gancho = [an_m(.005, r * 1.15), an_m(.018, r * 1.15), an_m(.020, r * .45)]
     for i in range(9):                                # curva do gancho: ligeiramente mais de meia volta
@@ -686,6 +747,7 @@ for L, sx, s in (('E', 1, 'Left'), ('D', -1, 'Right')):
         rr = r * .42 * (1 - i / 10)
         ex = (eixo * cos(a) - e * sin(a)).normalized() * (1 if eixo.dot(w) > 0 else -1)
         gancho.append((sup(cen, rr, rr, 2, 20, u, ex), None))
+    gancho = [(ps_, TP if k > 1 else None) for k, (ps_, _) in enumerate(gancho)]
     loft(slot, 'gancho', gancho, u, w, s + 'Hand', centro=c)
     def grande(p, c=c, e=e):
         k = min(max((p - c).dot(e) / .03, 0), 1); k = k * k * (3 - 2 * k); return c + (p - c) * (1 + .55 * k)
@@ -694,20 +756,18 @@ for L, sx, s in (('E', 1, 'Left'), ('D', -1, 'Right')):
     slot = 'pe_' + L; b = ANEL[slot]; c = sum((POS[v] for v in b), Vector()) / len(b)
     zmin = min(POS[v].z for v in b); fz = min(zmin / .075, 1)
     def an_p(z, rx, ry, dy=0, n=2): return (sup(Vector((c.x + .002 * sx, c.y + dy, z * fz)), rx, ry, n, 28, X, Y), None)
-    loft(slot, 'casco', [an_p(.066, .033, .034), an_p(.052, .041, .042), an_p(.045, .036, .037), an_p(.004, .047, .050, -.006), an_p(.0, .044, .047, -.006)], X, Y, s + 'Foot', centro=c)
-    loft(slot, 'bloco', [an_p(.068, .036, .038, 0, 3), an_p(.058, .043, .050, -.012, 5), an_p(.050, .047, .068, -.026, 7), an_p(.006, .049, .072, -.028, 7), an_p(.0, .046, .069, -.028, 7)], X, Y, s + 'Foot', centro=c)
+    com_cor = lambda an_: [(ps_, TP if k else None) for k, (ps_, _) in enumerate(an_)]
+    loft(slot, 'casco', com_cor([an_p(.066, .033, .034), an_p(.052, .041, .042), an_p(.045, .036, .037), an_p(.004, .047, .050, -.006), an_p(.0, .044, .047, -.006)]), X, Y, s + 'Foot', centro=c)
+    loft(slot, 'bloco', com_cor([an_p(.068, .036, .038, 0, 3), an_p(.058, .043, .050, -.012, 5), an_p(.050, .047, .068, -.026, 7), an_p(.006, .049, .072, -.028, 7), an_p(.0, .046, .069, -.028, 7)]), X, Y, s + 'Foot', centro=c)
     def pezao(p, c=c, zmin=zmin):
         k = min(max((zmin - p.z) / .03, 0), 1); k = k * k * (3 - 2 * k)
         return Vector((c.x + (p.x - c.x) * (1 + .35 * k), c.y + (p.y - c.y) * (1 + .6 * k), p.z))
     deformada(slot, 'grande', pezao)
 
-# ---------- 3b. roupas (receita em blender/roupas.json) ----------
-sys.path.insert(0, AQUI); import roupas, cabelos
-with open(os.path.join(AQUI, '..', 'roupas.json'), encoding='utf-8') as f_: RECEITA = json.load(f_)
-with open(os.path.join(AQUI, '..', 'cabelos.json'), encoding='utf-8') as f_: CABELO = json.load(f_)      # cada parte do cabelo veste como uma roupa
-for p_, x_ in CABELO['partes'].items(): RECEITA['roupas']['cabelo-' + p_] = dict(x_, cor=CABELO['cor'])
-bpy.context.scene['penteados'] = json.dumps({n: {'cabelo-' + p_: v for p_, v in x_.items()} for n, x_ in CABELO['prontos'].items()})
-SB = EXPR['sobrancelha']; RECEITA['roupas']['sobrancelha'] = dict(cor=SB['cor'], padrao=SB['padrao'], variantes={n: {} for n in SB['variantes']})
+# ---------- 3b. roupas, cabelo e sobrancelha (receitas em blender/partes) ----------
+import roupas, cabelos, sobrancelhas
+ROUPAS_P = {b: p for b, p in PARTES.items() if p.get('tipo') == 'roupa'}; SB = dict(EXPR['sobrancelha'], **{k: PARTES['sobrancelha'][k] for k in ('altura', 'variantes')})
+with open(os.path.join(AQUI, '..', 'penteados.json'), encoding='utf-8') as f_: bpy.context.scene['penteados'] = f_.read()
 def dos_lados(n): return [n + '_E', n + '_D']
 CONTROLES = ['piscar_E', 'piscar_D'] + list(EXPR['fala']) + list(EXPR['boca']) + list(EXPR['olhar']) + [x for n in list(EXPR['olho']) + list(SB['chaves']) for x in dos_lados(n)]
 PRONTAS = {}      # nas receitas prontas, "olho_feliz" vale para os dois lados
@@ -720,22 +780,44 @@ for n_, x_ in EXPR['prontas'].items():
 bpy.context.scene['expressoes'] = json.dumps(dict(controles=CONTROLES, fala=list(EXPR['fala']), prontas=PRONTAS))
 CLS = sorted(set(cl.values())); camada_cl = bm.faces.layers.int.new('classe')
 for i_, f in enumerate(bm.faces): f[camada_cl] = CLS.index(CLASSE_FINAL[i_])
-MOLAS, COBERTA = {}, {}; C_ROUPA = colecao('Roupas'); CTX = dict(bm=bm, nomes=CLS, cabeca=cabeca, normal=normal_original, afasta=lambda c_: RECEITA['camadas'][str(c_)], G=G)
-for slot_, R_ in RECEITA['roupas'].items():
-    MATS['tecido_' + slot_] = novo_mat('tecido_' + slot_, hexa(R_['cor'])); MATS['tecido_' + slot_]['tecido'] = slot_; MATS['tecido_' + slot_]['cor_padrao'] = hexa(R_['cor'])
+MOLAS, COBERTA = {}, {}; C_ROUPA = colecao('Roupas'); CTX = dict(bm=bm, nomes=CLS, cabeca=cabeca, normal=normal_original, afasta=lambda c_: PADROES['camadas'][str(c_)], G=G)
+def so_de_um_lado(sx, pts, faces, pesos, uvs, chaves):
+    """Metade da peca: as faces do lado esquerdo (sx 1) ou direito (-1). Chave que nao mexe nesse lado fica de fora."""
+    fs = [(f, u) for f, u in zip(faces, uvs) if sum(pts[i].x for i in f[0]) * sx > 0]; ids = sorted({i for (f, _), _ in fs for i in f}); ix = {i: k for k, i in enumerate(ids)}
+    ch = {n: [ps[i] for i in ids] for n, ps in chaves.items() if any((ps[i] - pts[i]).length > 1e-7 for i in ids)}
+    return [pts[i] for i in ids], [([ix[i] for i in f], m) for (f, m), _ in fs], [pesos[i] for i in ids], [u for _, u in fs], ch
+for b_, R_ in ROUPAS_P.items():
     for var_, rec in R_['variantes'].items():
         ch_sb = {}
-        if slot_ == 'sobrancelha':
-            import sobrancelhas; pts_, faces_, pesos_, uvs_, ch_sb = sobrancelhas.fazer(rosto, lambda p: PESO[kd.find(p)[1]], {'E': (ox_ + OL['meio'], oz_), 'D': (-ox_ + OL['meio'], oz_)}, SB, SB['variantes'][var_]); mola_, cob_ = None, set()
-        else: pts_, faces_, pesos_, uvs_, mola_, cob_ = (cabelos if slot_.startswith('cabelo-') else roupas).fazer(CTX, slot_, var_, rec); COBERTA[f'{slot_}__{var_}'] = cob_
+        if b_ == 'sobrancelha': pts_, faces_, pesos_, uvs_, ch_sb = sobrancelhas.fazer(rosto, lambda p: PESO[kd.find(p)[1]], {'E': (ox_ + OL['meio'], oz_), 'D': (-ox_ + OL['meio'], oz_)}, SB, rec); mola_, cob_ = None, set()
+        else: pts_, faces_, pesos_, uvs_, mola_, cob_ = (cabelos if b_.startswith('cabelo-') else roupas).fazer(CTX, b_, var_, rec); COBERTA[f'{b_}__{var_}'] = cob_
+        assert not (R_.get('lados') and (mola_ or cob_ or rec.get('cobre'))), f'{b_}: peca com lados nao pode ter mola nem esconder pele'
         # uma peca pode ter grupos com balanco diferente: cada um vira uma entrada
-        for i_, m_ in enumerate(mola_ if isinstance(mola_, list) else [mola_] if mola_ else []): MOLAS[f'{slot_}__{var_}' + (f'#{i_}' if i_ else '')] = m_
-        ob = objeto(f'{slot_}__{var_}', pts_, faces_, None, pesos_, {}, C_ROUPA, uvs_)
-        for n_, ps_ in ch_sb.items():
-            if not me_chaves(ob): ob.shape_key_add(name='Basis', from_mix=False)
-            ob.shape_key_add(name=n_, from_mix=False).data.foreach_set('co', [x for p in ps_ for x in p])
-        ob['roupa'] = slot_; ob['variante'] = var_; ob['ativa'] = var_ == R_['padrao']; ob['padrao'] = R_['padrao']; ob['partes'] = ','.join(rec.get('partes', [])); ob['cobre'] = ','.join(rec.get('cobre', [])); ob.hide_viewport = ob.hide_render = not ob['ativa']
-        print('ROUPA', ob.name, 'v', len(pts_), 'f', len(faces_))
+        ms_ = mola_ if isinstance(mola_, list) else [mola_] if mola_ else []
+        for i_, m_ in enumerate(ms_): MOLAS[f'{b_}__{var_}' + (f'#{i_}' if i_ else '')] = m_
+        if ms_: USOU[b_, var_].add('*mola')
+        for slot_, sx_ in (((b_ + '_E', 1), (b_ + '_D', -1)) if R_.get('lados') else ((b_, 0),)):
+            dados = so_de_um_lado(sx_, pts_, faces_, pesos_, uvs_, ch_sb) if sx_ else (pts_, faces_, pesos_, uvs_, ch_sb)
+            ob = objeto(f'{slot_}__{var_}', dados[0], dados[1], None, dados[2], {}, C_ROUPA, dados[3])
+            for n_, ps_ in dados[4].items():
+                if not me_chaves(ob): ob.shape_key_add(name='Basis', from_mix=False)
+                ob.shape_key_add(name=n_, from_mix=False).data.foreach_set('co', [x for p in ps_ for x in p])
+            ob['slot'] = slot_; ob['roupa'] = b_; ob['variante'] = var_; ob['ativa'] = var_ == R_['padrao']; ob['cobre'] = ','.join(rec.get('cobre', [])); ob.hide_viewport = ob.hide_render = not ob['ativa']
+            print('ROUPA', ob.name, 'v', len(dados[0]), 'f', len(dados[1]))
+# o que cada peca deixa mudar: so os campos que ela tem como usar
+def usa(b, v): return lambda d: '*mola' in USOU[b, v] if d['canal'] == 'movimento' else bool(set(partes.materiais(d)) & USOU[b, v])
+INFO = {}
+for b_, p_ in PARTES.items():
+    INFO[b_] = {k: p_.get(k, x) for k, x in (('nome', b_), ('aba', ''), ('ordem', 0), ('lados', False), ('padrao', ''))} | dict(roupa=p_.get('tipo') == 'roupa', variantes={})
+    for v_, r_ in p_['variantes'].items():
+        cs_ = partes.campos(PADROES, p_, v_, usa(b_, v_))
+        for d in cs_: d['alvos'] = [m for m in partes.materiais(d) if m in USOU[b_, v_]]; d.pop('material', None); d['paleta'] = bool(d['alvos']) and d['alvos'][0] in CELAS[b_]
+        sobra_ = USOU[b_, v_] - {m for d in cs_ for m in d['alvos']} - {'*mola'}; assert not sobra_, f'{b_} {v_}: sem campo para pintar {sobra_}'
+        INFO[b_]['variantes'][v_] = dict(nome=r_.get('nome', ''), cobre=r_.get('cobre', []), campos=cs_)
+    objs = {(o['slot'], o['variante']) for o in bpy.data.objects if 'slot' in o and o['slot'].split('_')[0] == b_}; slots_ = [b_ + '_E', b_ + '_D'] if p_.get('lados') else [b_]
+    assert objs == {(s, v) for s in slots_ for v in p_['variantes']}, (b_, objs ^ {(s, v) for s in slots_ for v in p_['variantes']})
+bpy.context.scene['partes'] = json.dumps(INFO, ensure_ascii=False); bpy.context.scene['paletas'] = json.dumps(CELAS)
+print('PALETAS', {b: len(c) for b, c in CELAS.items()}, 'CAMPOS', {b: max(len(v['campos']) for v in i['variantes'].values()) for b, i in INFO.items()})
 
 # mapa "cobre" na malha do corpo: cada face guarda, num numero, quais roupas a escondem (1 = a primeira da lista, 2 = a segunda, 4 = a terceira...)
 MASCARA = [n for n in COBERTA if COBERTA[n]]; uv_c = corpo.data.uv_layers.new(name='cobre', do_init=False); ch_ = [roupas.chave(v.co) for v in corpo.data.vertices]
@@ -780,7 +862,7 @@ for q in (16, 46):     # joelho deve apontar para a frente (-Y) e cotovelo para 
         j = h('Leg') - (h('UpLeg') + h('Foot')) / 2; c_ = h('ForeArm') - (h('Arm') + h('Hand')) / 2
         print('DOBRA', q, s, f'joelho_y={j.y:.4f} cotovelo_y={c_.y:.4f}')
 # ---------- 5. conferir emendas em todos os quadros e todas as pecas ----------
-pecas = [o for o in bpy.data.objects if 'slot' in o]; estado = {o: o.hide_viewport for o in pecas}
+pecas = [o for o in bpy.data.objects if 'slot' in o and 'roupa' not in o]; estado = {o: o.hide_viewport for o in pecas}
 for o in pecas: o.hide_viewport = False
 pior = defaultdict(float); dn = defaultdict(float)
 nref = [c.vector.copy() for c in corpo.data.corner_normals]
@@ -833,9 +915,7 @@ for v in {v for k in FACES if k.startswith('torso') for vs, _ in FACES[k] for v 
     if 0 < t_ < 1 and POS[v].y > 0: ds.append((POS[v] - a_.lerp(b_, t_)).length)
 COL.append(dict(de='mixamorig:Spine1', ate='mixamorig:Neck', escala='mixamorig:Spine2_forma', raio=round(sorted(ds)[len(ds) // 2], 4)))
 print('COLISORES', COL); molas.preparar(arm, MOLAS, COL)
-for b_, v_ in (('nariz', 'anime'), ('olho', 'anime'), ('boca', 'neutra')):
-    for o in painel_pecas.pecas(b_): o['ativa'] = o['variante'] == v_
-painel_pecas.pintar_props(); painel_pecas.montar()
+painel_pecas.register(); painel_pecas.de_fabrica()
 for scr in bpy.data.screens:
     for ar in scr.areas:
         if ar.type == 'VIEW_3D':

@@ -7,65 +7,66 @@
     "ombro": 1.2,
     "perna_comp": 1.15
   },
-  "pecas": {
-    "boca": "sorriso",
-    "mao": "padrao",
-    "nariz": "anime",
-    "olho": "bravo",
-    "orelha": "padrao",
-    "pe": "padrao"
-  },
-  "pele": "#F3BC99",
-  "propriedades": {
-    "olho": {
-      "aro": "#0A1A3A",
-      "iris_baixo": "#4AA0F0",
-      "iris_cima": "#10306A",
-      "luz": "#C4E6FF"
-    }
-  },
-  "rosto": {
-    "boca_sorriso": 1.0,
-    "sobr_sobe_D": 0.35,
-    "sobr_sobe_E": 0.35
-  },
-  "roupas": {
+  "partes": {
+    "boca": {
+      "peca": "sorriso"
+    },
     "cabelo-base": {
       "cor": "#3B2A20",
       "peca": "repicada"
     },
     "cabelo-frente": {
-      "cor": "#3B2A20",
       "peca": "repicada"
     },
     "cabelo-lados": {
-      "cor": "#3B2A20",
       "peca": "repicado"
     },
     "cabelo-tras": {
-      "cor": "#3B2A20",
       "peca": "repicado"
     },
     "calca": {
-      "cor": "#3A3F55",
       "peca": "calca"
     },
     "calcado": {
-      "cor": "#4A2E22",
       "peca": "bota"
     },
     "camisa": {
-      "cor": "#3F78B5",
       "peca": "camiseta"
     },
     "luva": {
-      "cor": "#7A3B2E",
       "peca": "luva"
+    },
+    "mao": {
+      "peca": "padrao"
+    },
+    "nariz": {
+      "peca": "anime"
+    },
+    "olho": {
+      "iris": {
+        "aro": "#0A1A3A",
+        "baixo": "#4AA0F0",
+        "cima": "#10306A",
+        "luz": "#C4E6FF"
+      },
+      "peca": "bravo"
+    },
+    "orelha": {
+      "peca": "padrao"
+    },
+    "pe": {
+      "peca": "padrao"
     },
     "sobrancelha": {
       "cor": "#2A1D16",
       "peca": "normal"
     }
   },
-  "versao": 1
+  "pele": "#F3BC99",
+  "rosto": {
+    "boca_sorriso": 1.0,
+    "sobr_sobe_D": 0.35,
+    "sobr_sobe_E": 0.35
+  },
+  "versao": 2
 }

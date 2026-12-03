@@ -1,113 +1,171 @@
 """Painel lateral (tecla N, aba "Pecas") para trocar partes, cores e separar as pecas."""
-import bpy, bmesh, json, os
+import bpy, bmesh, functools, json, os
 from mathutils import Vector
 PELE_PADRAO = (.90, .50, .32)
-CABELO = ['cabelo-base', 'cabelo-frente', 'cabelo-lados', 'cabelo-tras']
-ROUPAS = CABELO + ['sobrancelha', 'camisa', 'calca', 'calcado', 'luva']
-ORDEM = ['nariz', 'olho', 'boca', 'orelha', 'mao', 'pe']
-def pecas(base=None): return [o for o in bpy.data.objects if 'slot' in o and (base is None or o['slot'].split('_')[0] == base)]
-def variantes(base):
-    v = []
-    for o in pecas(base):
-        if o['variante'] not in v: v.append(o['variante'])
-    return sorted(v, key=lambda n: (n not in ('padrao', 'liso', 'lisa'), n))
-def roupas(base=None): return [o for o in bpy.data.objects if 'roupa' in o and (base is None or o['roupa'] == base)]
-def variantes_roupa(base): return sorted({o['variante'] for o in roupas(base)})
-def vestida(base): return next((o['variante'] for o in roupas(base) if o.get('ativa')), 'nenhuma')
-def vestir(base, variante, remontar=True):
-    for o in roupas(base): o['ativa'] = o['variante'] == variante
-    if remontar: montar()
-def grupo(b): return 'cabelo' if b in CABELO else b      # o cabelo todo tem um seletor de cor so
-def penteados(): return json.loads(bpy.context.scene.get('penteados', '{}'))
+# ---------- partes: tudo sai de blender/partes/*.json (ver partes.py); montar_partes.py deixa o resumo pronto na cena ----------
+@functools.lru_cache(maxsize=8)
+def _json(t): return json.loads(t)
+def info(): return _json(bpy.context.scene.get('partes', '{}'))
+def ordem(): return [b for b, p in info().items() if not p['roupa']]
+def lista_roupas(): return [b for b, p in info().items() if p['roupa']]
+def base(slot): return slot.split('_')[0]
+def slots(b): return [b + '_E', b + '_D'] if info()[b]['lados'] else [b]
+def todos_slots(): return [s for b in info() for s in slots(b)]
+def pecas(b=None): return [o for o in bpy.data.objects if 'slot' in o and 'roupa' not in o and (b is None or base(o['slot']) == b)]
+def roupas(b=None): return [o for o in bpy.data.objects if 'roupa' in o and (b is None or o['roupa'] == b)]
+def variantes(b): return list(info()[b]['variantes'])
+def peca(slot): return next((o['variante'] for o in bpy.data.objects if o.get('slot') == slot and o.get('ativa')), 'nenhuma')
+def vestida(b): return peca(slots(b)[0])
+def nome_de(b, v): return info()[b]['variantes'].get(v, {}).get('nome') or v.replace('_', ' ')
+def trocar(b, variante, lado=None, remontar=True):
+    """lado: None = os dois, 'E' ou 'D'."""
+    for s in slots(b):
+        if lado and not s.endswith('_' + lado): continue
+        antes = peca(s); por_peca(s, variante)
+        velho = {d['id']: d['padrao'] for d in campos(b, antes)}      # o que estava de fabrica continua de fabrica na peca nova
+        for d in campos(b, variante):
+            if igual(valor(s, d['id']), de_fabrica_de(dict(d, padrao=velho.get(d['id'], d['padrao'])))): por_valor(s, d['id'], de_fabrica_de(d))
+    if remontar: pintar(); montar()
+def por_peca(slot, variante):
+    for o in bpy.data.objects:
+        if o.get('slot') == slot: o['ativa'] = o['variante'] == variante
+def vestir(b, variante, remontar=True): trocar(b, variante, None, remontar)
+def penteados(): return _json(bpy.context.scene.get('penteados', '{}'))
 def pentear(nome):
-    for b, v in penteados()[nome].items(): vestir(b, v, False)
-    montar()
+    for b, v in penteados()[nome].items(): trocar(b, v, None, False)
+    pintar(); montar()
 def despir():
     for o in roupas(): o['ativa'] = False
-    montar()
+    pintar(); montar()
 def mascara():      # numero com as roupas vestidas, para comparar com o mapa "cobre" do corpo
     return sum(1 << i for i, n in enumerate(bpy.context.scene.get('mascara', '').split(',')) if n and bpy.data.objects[n].get('ativa'))
 def coberto(): return {c for o in roupas() if o.get('ativa') for c in o['cobre'].split(',') if c}      # pele que fica escondida sob a roupa
-def cor_roupa(base, cor=None):
-    m = bpy.data.materials['tecido_' + base]
-    if cor is not None:
-        m.diffuse_color = (*cor, 1)
-        for n in (m.node_tree.nodes if m.node_tree else []):
-            if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = (*cor, 1)
-    if cor is not None: pintar_props(base)      # a segunda cor pode estar seguindo esta
-    return tuple(m.diffuse_color[:3])
-# ---------- propriedades: cores e numeros que cada parte deixa mudar (blender/propriedades.json) ----------
-def propriedades(): return json.loads(bpy.context.scene.get('propriedades', '{}'))
-def rna(b, k): return f'frand_p_{b}_{k}'
-def prop(b, k):
+# ---------- campos: cores e numeros que cada peca deixa mudar ----------
+TRAVA = [0]      # > 0: mudando varias coisas de uma vez, so pinta no fim
+def campos(b, variante):
+    vs = info()[b]['variantes']
+    return vs[variante]['campos'] if variante in vs else [d for d in vs[next(iter(vs))]['campos'] if d['id'] == 'cor']      # sem peca, a cor continua guardada
+def todos_campos(b):
+    r = {}
+    for v in info()[b]['variantes'].values():
+        for d in v['campos']: r.setdefault(d['id'], d)
+    return r
+def rna(slot, k): return 'frand_p_' + (slot + '__' + k).replace('-', '_').replace('.', '_')
+def valor(slot, k):
     """Valor atual: cor (linear), numero, ou None quando a cor opcional esta desligada."""
-    sc, d = bpy.context.scene, propriedades()[b][k]
-    if d['tipo'] == 'numero': return round(getattr(sc, rna(b, k)), 3)
-    if d['tipo'] == 'cor_opcional' and not getattr(sc, rna(b, k) + '_liga'): return None
-    return tuple(getattr(sc, rna(b, k)))
-def por_prop(b, k, v):
-    sc, d = bpy.context.scene, propriedades()[b][k]
-    if d['tipo'] == 'cor_opcional': setattr(sc, rna(b, k) + '_liga', v is not None)
-    if d['tipo'] == 'numero': setattr(sc, rna(b, k), float(v))
-    else: setattr(sc, rna(b, k), v if v is not None else de_hexa(d['liga']))
-def prop_padrao(d): return d['padrao'] if d['tipo'] == 'numero' or d['padrao'] is None else de_hexa(d['padrao'])
-def pintar_props(quem=None):
-    for b, ps in propriedades().items():
-        if quem and b != quem: continue
-        rampas = {}
-        for k, d in ps.items():
-            v = prop(b, k); canal = d.get('canal', 'cor')
-            if canal == 'movimento': continue      # o balanco e do motor
-            if v is None: v = tuple(bpy.data.materials[d['segue']].diffuse_color[:3])
-            for nm in d['material'].split(','):
-                m = bpy.data.materials[nm]; nos = [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'] if m.node_tree else []
-                if canal in ('cima', 'baixo'): rampas.setdefault(nm, {})[canal] = v
-                elif canal == 'brilho':
-                    for n in nos:
-                        n.inputs['Emission Strength'].default_value = v
-                        if not n.inputs['Emission Color'].is_linked: n.inputs['Emission Color'].default_value = m.diffuse_color
-                else:
-                    m.diffuse_color = (*v, 1)
-                    for n in nos:
-                        n.inputs['Base Color'].default_value = (*v, 1)
-                        if not n.inputs['Emission Color'].is_linked: n.inputs['Emission Color'].default_value = (*v, 1)
-        for nm, r in rampas.items():      # degrade: a mesma conta esta no Bevy (propriedade.rs)
-            a, z = [srgb(x) for x in r['baixo']], [srgb(x) for x in r['cima']]; px = []
-            for y in range(64):
-                t = min(max(((y + .5) / 64 - .15) / .7, 0), 1); t = t * t * (3 - 2 * t); px += [*(a[i] + (z[i] - a[i]) * t for i in range(3)), 1.0] * 4
-            im = bpy.data.images['rampa_' + nm]; im.pixels = px; im.update(); im.pack(); bpy.data.materials[nm].diffuse_color = (*((x + y) / 2 for x, y in zip(r['baixo'], r['cima'])), 1)
-def escreve_props():      # so o que nao esta de fabrica
-    j = {}
-    for b, ps in propriedades().items():
-        for k, d in ps.items():
-            v, p = prop(b, k), prop_padrao(d); x, y = (hexa(v), hexa(p)) if isinstance(v, tuple) and isinstance(p, tuple) else (v, p)
-            if x != y: j.setdefault(b, {})[k] = hexa(v) if isinstance(v, tuple) else v
+    sc, d = bpy.context.scene, todos_campos(base(slot))[k]
+    if d['tipo'] == 'numero': return round(getattr(sc, rna(slot, k)), 3)
+    if d['tipo'] == 'cor_opcional' and not getattr(sc, rna(slot, k) + '_liga'): return None
+    return tuple(getattr(sc, rna(slot, k)))
+def por_valor(slot, k, v):
+    sc, d = bpy.context.scene, todos_campos(base(slot))[k]; TRAVA[0] += 1
+    if d['tipo'] == 'cor_opcional': setattr(sc, rna(slot, k) + '_liga', v is not None)
+    if d['tipo'] == 'numero': setattr(sc, rna(slot, k), float(v))
+    else: setattr(sc, rna(slot, k), v if v is not None else de_hexa(d['liga']))
+    TRAVA[0] -= 1
+def de_fabrica_de(d): return d['padrao'] if d['tipo'] == 'numero' or d['padrao'] is None else de_hexa(d['padrao'])
+def igual(a, b): return hexa(a) == hexa(b) if isinstance(a, tuple) and isinstance(b, tuple) else a == b
+def cor_de(slot, k, voltas=4):
+    """A cor que aparece: a do campo ou, desligada, a que ele segue. None = o pedaco some."""
+    v = valor(slot, k); d = next((x for x in campos(base(slot), peca(slot)) if x['id'] == k), todos_campos(base(slot))[k]); segue = d.get('segue')
+    if v is not None or not segue or not voltas: return v
+    if segue == 'pele': sc = bpy.context.scene; return tuple(bpy.data.materials['parte_' + base(slot)]['cor_parte'] if sc.get('por_parte') else sc.get('pele', PELE_PADRAO))
+    b, _, k2 = segue.partition('.'); alvo = slot if not b else next((s for s in slots(b) if s[-2:] == slot[-2:]), slots(b)[0])
+    return cor_de(alvo, k2, voltas - 1)
+def desligados():      # materiais de pedaco opcional que nao aparece
+    return {f'tecido_{s}+{m}' for s in todos_slots() for d in campos(base(s), peca(s)) if d['tipo'] == 'cor_opcional' and not d['paleta'] and cor_de(s, d['id']) is None for m in d['alvos']}
+def pinta_mat(m, c):
+    m.diffuse_color = (*c, 1)
+    for n in (m.node_tree.nodes if m.node_tree else []):
+        if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = (*c, 1)
+def pintar():
+    celas = _json(bpy.context.scene.get('paletas', '{}'))
+    for s in todos_slots():
+        b = base(s); pin = {}
+        for d in campos(b, peca(s)):
+            if d['canal'] == 'movimento': continue      # o balanco e do motor
+            v = valor(s, d['id']) if d['tipo'] == 'numero' else cor_de(s, d['id'])
+            if v is None: continue
+            for m in d['alvos']:
+                if d['paleta']: pin.setdefault(m, {})[d['canal']] = v
+                else: pinta_mat(bpy.data.materials['tecido_' + s + ('' if m == 'tecido' else '+' + m)], v)
+        if pin and 'paleta_' + s in bpy.data.images: pintar_paleta(s, celas[b], pin)
+def pintar_paleta(s, celas, pin):
+    """A mesma conta esta no Bevy (propriedade.rs)."""
+    import numpy as np
+    L = 64; cor, luz = np.ones((L, L, 4), 'f4'), np.zeros((L, L, 4), 'f4'); luz[..., 3] = 1
+    for m, p in pin.items():
+        x, y, w, h = celas[m]
+        if 'cima' in p:
+            a, z = (np.array([srgb(q) for q in p[k]]) for k in ('baixo', 'cima')); t = np.clip(((np.arange(h) + .5) / h - .15) / .7, 0, 1); t = t * t * (3 - 2 * t); c = (a + (z - a) * t[:, None])[:, None]
+        else: c = np.array([srgb(q) for q in p.get('cor', (1, 1, 1))])
+        cor[y:y + h, x:x + w, :3] = c; luz[y:y + h, x:x + w, :3] = np.vectorize(srgb)(np.vectorize(linear)(c) * p.get('brilho', 0))
+    for n, a in (('paleta_', cor), ('brilho_', luz)): im = bpy.data.images[n + s]; im.pixels.foreach_set(a.ravel()); im.update(); im.pack()
+    forca = max([p.get('brilho', 0) for p in pin.values()])
+    for n in bpy.data.materials['paleta_' + s].node_tree.nodes:
+        if n.type == 'BSDF_PRINCIPLED': n.inputs['Emission Strength'].default_value = 1 if forca else 0
+def de_fabrica():
+    for b, p in info().items():
+        for s in slots(b):
+            por_peca(s, p['padrao'])
+            for k, d in todos_campos(b).items(): por_valor(s, k, de_fabrica_de(d))
+            for d in campos(b, p['padrao']): por_valor(s, d['id'], de_fabrica_de(d))
+    pintar(); montar()
+# na ficha, o que um lado (ou a parte toda) tem: {"peca": ..., "iris": {"cima": ...}}. So o que nao esta de fabrica
+def escreve_parte(s):
+    j = dict(peca=peca(s))
+    for d in campos(base(s), peca(s)):
+        v, p = valor(s, d['id']), de_fabrica_de(d)
+        if igual(v, p): continue
+        *gs, k = d['id'].split('.'); x = j
+        for g in gs: x = x.setdefault(g, {})
+        x[k] = hexa(v) if isinstance(v, tuple) else v
     return j
-def le_props(j, avisos):
-    defs = propriedades(); avisos += [f"propriedade '{b}.{k}' nao existe" for b, x in j.items() for k in (x if isinstance(x, dict) else [''])  if k not in defs.get(b, {})]
-    for b, ps in defs.items():
-        for k, d in ps.items():
-            v = prop_padrao(d); x = j[b].get(k) if isinstance(j.get(b), dict) else None
-            if x is not None:
-                if d['tipo'] == 'numero':
-                    if isinstance(x, bool) or not isinstance(x, (int, float)): avisos.append(f'{b}.{k} com erro')
+def escreve_partes():
+    r = {}
+    for b in info():
+        js = [escreve_parte(s) for s in slots(b)]
+        if all(x == js[0] for x in js): r[b] = js[0]
+        else: r.update(zip(slots(b), js))
+    return r
+def junta(a, b): return {**a, **{k: junta(a[k], v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v for k, v in b.items()}}
+def ids(j, antes=''): return [x for k, v in j.items() for x in (ids(v, antes + k + '.') if isinstance(v, dict) else [antes + k])]
+def le_partes(j, avisos):
+    obj = lambda x: x if isinstance(x, dict) else {}
+    avisos += [f"parte '{k}' nao existe" for k in j if k not in info() and k not in todos_slots()]
+    for b, p in info().items():
+        for s in slots(b):
+            x = junta(obj(j.get(b)), obj(j.get(s))) if s != b else obj(j.get(b)); v = x.pop('peca', p['padrao']) if 'peca' in x and (x := dict(x)) else p['padrao']
+            if v not in p['variantes'] and not (v == 'nenhuma' and p['roupa']): avisos.append(f"{s} '{v}' nao existe"); v = p['padrao']
+            por_peca(s, v); cs = {d['id']: d for d in campos(b, v)}
+            for k, d in todos_campos(b).items(): por_valor(s, k, de_fabrica_de(d))
+            avisos += [f"'{s}.{k}' nao vale para {v}" for k in ids(x) if k not in cs]
+            for k, d in cs.items():
+                y, tem = x, True
+                for q in k.split('.'):
+                    if not isinstance(y, dict) or q not in y: tem = False; break
+                    y = y[q]
+                val = de_fabrica_de(d)
+                if tem and y is None and d['tipo'] == 'cor_opcional': val = None
+                elif tem and d['tipo'] == 'numero':
+                    if isinstance(y, bool) or not isinstance(y, (int, float)): avisos.append(f'{s}.{k} com erro')
                     else:
-                        if not d['min'] <= x <= d['max']: avisos.append(f'{b}.{k} fora da faixa')
-                        v = min(max(x, d['min']), d['max'])
-                else:
-                    try: v = de_hexa(x)
-                    except ValueError: avisos.append(f'{b}.{k} com erro')
-            por_prop(b, k, v)
+                        if not d['min'] <= y <= d['max']: avisos.append(f'{s}.{k} fora da faixa')
+                        val = min(max(y, d['min']), d['max'])
+                elif tem:
+                    try: val = de_hexa(y)
+                    except ValueError: avisos.append(f'{s}.{k} com erro')
+                por_valor(s, k, val)
 def montar():
     """Cola o corpo e as pecas ativas numa malha so ("Personagem"), soldando as bordas.
     Sem isso o Blender recalcula a luz de cada peca sozinha e a emenda aparece ao dobrar."""
-    corpo = bpy.data.objects['Corpo']; some = coberto(); partes = [corpo] + [o for o in pecas() if o.get('ativa') and o['slot'].split('_')[0] not in some]
+    corpo = bpy.data.objects['Corpo']; some = coberto(); partes = [corpo] + [o for o in pecas() if o.get('ativa') and base(o['slot']) not in some]; fora = desligados()
     indice, nor, mats, chaves = {}, [], [], {}
     bm = bmesh.new(); dl = bm.verts.layers.deform.verify(); uvl = bm.loops.layers.uv.new('UVMap'); vs = []
     for o in partes:
         me = o.data; n = [Vector() for _ in me.vertices]; mapa = []
         cob, msc = me.uv_layers.get('cobre'), mascara()
-        fica = [p for p in me.polygons if me.materials[p.material_index].name.replace('parte_', '') not in some and not (cob and int(cob.data[p.loop_start].uv[0]) & msc)]; usa = {i for p in fica for i in p.vertices}
+        fica = [p for p in me.polygons if me.materials[p.material_index].name.replace('parte_', '') not in some and me.materials[p.material_index].name not in fora and not (cob and int(cob.data[p.loop_start].uv[0]) & msc)]; usa = {i for p in fica for i in p.vertices}
         for l, c in zip(me.loops, me.corner_normals): n[l.vertex_index] += c.vector
         for v in me.vertices:
             if v.index not in usa: mapa.append(None); continue
@@ -118,8 +176,8 @@ def montar():
             mapa.append(indice[k])
         if me.shape_keys:
             for kb in me.shape_keys.key_blocks[1:]:
-                base = me.shape_keys.key_blocks[0].data
-                chaves.setdefault(kb.name, {}).update({mapa[i]: d.co.copy() for i, d in enumerate(kb.data) if mapa[i] is not None and (d.co - base[i].co).length > 1e-7})
+                basis = me.shape_keys.key_blocks[0].data
+                chaves.setdefault(kb.name, {}).update({mapa[i]: d.co.copy() for i, d in enumerate(kb.data) if mapa[i] is not None and (d.co - basis[i].co).length > 1e-7})
         uv = me.uv_layers.active.data
         for p in fica:
             m = me.materials[p.material_index]
@@ -226,17 +284,12 @@ def mostrar():
     for o in roupas(): o.hide_viewport = o.hide_render = sep or not o.get('ativa')
     for n, ver in (('Corpo', sep), ('Personagem', not sep)):
         o = bpy.data.objects[n]; o.hide_viewport = o.hide_render = not ver
-def trocar(base, variante):
-    for o in pecas(base): o['ativa'] = o['variante'] == variante
-    montar()
 def colorir(por_parte):
     bpy.context.scene['por_parte'] = bool(por_parte)
     PELE = bpy.context.scene.get('pele', PELE_PADRAO)
     for m in bpy.data.materials:
-        if 'cor_parte' in m:
-            c = (*(m['cor_parte'] if por_parte else PELE), 1); m.diffuse_color = c
-            for n in (m.node_tree.nodes if m.node_tree else []):
-                if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = c
+        if 'cor_parte' in m: pinta_mat(m, m['cor_parte'] if por_parte else PELE)
+    pintar()
 DIR = {'nariz': (0, -.16, 0), 'olho': (.05, -.12, .05), 'boca': (0, -.16, -.05), 'orelha': (.12, 0, 0), 'mao': (.10, 0, -.08), 'pe': (.05, 0, -.14)}
 def separar(sim):
     bpy.context.scene['separado'] = sim; mostrar()
@@ -245,7 +298,6 @@ def separar(sim):
         o.location = d if sim else (0, 0, 0)
 # ---------- ficha: o personagem num arquivo (o Bevy le e escreve o mesmo formato, ver ficha.rs) ----------
 def corpo_atual(): return bpy.context.scene.get('corpo', 'masculino')
-PECAS_PADRAO = dict(nariz='anime', olho='anime', boca='neutra', orelha='padrao', mao='padrao', pe='padrao')
 def pasta(): return os.environ.get('PERSONAGENS') or os.path.normpath(os.path.join(os.path.dirname(bpy.data.filepath), '..', 'personagens'))
 def nome_limpo(n): return ''.join(c for c in n.strip() if c.isalnum() or c in ' -_')[:40].strip()
 def fichas():
@@ -263,54 +315,35 @@ def faixa(k):
 def escreve_ficha():
     m, do_corpo = bpy.data.objects['Medidas'], [k for _, ks in GRUPOS_CORPO for k in ks]
     cor = bpy.context.scene.get('pele', PELE_PADRAO)
-    j = dict(versao=1, corpo=corpo_atual(), pele=hexa(cor),
-             pecas={b: next(o['variante'] for o in pecas(b) if o.get('ativa')) for b in ORDEM},
-             roupas={b: dict(peca=vestida(b), cor=hexa(cor_roupa(b))) for b in ROUPAS if roupas(b)},
-             rosto=rosto_atual(), propriedades=escreve_props(), medidas={k: round(m[k], 3) for k in do_corpo if abs(m[k] - 1) > .0005})
+    j = dict(versao=2, corpo=corpo_atual(), pele=hexa(cor), partes=escreve_partes(), rosto=rosto_atual(), medidas={k: round(m[k], 3) for k in do_corpo if abs(m[k] - 1) > .0005})
     return json.dumps(j, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
 def le_ficha(txt):
     """Aplica a ficha. O que faltar fica no padrao; o que nao existir e ignorado e volta na lista de avisos."""
     try: j = json.loads(txt)
     except ValueError as e: raise ValueError(f'arquivo com erro: {e}')
-    if not isinstance(j, dict) or j.get('versao') != 1: raise ValueError('versao desconhecida')
+    if not isinstance(j, dict) or j.get('versao') != 2: raise ValueError('versao desconhecida')
     c_ = j.get('corpo', 'masculino')
     if c_ != corpo_atual(): raise ValueError(f"esta ficha usa o corpo '{c_}'; esta cena e do corpo '{corpo_atual()}'")
-    avisos, quer, med = [], j.get('pecas', {}), j.get('medidas', {})
-    avisos += [f"encaixe '{k}' nao existe" for k in quer if k not in ORDEM]
-    for b in ORDEM:
-        v = quer.get(b, PECAS_PADRAO[b])
-        if v not in variantes(b): avisos.append(f"{b} '{v}' nao existe"); v = PECAS_PADRAO[b]
-        for o in pecas(b): o['ativa'] = o['variante'] == v
-    valor, do_corpo = {}, [k for _, ks in GRUPOS_CORPO for k in ks]
+    avisos, med = [], j.get('medidas', {})
+    le_partes(j.get('partes', {}), avisos)
+    medidas_, do_corpo = {}, [k for _, ks in GRUPOS_CORPO for k in ks]
     for k, x in med.items():
         if k not in do_corpo or isinstance(x, bool) or not isinstance(x, (int, float)): avisos.append(f"medida '{k}' nao vale"); continue
         a, z = faixa(k)
         if not a - 1e-6 <= x <= z + 1e-6: avisos.append(f'{k} fora da faixa')
-        valor[k] = min(max(x, a), z)
+        medidas_[k] = min(max(x, a), z)
     cor = PELE_PADRAO
     if 'pele' in j:
         try: cor = de_hexa(j['pele'])
         except ValueError: avisos.append('cor da pele com erro')
-    rp = j.get('roupas', {}); avisos += [f"roupa '{k}' nao existe" for k in rp if k not in ROUPAS]
-    for b in ROUPAS:
-        if not roupas(b): continue
-        padrao, f = roupas(b)[0]['padrao'], rp.get(b, {}); v = f.get('peca', padrao)
-        if v != 'nenhuma' and v not in variantes_roupa(b): avisos.append(f"{b} '{v}' nao existe"); v = padrao
-        vestir(b, v, False); cr = tuple(bpy.data.materials['tecido_' + b]['cor_padrao'])
-        if 'cor' in f:
-            try: cr = de_hexa(f['cor'])
-            except ValueError: avisos.append(f'cor de {b} com erro')
-        cor_roupa(b, cr)
-        # mexer no seletor do cabelo pinta as quatro partes: so a primeira mexe nele; as outras se pintam depois
-        if b == CABELO[0] or grupo(b) == b: setattr(bpy.context.scene, 'frand_cor_' + grupo(b), cr)
     cara = {}
     for k, x in j.get('rosto', {}).items():
         if k not in controles() or not da_expressao(k) or isinstance(x, bool) or not isinstance(x, (int, float)): avisos.append(f"rosto '{k}' nao vale"); continue
         if not 0 <= x <= 1: avisos.append(f'{k} fora da faixa')
         cara[k] = min(max(x, 0), 1)
-    expressar(cara); le_props(j.get('propriedades', {}), avisos); sc = bpy.context.scene; pp_ = sc.get('por_parte', False)
+    expressar(cara); sc = bpy.context.scene; pp_ = sc.get('por_parte', False)
     if hasattr(sc, 'frand_pele'): sc.frand_pele = cor       # o quadradinho de cor do painel acompanha
-    sc['pele'] = cor; montar(); medir(**valor); colorir(pp_); return avisos
+    sc['pele'] = cor; montar(); medir(**medidas_); colorir(pp_); return avisos
 def salvar_ficha(nome):
     n = nome_limpo(nome)
     if not n: raise ValueError('escreva um nome')
@@ -339,11 +372,7 @@ class FRAND_OT_carregar(bpy.types.Operator):
 class FRAND_OT_trocar(bpy.types.Operator):
     bl_idname = 'frand.trocar'; bl_label = 'Trocar peca'; bl_options = {'REGISTER', 'UNDO'}
     base: bpy.props.StringProperty(); variante: bpy.props.StringProperty()
-    def execute(self, c): trocar(self.base, self.variante); return {'FINISHED'}
-class FRAND_OT_vestir(bpy.types.Operator):
-    bl_idname = 'frand.vestir'; bl_label = 'Vestir'; bl_options = {'REGISTER', 'UNDO'}
-    base: bpy.props.StringProperty(); variante: bpy.props.StringProperty()
-    def execute(self, c): vestir(self.base, self.variante); return {'FINISHED'}
+    def execute(self, c): trocar(self.base, self.variante, lado_da_tela(self.base)); return {'FINISHED'}
 class FRAND_OT_pentear(bpy.types.Operator):
     bl_idname = 'frand.pentear'; bl_label = 'Penteado pronto'; bl_options = {'REGISTER', 'UNDO'}
     nome: bpy.props.StringProperty()
@@ -352,9 +381,6 @@ class FRAND_OT_expressar(bpy.types.Operator):
     bl_idname = 'frand.expressar'; bl_label = 'Expressao pronta'; bl_options = {'REGISTER', 'UNDO'}
     nome: bpy.props.StringProperty()
     def execute(self, c): expressar(expressoes()['prontas'][self.nome]); return {'FINISHED'}
-class FRAND_OT_cor_igual(bpy.types.Operator):
-    bl_idname = 'frand.cor_igual'; bl_label = 'Cor do cabelo'; bl_options = {'REGISTER', 'UNDO'}
-    def execute(self, c): c.scene.frand_cor_sobrancelha = cor_roupa(CABELO[0]); return {'FINISHED'}
 class FRAND_OT_cor(bpy.types.Operator):
     bl_idname = 'frand.cor'; bl_label = 'Cores'; bl_options = {'REGISTER', 'UNDO'}
     partes: bpy.props.BoolProperty()
@@ -382,17 +408,27 @@ class FRAND_OT_props(bpy.types.Operator):
     bl_idname = 'frand.props'; bl_label = 'De fabrica'; bl_options = {'REGISTER', 'UNDO'}
     base: bpy.props.StringProperty()
     def execute(self, c):
-        for k, d in propriedades()[self.base].items(): por_prop(self.base, k, prop_padrao(d))
-        return {'FINISHED'}
-def desenha_props(bx, sc, b):
-    ps = propriedades().get(b)
-    if not ps: return
-    col = bx.column(align=True)
-    for k, d in ps.items():
-        rw = col.row(align=True)
-        if d['tipo'] == 'cor_opcional':
-            rw.prop(sc, rna(b, k) + '_liga', text=d['nome']); s = rw.row(); s.enabled = getattr(sc, rna(b, k) + '_liga'); s.prop(sc, rna(b, k), text='')
-        else: rw.prop(sc, rna(b, k), text=d['nome'] + (' (so no jogo)' if d.get('canal') == 'movimento' else ''), slider=d['tipo'] == 'numero')
+        for s in mexe(self.base):
+            for d in campos(self.base, peca(s)): por_valor(s, d['id'], de_fabrica_de(d))
+        pintar(); montar(); return {'FINISHED'}
+# ---------- o painel se monta sozinho com o que cada parte e cada peca tem ----------
+def rna_lado(b): return 'frand_lado_' + b.replace('-', '_')
+def lado_da_tela(b):      # None = os dois lados juntos
+    x = getattr(bpy.context.scene, rna_lado(b), 'DOIS') if info()[b]['lados'] else 'DOIS'; return None if x == 'DOIS' else x
+def mexe(b): return [s for s in slots(b) if not lado_da_tela(b) or s.endswith('_' + lado_da_tela(b))]
+def desenha_parte(l, sc, b):
+    p = info()[b]; bx = l.box(); rw = bx.row(); rw.label(text=p['nome'])
+    if p['lados']: bx.row(align=True).prop(sc, rna_lado(b), expand=True)
+    s = mexe(b)[0]; at = peca(s); g = bx.grid_flow(columns=2, align=True, even_columns=True)
+    for v in (['nenhuma'] if p['roupa'] else []) + variantes(b): op = g.operator('frand.trocar', text=nome_de(b, v), depress=at == v); op.base = b; op.variante = v
+    cs = campos(b, at)
+    if not cs or at not in p['variantes']: return
+    col = bx.column(align=True); grupo = []
+    for d in cs:
+        if d['grupo'] != grupo: grupo = d['grupo']; col.label(text=' > '.join(grupo))
+        rw = col.row(align=True); k = d['id']
+        if d['tipo'] == 'cor_opcional': rw.prop(sc, rna(s, k) + '_liga', text=d['nome']); q = rw.row(); q.enabled = getattr(sc, rna(s, k) + '_liga'); q.prop(sc, rna(s, k), text='')
+        else: rw.prop(sc, rna(s, k), text=d['nome'] + (' (so no jogo)' if d['canal'] == 'movimento' else ''), slider=d['tipo'] == 'numero')
     bx.operator('frand.props', icon='LOOP_BACK').base = b
 class FRAND_PT_pecas(bpy.types.Panel):
     bl_label = 'Pecas'; bl_space_type = 'VIEW_3D'; bl_region_type = 'UI'; bl_category = 'Pecas'
@@ -431,47 +467,32 @@ class FRAND_PT_pecas(bpy.types.Panel):
                 col = bx.column(align=True); col.label(text=nome)
                 for k in ks: col.prop(m, f'["{k}"]', text=NOMES_CORPO.get(k, k), slider=True)
             bx.operator('frand.medir', icon='LOOP_BACK')
-        for b in ROUPAS:
-            if not roupas(b): continue
-            if b == CABELO[0]:
-                bx = l.box(); rw = bx.row(); rw.label(text='Cabelo', icon='STRANDS'); rw.prop(c.scene, 'frand_cor_cabelo', text='')
-                g = bx.grid_flow(columns=3, align=True, even_columns=True); veste = {x: vestida(x) for x in CABELO}
-                for n, p in penteados().items(): g.operator('frand.pentear', text=n, depress=p == veste).nome = n
-                desenha_props(bx, c.scene, 'cabelo')
-            if b in CABELO: bx.label(text=b.split('-')[1])
-            elif b == 'sobrancelha': bx = l.box(); rw = bx.row(); rw.label(text='Sobrancelha'); rw.prop(c.scene, 'frand_cor_' + b, text=''); bx.operator('frand.cor_igual', icon='STRANDS')
-            else: bx = l.box(); rw = bx.row(); rw.label(text='Roupa: ' + b, icon='MATCLOTH'); rw.prop(c.scene, 'frand_cor_' + b, text='')
-            g = bx.grid_flow(columns=2, align=True, even_columns=True); at = vestida(b)
-            for v in ['nenhuma'] + variantes_roupa(b):
-                op = g.operator('frand.vestir', text=v.replace('_', ' '), depress=at == v); op.base = b; op.variante = v
-            desenha_props(bx, c.scene, b)
-        for b in ORDEM:
-            bx = l.box(); bx.label(text=b.capitalize())
-            g = bx.grid_flow(columns=2, align=True, even_columns=True)
-            for v in variantes(b):
-                at = any(o['variante'] == v and o.get('ativa') for o in pecas(b))
-                op = g.operator('frand.trocar', text=v.replace('_', ' '), depress=at); op.base = b; op.variante = v
-            desenha_props(bx, c.scene, b)
-CLASSES = (FRAND_OT_props, FRAND_OT_expressar, FRAND_OT_cor_igual, FRAND_OT_pentear, FRAND_OT_vestir, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
-def ao_mudar_cor(b):      # o Blender so aceita funcao de 2 argumentos e que nao devolve nada
-    def muda(sc, c):
-        for x in ROUPAS:
-            if grupo(x) == b and roupas(x): cor_roupa(x, tuple(getattr(sc, 'frand_cor_' + b)))
-    return muda
+        for aba in dict.fromkeys(p['aba'] for p in info().values()):
+            l.label(text=aba)
+            if any(b in pr for b in info() if info()[b]['aba'] == aba for pr in penteados().values()):
+                bx = l.box(); bx.label(text='Penteados prontos', icon='STRANDS'); g = bx.grid_flow(columns=3, align=True, even_columns=True)
+                for n, pr in penteados().items(): g.operator('frand.pentear', text=n, depress=all(vestida(b) == v for b, v in pr.items())).nome = n
+            for b, p in info().items():
+                if p['aba'] == aba: desenha_parte(l, c.scene, b)
+CLASSES = (FRAND_OT_props, FRAND_OT_expressar, FRAND_OT_pentear, FRAND_OT_salvar, FRAND_OT_carregar, FRAND_OT_trocar, FRAND_OT_cor, FRAND_OT_separar, FRAND_OT_animar, FRAND_OT_medir, FRAND_PT_pecas)
+def ao_mudar(slot, k):      # o Blender so aceita funcao de 2 argumentos e que nao devolve nada
+    def f(sc, c):
+        if TRAVA[0]: return
+        b = base(slot); v = valor(slot, k)
+        for s in mexe(b):
+            if s != slot and slot in mexe(b): por_valor(s, k, v)
+        d = todos_campos(b)[k]; pintar()
+        if d['tipo'] == 'cor_opcional' and not d.get('segue'): montar()      # o pedaco aparece ou some
+    return f
 def register():
-    for b in ROUPAS:
-        m = bpy.data.materials.get('tecido_' + b)
-        if b in CABELO[1:]: continue
-        setattr(bpy.types.Scene, 'frand_cor_' + grupo(b), bpy.props.FloatVectorProperty(name='Cor', subtype='COLOR', min=0, max=1, default=tuple(m['cor_padrao']) if m else (.5, .5, .5),
-            update=ao_mudar_cor(grupo(b))))
-    def muda(b):
-        def f(sc, c): pintar_props(b)
-        return f
-    for b, ps in propriedades().items():
-        for k, d in ps.items():
-            if d['tipo'] == 'numero': setattr(bpy.types.Scene, rna(b, k), bpy.props.FloatProperty(name=d['nome'], min=d['min'], max=d['max'], default=d['padrao'], update=muda(b)))
-            else: setattr(bpy.types.Scene, rna(b, k), bpy.props.FloatVectorProperty(name=d['nome'], subtype='COLOR', min=0, max=1, default=de_hexa(d['padrao'] or d['liga']), update=muda(b)))
-            if d['tipo'] == 'cor_opcional': setattr(bpy.types.Scene, rna(b, k) + '_liga', bpy.props.BoolProperty(name=d['nome'], default=d['padrao'] is not None, update=muda(b)))
+    S, P = bpy.types.Scene, bpy.props
+    for b, p in info().items():
+        if p['lados']: setattr(S, rna_lado(b), P.EnumProperty(name='Lado', items=[('DOIS', 'Os dois', ''), ('E', 'Esquerdo', 'Lado esquerdo do personagem'), ('D', 'Direito', 'Lado direito do personagem')]))
+        for s in slots(b):
+            for k, d in todos_campos(b).items():
+                if d['tipo'] == 'numero': setattr(S, rna(s, k), P.FloatProperty(name=d['nome'], min=d['min'], max=d['max'], default=d['padrao'], update=ao_mudar(s, k)))
+                else: setattr(S, rna(s, k), P.FloatVectorProperty(name=d['nome'], subtype='COLOR', min=0, max=1, default=de_hexa(d['padrao'] or d['liga']), update=ao_mudar(s, k)))
+                if d['tipo'] == 'cor_opcional': setattr(S, rna(s, k) + '_liga', P.BoolProperty(name=d['nome'], default=d['padrao'] is not None, update=ao_mudar(s, k)))
     bpy.types.Scene.frand_nome = bpy.props.StringProperty(name='Nome', description='Nome da ficha')
     bpy.types.Scene.frand_pele = bpy.props.FloatVectorProperty(name='Cor da pele', subtype='COLOR', min=0, max=1, default=PELE_PADRAO, update=mudou_pele)
     for k in CLASSES:
