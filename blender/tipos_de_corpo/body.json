@@ -1,5 +1,0 @@
-{
-  "id": "body",
-  "abstrato": true,
-  "campos": { "pele": { "nome": "Pele", "tipo": "cor", "padrao": "#F3BC97" } }
-}

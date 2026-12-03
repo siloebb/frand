@@ -1,0 +1,23 @@
+{
+ "id": "cat",
+ "slot": "ear",
+ "name": "Cat",
+ "covers": [],
+ "fits": [
+  "human_body"
+ ],
+ "fields": [
+  {
+   "name": "Fur",
+   "kind": "color",
+   "default": "#594B45",
+   "id": "fur",
+   "group": [],
+   "channel": "color",
+   "targets": [
+    "cat-fur"
+   ],
+   "palette": false
+  }
+ ]
+}

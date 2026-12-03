@@ -1,0 +1,45 @@
+{
+  "speech": {
+    "mouth_A": {"wide": 0.027, "rise": 0.0065, "down": 0.0165, "teeth": 0.005},
+    "mouth_E": {"wide": 0.031, "rise": 0.005, "down": 0.01, "teeth": 0.0042},
+    "mouth_I": {"wide": 0.034, "rise": 0.004, "down": 0.0052, "teeth": 0.003},
+    "mouth_O": {"wide": 0.0145, "rise": 0.0085, "down": 0.013, "teeth": 0.003},
+    "mouth_U": {"wide": 0.0092, "rise": 0.006, "down": 0.0075, "teeth": 0.0005},
+    "mouth_closed": {"wide": 0.023, "rise": 0.0003, "down": 0.0003, "teeth": -0.003}
+  },
+  "mouth": {
+    "mouth_smile": {"wide": 0.034, "rise": 0.001, "down": 0.0015, "curve": 0.0098, "height": -0.004, "teeth": -0.002},
+    "mouth_laugh": {"wide": 0.034, "rise": 0.001, "down": 0.0165, "curve": 0.0065, "height": 0.0005, "teeth": 0.005},
+    "mouth_sad": {"wide": 0.024, "rise": 0.0009, "down": 0.0013, "curve": -0.0075, "height": 0.003, "teeth": -0.002},
+    "mouth_angry": {"wide": 0.03, "rise": 0.0062, "down": 0.0072, "curve": -0.003, "height": 0.001, "teeth": 0.0118},
+    "mouth_straight": {"wide": 0.022, "rise": 0.0009, "down": 0.0013, "curve": -0.0015, "teeth": -0.002},
+    "mouth_scared": {"wide": 0.0125, "rise": 0.0085, "down": 0.0125, "teeth": 0.001}
+  },
+  "eye": {
+    "eye_happy": {"arc": [-0.3, 0.42]},
+    "eye_angry": {"top": [0.42, 0.88], "bottom": [0.9, 0.82]},
+    "eye_sad": {"top": [0.86, 0.42], "bottom": [0.95, 0.95]},
+    "eye_sleepy": {"top": [0.4, 0.4], "bottom": [0.9, 0.9]},
+    "eye_scared": {"top": [1.1, 1.1], "bottom": [1.06, 1.06], "iris": 0.74}
+  },
+  "gaze": {"gaze_left": {"gaze": [0.25, 0]}, "gaze_right": {"gaze": [-0.25, 0]}, "gaze_up": {"gaze": [0, 0.2]}, "gaze_down": {"gaze": [0, -0.2]}},
+  "eyebrow": {
+    "keys": {
+      "brow_raise": {"z": [0.011, 0.011], "curve": 0.002},
+      "brow_angry": {"z": [-0.011, 0.003], "x": [-0.004, 0], "curve": 0.001},
+      "brow_sad": {"z": [0.0085, -0.0055], "x": [0.002, 0], "curve": -0.002}
+    }
+  },
+  "presets": {
+    "neutral": {},
+    "happy": {"mouth_smile": 1, "brow_raise": 0.35},
+    "laughing": {"eye_happy": 1, "mouth_laugh": 1, "brow_raise": 0.6},
+    "sad": {"eye_sad": 0.8, "mouth_sad": 1, "brow_sad": 1},
+    "angry": {"eye_angry": 1, "mouth_sad": 1, "brow_angry": 1},
+    "furious": {"eye_angry": 1, "mouth_angry": 1, "brow_angry": 1},
+    "scared": {"eye_scared": 1, "mouth_scared": 1, "brow_raise": 1},
+    "sleepy": {"eye_sleepy": 1, "mouth_straight": 1, "brow_sad": 0.35},
+    "wink": {"eye_happy_L": 1, "mouth_laugh": 1, "brow_raise_R": 0.7, "brow_raise_L": 0.1},
+    "doubt": {"eye_sleepy_L": 0.45, "mouth_straight": 1, "brow_raise_R": 1, "brow_angry_L": 0.7}
+  }
+}

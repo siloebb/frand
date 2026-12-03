@@ -1,0 +1,51 @@
+{
+  "name": "Eye",
+  "tab": "Face",
+  "order": 20,
+  "sides": true,
+  "default": "anime",
+  "paints": {
+    "iris": [
+      {"gradient": ["iris.bottom", "iris.top"], "glow": "iris.incandescence"},
+      {"drawing": "iris.drawing", "color": "iris.drawing_color", "at": [0, 0, 0.88, 0.89], "glow": "iris.incandescence"},
+      {"ellipse": [0, -0.52, 0.6, 0.3], "color": "iris.light", "glow": "iris.incandescence"},
+      {"outside": [0, 0, 0.88, 0.89], "color": "iris.rim"},
+      {"drawing": "pupil.shape", "color": "pupil.color", "at": [0, 0.06, 0.4375, 0.5], "scale": "pupil.size"},
+      {"drawing": "iris.image", "color": "iris.ink", "at": [0, 0, 1, 1], "glow": "iris.incandescence"}
+    ]
+  },
+  "fields": {
+    "iris": {
+      "name": "Iris",
+      "fields": {
+        "top": {"name": "Top color", "kind": "color", "default": "#0C4A50"},
+        "bottom": {"name": "Bottom color", "kind": "color", "default": "#3FC9A0"},
+        "light": {"name": "Light spot", "kind": "color", "default": "#A4F2CF"},
+        "rim": {"name": "Rim", "kind": "color", "default": "#0A2A33"},
+        "drawing": {"name": "Drawing", "kind": "drawing", "folder": "iris", "default": "none"},
+        "drawing_color": {"name": "Drawing color", "kind": "color", "default": "#FFFFFF"},
+        "image": {"name": "Ready image", "kind": "drawing", "folder": "iris_ready", "default": "none"},
+        "ink": {"name": "Image tint", "kind": "color", "default": "#FFFFFF"},
+        "incandescence": {"name": "Glow", "kind": "number", "default": 0, "min": 0, "max": 1}
+      }
+    },
+    "pupil": {
+      "name": "Pupil",
+      "fields": {
+        "shape": {"name": "Shape", "kind": "drawing", "folder": "pupil", "default": "round"},
+        "color": {"name": "Color", "kind": "color", "default": "#081A22"},
+        "size": {"name": "Size", "kind": "number", "default": 1, "min": 0.4, "max": 1.8}
+      }
+    },
+    "reflection": {"name": "Reflection", "fields": {"color": {"name": "Color", "kind": "color", "default": "#FFFFFF", "material": "reflection"}}},
+    "white": {
+      "name": "Eye white",
+      "fields": {
+        "color": {"name": "Color", "kind": "color", "default": "#FAFAFC", "material": "white"},
+        "shadow": {"name": "Shadow", "kind": "color", "default": "#C6CDE4", "material": "eye_shadow"}
+      }
+    },
+    "eyelash": {"name": "Eyelash", "fields": {"color": {"name": "Color", "kind": "color", "default": "#1C171C", "material": "eyelash"}}}
+  },
+  "variants": {"smooth": {}, "anime": {}, "round": {}, "almond": {}, "angry": {}}
+}

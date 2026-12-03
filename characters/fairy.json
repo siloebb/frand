@@ -1,0 +1,77 @@
+{
+  "body": "female",
+  "measures": {
+    "height": 0.9,
+    "arm_thick": 0.85,
+    "leg_thick": 0.85
+  },
+  "parts": {
+    "mouth": {
+      "piece": "smile"
+    },
+    "hair-base": {
+      "color": "#E58FC0",
+      "piece": "normal"
+    },
+    "hair-front": {
+      "color": "#F4D35E",
+      "piece": "straight"
+    },
+    "hair-sides": {
+      "piece": "bob"
+    },
+    "hair-back": {
+      "piece": "bob"
+    },
+    "pants": {
+      "color": "#8E5FB8",
+      "piece": "skirt"
+    },
+    "footwear": {
+      "color": "#6A4590",
+      "piece": "shoe"
+    },
+    "shirt": {
+      "color": "#C9A3E0",
+      "piece": "tank_top"
+    },
+    "glove": {
+      "piece": "none"
+    },
+    "hand": {
+      "piece": "default"
+    },
+    "nose": {
+      "piece": "anime"
+    },
+    "eye": {
+      "iris": {
+        "rim": "#2E0A40",
+        "bottom": "#E77BEF",
+        "top": "#5A1A7A",
+        "incandescence": 0.2,
+        "light": "#FFD0FF"
+      },
+      "piece": "almond"
+    },
+    "ear": {
+      "piece": "elf"
+    },
+    "foot": {
+      "piece": "default"
+    },
+    "eyebrow": {
+      "border": "#5A1A4A",
+      "color": "#B5648F",
+      "piece": "thin"
+    }
+  },
+  "skin": "#CEBCE7",
+  "face": {
+    "mouth_laugh": 1.0,
+    "eye_happy_L": 1.0,
+    "brow_raise_R": 0.7,
+    "brow_raise_L": 0.1
+  },
+  "version": 2
+}

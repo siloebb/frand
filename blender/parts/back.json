@@ -1,0 +1,15 @@
+{
+  "name": "On the back",
+  "tab": "Accessories",
+  "order": 102,
+  "kind": "clothing",
+  "optional": true,
+  "default": "none",
+  "fields": {
+    "color": {
+      "uses": "color",
+      "default": "#6A4A34"
+    }
+  },
+  "variants": {}
+}

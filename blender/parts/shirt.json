@@ -1,0 +1,39 @@
+{
+  "name": "Shirt",
+  "tab": "Clothes",
+  "order": 90,
+  "kind": "clothing",
+  "default": "tshirt",
+  "fields": {"color": {"uses": "color", "default": "#3F78B5"}},
+  "variants": {
+    "tshirt": {
+      "layer": 2,
+      "smoothing": 6,
+      "parts": ["torso", "hips", "arm", "forearm", "neck"],
+      "cuts": [
+        {"at": ["arm", "forearm"], "from": "Arm", "to": "ForeArm", "t": 0.72, "stays": "before", "opens": 0.006, "limits": 0.05},
+        {"at": ["hips"], "from": "Hips", "to": "LeftUpLeg", "t": 0.45, "normal": "z", "stays": "before", "opens": 0.004, "limits": 0.05},
+        {"at": ["neck", "torso"], "from": "Neck", "to": "Head", "t": 0.1, "normal": "z", "tilt": 22, "stays": "before"}
+      ]
+    },
+    "long_sleeve": {
+      "layer": 2,
+      "smoothing": 6,
+      "parts": ["torso", "hips", "arm", "forearm", "hand", "neck"],
+      "cuts": [
+        {"at": ["forearm", "hand"], "from": "ForeArm", "to": "Hand", "t": 0.93, "stays": "before", "opens": 0.003, "limits": 0.04},
+        {"at": ["hips"], "from": "Hips", "to": "LeftUpLeg", "t": 0.45, "normal": "z", "stays": "before", "opens": 0.004, "limits": 0.05},
+        {"at": ["neck", "torso"], "from": "Neck", "to": "Head", "t": 0.25, "normal": "z", "tilt": 10, "stays": "before"}
+      ]
+    },
+    "tank_top": {
+      "layer": 2,
+      "smoothing": 6,
+      "parts": ["torso", "hips", "neck"],
+      "cuts": [
+        {"at": ["hips"], "from": "Hips", "to": "LeftUpLeg", "t": 0.3, "normal": "z", "stays": "before", "opens": 0.003, "limits": 0.05},
+        {"at": ["neck", "torso"], "from": "Neck", "to": "Head", "t": 0.05, "normal": "z", "tilt": 24, "stays": "before"}
+      ]
+    }
+  }
+}

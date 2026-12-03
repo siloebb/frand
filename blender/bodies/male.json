@@ -1,0 +1,20 @@
+{
+  "name": "male",
+  "base": "assets/chibi/3d/male_base_no_animations.blend",
+  "scene": "blender/parts_male.blend",
+  "divisions": {
+    "ankle": 0.075, "knee": 0.22, "thigh": 0.325, "waist": 0.425, "neck_base": 0.632, "neck_top": 0.66,
+    "neck_width": 0.05, "chin_z": 0.645, "chin_y": -0.042, "right_head_z": 0.69, "right_neck_z": 0.65,
+    "arm_ceiling": 0.63, "shoulder_radius": 0.046, "right_foot": 0.05, "right_shin": 0.105
+  },
+  "sockets": {
+    "nose": { "cut": [0.0005, 0.757], "rays": [0.033, 0.033], "points": 16, "piece": [0.001, 0.755] },
+    "mouth": { "cut": [0.0005, 0.697], "rays": [0.062, 0.0235], "points": 32, "piece": [0.0005, 0.6965] },
+    "eye": { "cut": [0.0745, 0.82], "middle": 0.0005, "rays": [0.042, 0.053], "points": 32 },
+    "ear": {
+      "point": [0.134, 0.04, 0.76], "direction": [0.9, 0.31, -0.33], "rays": [0.04, 0.055], "front": 0.012, "points": 24,
+      "tab_y": [-0.012, 0.092], "tab_z": [0.69, 0.815], "tab_x": 0.07, "tab_z_min": 0.7, "back_to_y": [-0.075, 0.15], "back_to_z": [0.665, 0.875]
+    }
+  },
+  "face_y": -0.06
+}

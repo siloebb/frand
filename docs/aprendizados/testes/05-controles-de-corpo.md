@@ -1,13 +1,13 @@
 # Teste 5: controles de corpo (02/12/2026)
 
-Funcionou. 13 controles: altura, cabeça, pescoço, ombro, tronco, barriga, quadril, comprimento e grossura de braço e de perna, mão e pé. Feito no Blender, só com ossos; o Bevy lê o `<corpo>.json`.
+Funcionou. 13 controles: altura, cabeça, pescoço, ombro, tronco, barriga, quadril, comprimento e grossura de braço e de perna, mão e pé. Feito no Blender, só com ossos; o Bevy lê o `<body>.json`.
 
-**Como funciona** (`blender/scripts/medidas.py`)
-1. **Osso de forma:** cada osso de braço, perna, tronco e pescoço ganha um filho `X_forma`, que fica com o peso da pele. Engrossar o filho não entorta os ossos seguintes.
+**Como funciona** (`blender/scripts/measures.py`)
+1. **Osso de forma:** cada osso de braço, perna, tronco e pescoço ganha um filho `X_shape`, que fica com o peso da pele. Engrossar o filho não entorta os ossos seguintes.
 2. **Comprimento:** afasta o osso seguinte e estica o osso de forma.
 3. **Cabeça, mão e pé:** crescem igual para todos os lados, no próprio osso.
-4. **Osso `raiz`**, no chão: cuida da altura total e sobe o quadril quando a perna cresce. Os pés ficam no chão.
-5. No Blender, os controles moram no objeto `Medidas` e mexem nos ossos por drivers simples. No Bevy, a mesma conta tem umas 30 linhas (`medidas.rs`).
+4. **Osso `root`**, no chão: cuida da altura total e sobe o quadril quando a perna cresce. Os pés ficam no chão.
+5. No Blender, os controles moram no objeto `Measures` e mexem nos ossos por drivers simples. No Bevy, a mesma conta tem umas 30 linhas (`measures.rs`).
 
 **Regra importante:** a animação só **gira** ossos. Escala e distância são dos controles. A exportação tira da animação os canais de escala e posição (menos a posição do quadril).
 

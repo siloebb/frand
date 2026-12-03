@@ -1,0 +1,15 @@
+{
+  "name": "Glasses and mask",
+  "tab": "Accessories",
+  "order": 101,
+  "kind": "clothing",
+  "optional": true,
+  "default": "none",
+  "fields": {
+    "color": {
+      "uses": "color",
+      "default": "#303038"
+    }
+  },
+  "variants": {}
+}

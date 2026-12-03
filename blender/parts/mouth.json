@@ -1,0 +1,12 @@
+{
+  "name": "Mouth",
+  "tab": "Face",
+  "order": 30,
+  "default": "neutral",
+  "fields": {
+    "inside": {"name": "Inside of the mouth", "kind": "color", "default": "#A0393F", "material": "mouth_inside"},
+    "tongue": {"name": "Tongue", "kind": "color", "default": "#E78F95", "material": "tongue"},
+    "tooth": {"name": "Teeth", "kind": "color", "default": "#FAFAFC", "material": "tooth"}
+  },
+  "variants": {"smooth": {}, "neutral": {}, "smile": {}, "open_O": {"name": "Open"}}
+}

@@ -1,0 +1,51 @@
+{
+  "name": "Pants",
+  "tab": "Clothes",
+  "order": 91,
+  "kind": "clothing",
+  "default": "pants",
+  "fields": {"color": {"uses": "color", "default": "#3A3F55"}},
+  "variants": {
+    "pants": {
+      "name": "Pants",
+      "layer": 1,
+      "smoothing": 3,
+      "parts": ["hips", "thigh", "shin"],
+      "covers": ["thigh"],
+      "cuts": [
+        {"at": ["hips"], "from": "Hips", "to": "Spine", "t": 1.15, "normal": "z", "stays": "before"},
+        {"at": ["shin"], "from": "Leg", "to": "Foot", "t": 0.86, "stays": "before", "opens": 0.002, "limits": 0.06}
+      ]
+    },
+    "shorts": {
+      "layer": 1,
+      "smoothing": 3,
+      "parts": ["hips", "thigh", "shin"],
+      "cuts": [
+        {"at": ["hips"], "from": "Hips", "to": "Spine", "t": 1.15, "normal": "z", "stays": "before"},
+        {"at": ["thigh", "shin"], "from": "UpLeg", "to": "Leg", "t": 0.78, "stays": "before", "opens": 0.008, "limits": 0.07}
+      ]
+    },
+    "skirt": {
+      "fields": {"motion": {"uses": "motion", "name": "Skirt sway"}},
+      "layer": 1,
+      "smoothing": 3,
+      "parts": ["hips"],
+      "cuts": [
+        {"at": ["hips"], "from": "Hips", "to": "Spine", "t": 1.15, "normal": "z", "stays": "before"},
+        {"at": ["hips"], "from": "Hips", "to": "LeftUpLeg", "t": 0.2, "normal": "z", "stays": "before"}
+      ],
+      "skirt": {
+        "from": "UpLeg",
+        "to": "Leg",
+        "t": 0.85,
+        "opens": 0.06,
+        "rings": 7,
+        "leg": 0.8,
+        "follows": 2,
+        "curve": 0.6,
+        "spring": {"chains": 12, "joints": [0.3, 0.65, 1.0], "freq": 1.7, "damping": 0.4, "cone": 28}
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+[
+  {"name": "Light", "top": "#D1D6E0", "bottom": "#D1D6E0"},
+  {"name": "White", "top": "#FFFFFF", "bottom": "#FFFFFF"},
+  {"name": "Dark", "top": "#2A2D36", "bottom": "#2A2D36"},
+  {"name": "Sky", "top": "#4F9BE8", "bottom": "#D6EEFF"},
+  {"name": "Sunset", "top": "#5A4A9E", "bottom": "#FFB27A"},
+  {"name": "Night", "top": "#0B1030", "bottom": "#39406E"},
+  {"name": "Pink", "top": "#FFD9E6", "bottom": "#FF9EBF"},
+  {"name": "Mint", "top": "#E6FFF4", "bottom": "#9ADBC4"},
+  {"name": "Green screen", "top": "#00B140", "bottom": "#00B140"}
+]

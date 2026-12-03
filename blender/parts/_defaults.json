@@ -1,0 +1,10 @@
+{
+  "layers": {"1": 0.0045, "2": 0.0085, "3": 0.0125},
+  "fields": {
+    "color": {"name": "Color", "kind": "color", "default": "#808080", "material": "fabric"},
+    "hair_color": {"name": "Own color", "kind": "optional_color", "default": null, "on": "#5A3825", "material": "fabric", "follows": "hair-base.color"},
+    "motion": {"name": "Movement strength", "kind": "number", "default": 1, "min": 0, "max": 2.5, "channel": "motion"},
+    "nail": {"name": "Painted nails", "kind": "optional_color", "default": null, "on": "#D8405F", "material": "nail"},
+    "piece_color": {"name": "Piece color", "kind": "optional_color", "default": null, "on": "#9AA3AD", "material": "piece", "follows": "skin"}
+  }
+}

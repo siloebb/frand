@@ -1,13 +1,13 @@
 # Teste 20: peça importada balança (03/12/2026)
 
-Como usar: [importar peça](../importar-peca.md#balanço). Foto: [capa e cauda nos dois corpos](../../../bevy_teste/fotos/29_pecas_que_balancam.png).
+Como usar: [importar peça](../importar-peca.md#balanço). Foto: [capa e cauda nos dois corpos](../../../bevy_app/photos/29_pieces_that_balancam.png).
 
 ## Como funciona
 | Etapa | O que faz |
 |---|---|
-| Guardar (`balanco.py`, `quem_solta`) | Marca na malha os pontos **soltos** (atributo `solto`) |
-| Montar o corpo (`balanco.py`, `correntes`) | Cria os ossos de mola a partir dos pontos soltos, já no corpo certo |
-| Bevy (`mola.rs`) | Usa o mesmo balanço das peças de fábrica |
+| Guardar (`sway.py`, `who_is_loose`) | Marca na malha os pontos **soltos** (atributo `loose`) |
+| Montar o corpo (`sway.py`, `chains`) | Cria os ossos de mola a partir dos pontos soltos, já no corpo certo |
+| Bevy (`spring.rs`) | Usa o mesmo balanço das peças de fábrica |
 
 Os ossos nascem na montagem, e não ao guardar. Melhorar a conta não obriga a importar de novo.
 
@@ -17,7 +17,7 @@ Os ossos nascem na montagem, e não ao guardar. Melhorar a conta não obriga a i
 | Cabelo | o que fica longe da cabeça e desce; mecha espetada ou curta não balança |
 | Roupa | saia: o pano que, entre as pernas, continua na frente ou atrás delas. Na calça ele volta para dentro |
 | Acessório | nada; escolha "Parte de baixo" |
-| Qualquer uma | grupo de vértices `balanca` na malha manda em tudo |
+| Qualquer uma | grupo de vértices `sways` na malha manda em tudo |
 
 ## Problemas e soluções
 | Problema | Solução |
@@ -28,8 +28,8 @@ Os ossos nascem na montagem, e não ao guardar. Melhorar a conta não obriga a i
 | Botão esticava | pedaço pequeno separado vai grudado no pano mais perto |
 | Pele sumida apareceria com o pano voando | pele debaixo de pano solto não some |
 | Perna atravessava a capa | coxa e canela empurram, e o vão entre duas correntes conta como pano. Sem isso a perna abria as correntes para os lados |
-| Vestido com pontas no ombro do outro corpo | a pele que já atravessava o pano no corpo original não conta como furo (`fura`) |
-| Mais de 255 ossos no esqueleto quebrava a exportação | `enxuga_glb.py` aceita números maiores; cada malha segue abaixo de 256 |
+| Vestido com pontas no ombro do outro corpo | a pele que já atravessava o pano no corpo original não conta como furo (`pierces`) |
+| Mais de 255 ossos no esqueleto quebrava a exportação | `slim_glb.py` aceita números maiores; cada malha segue abaixo de 256 |
 
 ## Conferido
 - Importados e vistos nos dois corpos, parados, andando e girando: cabelo longo, chanel, rabo, twintails e liso; saia, vestido, capa e cauda. Ficaram de exemplo: **capa** e **cauda**.

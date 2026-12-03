@@ -9,7 +9,7 @@
 - [ ] Olhar mais misturas de roupas (hoje: 4 conjuntos).
 - [ ] Cabelo: a orelha comprida (elfo) atravessa as mechas do chanel e do longo.
 - [x] Cabelo: os braços empurram o cabelo comprido (teste 17).
-- [ ] Braços: a mão ainda entra na saia perto da cintura (até 2,3 cm); o `longo` masculino girando ainda entra até 1,9 cm.
+- [ ] Braços: a mão ainda entra na saia perto da cintura (até 2,3 cm); o `long` masculino girando ainda entra até 1,9 cm.
 - [ ] Braços: às vezes a mecha dá um pulinho de um quadro quando o braço encosta.
 - [ ] Braços: mão grande, gancho e manga grossa empurram como a mão e o braço comuns.
 - [ ] Braços: testar com braço levantado (falta animação).
@@ -31,9 +31,11 @@
 - [ ] Ter um exemplo importado de cada parte. Faltam: mão, pé, calça, calçado, luva e cabelo. **Esperando os modelos.**
 - [ ] Pôr na janela do app as opções "só neste corpo" e "sem braços".
 - [ ] Importar íris pela janela do app (hoje é pelo terminal).
-- [ ] Conferir a licença do modelo da íris `anime_azul` antes de publicar.
+- [ ] Conferir a licença do modelo da íris `anime_blue` antes de publicar.
 - [ ] Testar o aviso da aba Roupa ao trocar para o masculino vestindo o corpete.
 - [ ] Corpete: três frestas finas na malha (não aparecem nas fotos) e a faixa de enfeite que ficou de fora.
-- [ ] Mão `padrao`: abertura minúscula na ponta do polegar esquerdo.
+- [ ] Mão `default`: abertura minúscula na ponta do polegar esquerdo.
 - [ ] Com o zoom das letras mudado, o boneco fica fora do centro.
 - [ ] Textura nas roupas de fábrica.
+- [ ] Abrir `.frand` e fichas antigas (nomes em português).
+- [ ] Traduzir estas docs para o inglês.

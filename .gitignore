@@ -1,13 +1,13 @@
-# compilados
+# build output
 target/
 
-# copias automaticas do Blender
+# Blender automatic backups
 *.blend1
 *.blend2
 
-# Python e macOS
+# Python and macOS
 __pycache__/
 .DS_Store
 
-# gostos de quem usa (aba Visual)
-bevy_teste/visual.json
+# user preferences (Visual tab)
+bevy_app/visual.json

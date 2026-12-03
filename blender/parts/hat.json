@@ -1,0 +1,15 @@
+{
+  "name": "Hat",
+  "tab": "Accessories",
+  "order": 100,
+  "kind": "clothing",
+  "optional": true,
+  "default": "none",
+  "fields": {
+    "color": {
+      "uses": "color",
+      "default": "#B08A4A"
+    }
+  },
+  "variants": {}
+}

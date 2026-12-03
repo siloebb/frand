@@ -1,0 +1,7 @@
+{
+  "name": "Nose",
+  "tab": "Face",
+  "order": 40,
+  "default": "anime",
+  "variants": {"smooth": {}, "anime": {}, "ball": {"fields": {"paint": {"uses": "piece_color", "name": "Ball color", "on": "#D83A2E"}}}, "long_rectangular": {"name": "Long"}}
+}

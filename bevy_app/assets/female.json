@@ -1,0 +1,5453 @@
+{
+ "controls": {
+  "height": {
+   "min": 0.7,
+   "max": 1.3
+  },
+  "head": {
+   "min": 0.7,
+   "max": 1.4
+  },
+  "neck": {
+   "min": 0.6,
+   "max": 1.6
+  },
+  "shoulder": {
+   "min": 0.8,
+   "max": 1.3
+  },
+  "torso": {
+   "min": 0.8,
+   "max": 1.3
+  },
+  "belly": {
+   "min": 0.75,
+   "max": 1.4
+  },
+  "hips": {
+   "min": 0.8,
+   "max": 1.3
+  },
+  "arm_length": {
+   "min": 0.7,
+   "max": 1.4
+  },
+  "arm_thick": {
+   "min": 0.7,
+   "max": 1.4
+  },
+  "hand": {
+   "min": 0.7,
+   "max": 1.5
+  },
+  "leg_length": {
+   "min": 0.7,
+   "max": 1.4
+  },
+  "leg_thick": {
+   "min": 0.75,
+   "max": 1.35
+  },
+  "foot": {
+   "min": 0.75,
+   "max": 1.5
+  }
+ },
+ "scale": {
+  "mixamorig:Head": [
+   [
+    "head"
+   ],
+   [
+    "head"
+   ],
+   [
+    "head"
+   ]
+  ],
+  "mixamorig:Neck_shape": [
+   [],
+   [
+    "neck"
+   ],
+   []
+  ],
+  "mixamorig:Hips_shape": [
+   [
+    "hips"
+   ],
+   [],
+   [
+    "hips"
+   ]
+  ],
+  "mixamorig:Spine_shape": [
+   [
+    "belly"
+   ],
+   [
+    "torso"
+   ],
+   [
+    "belly"
+   ]
+  ],
+  "mixamorig:Spine1_shape": [
+   [
+    "belly"
+   ],
+   [
+    "torso"
+   ],
+   [
+    "belly"
+   ]
+  ],
+  "mixamorig:Spine2_shape": [
+   [],
+   [
+    "torso"
+   ],
+   [
+    "shoulder"
+   ]
+  ],
+  "mixamorig:LeftShoulder_shape": [
+   [],
+   [
+    "shoulder"
+   ],
+   []
+  ],
+  "mixamorig:LeftArm_shape": [
+   [
+    "arm_thick"
+   ],
+   [
+    "arm_length"
+   ],
+   [
+    "arm_thick"
+   ]
+  ],
+  "mixamorig:LeftForeArm_shape": [
+   [
+    "arm_thick"
+   ],
+   [
+    "arm_length"
+   ],
+   [
+    "arm_thick"
+   ]
+  ],
+  "mixamorig:LeftHand": [
+   [
+    "hand"
+   ],
+   [
+    "hand"
+   ],
+   [
+    "hand"
+   ]
+  ],
+  "mixamorig:LeftUpLeg_shape": [
+   [
+    "leg_thick"
+   ],
+   [
+    "leg_length"
+   ],
+   [
+    "leg_thick"
+   ]
+  ],
+  "mixamorig:LeftLeg_shape": [
+   [
+    "leg_thick"
+   ],
+   [
+    "leg_length"
+   ],
+   [
+    "leg_thick"
+   ]
+  ],
+  "mixamorig:LeftFoot": [
+   [
+    "foot"
+   ],
+   [
+    "foot"
+   ],
+   [
+    "foot"
+   ]
+  ],
+  "mixamorig:RightShoulder_shape": [
+   [],
+   [
+    "shoulder"
+   ],
+   []
+  ],
+  "mixamorig:RightArm_shape": [
+   [
+    "arm_thick"
+   ],
+   [
+    "arm_length"
+   ],
+   [
+    "arm_thick"
+   ]
+  ],
+  "mixamorig:RightForeArm_shape": [
+   [
+    "arm_thick"
+   ],
+   [
+    "arm_length"
+   ],
+   [
+    "arm_thick"
+   ]
+  ],
+  "mixamorig:RightHand": [
+   [
+    "hand"
+   ],
+   [
+    "hand"
+   ],
+   [
+    "hand"
+   ]
+  ],
+  "mixamorig:RightUpLeg_shape": [
+   [
+    "leg_thick"
+   ],
+   [
+    "leg_length"
+   ],
+   [
+    "leg_thick"
+   ]
+  ],
+  "mixamorig:RightLeg_shape": [
+   [
+    "leg_thick"
+   ],
+   [
+    "leg_length"
+   ],
+   [
+    "leg_thick"
+   ]
+  ],
+  "mixamorig:RightFoot": [
+   [
+    "foot"
+   ],
+   [
+    "foot"
+   ],
+   [
+    "foot"
+   ]
+  ]
+ },
+ "shift": {
+  "mixamorig:Head": [
+   [],
+   [
+    "neck"
+   ],
+   []
+  ],
+  "mixamorig:Spine1": [
+   [],
+   [
+    "torso"
+   ],
+   []
+  ],
+  "mixamorig:Spine2": [
+   [],
+   [
+    "torso"
+   ],
+   []
+  ],
+  "mixamorig:Neck": [
+   [],
+   [
+    "torso"
+   ],
+   []
+  ],
+  "mixamorig:LeftShoulder": [
+   [],
+   [
+    "torso"
+   ],
+   [
+    "shoulder"
+   ]
+  ],
+  "mixamorig:LeftArm": [
+   [
+    "shoulder"
+   ],
+   [
+    "shoulder"
+   ],
+   [
+    "shoulder"
+   ]
+  ],
+  "mixamorig:LeftForeArm": [
+   [
+    "arm_length"
+   ],
+   [
+    "arm_length"
+   ],
+   [
+    "arm_length"
+   ]
+  ],
+  "mixamorig:LeftHand": [
+   [
+    "arm_length"
+   ],
+   [
+    "arm_length"
+   ],
+   [
+    "arm_length"
+   ]
+  ],
+  "mixamorig:LeftUpLeg": [
+   [],
+   [],
+   [
+    "hips"
+   ]
+  ],
+  "mixamorig:LeftLeg": [
+   [
+    "leg_length"
+   ],
+   [
+    "leg_length"
+   ],
+   [
+    "leg_length"
+   ]
+  ],
+  "mixamorig:LeftFoot": [
+   [
+    "leg_length"
+   ],
+   [
+    "leg_length"
+   ],
+   [
+    "leg_length"
+   ]
+  ],
+  "mixamorig:RightShoulder": [
+   [],
+   [
+    "torso"
+   ],
+   [
+    "shoulder"
+   ]
+  ],
+  "mixamorig:RightArm": [
+   [
+    "shoulder"
+   ],
+   [
+    "shoulder"
+   ],
+   [
+    "shoulder"
+   ]
+  ],
+  "mixamorig:RightForeArm": [
+   [
+    "arm_length"
+   ],
+   [
+    "arm_length"
+   ],
+   [
+    "arm_length"
+   ]
+  ],
+  "mixamorig:RightHand": [
+   [
+    "arm_length"
+   ],
+   [
+    "arm_length"
+   ],
+   [
+    "arm_length"
+   ]
+  ],
+  "mixamorig:RightUpLeg": [
+   [],
+   [],
+   [
+    "hips"
+   ]
+  ],
+  "mixamorig:RightLeg": [
+   [
+    "leg_length"
+   ],
+   [
+    "leg_length"
+   ],
+   [
+    "leg_length"
+   ]
+  ],
+  "mixamorig:RightFoot": [
+   [
+    "leg_length"
+   ],
+   [
+    "leg_length"
+   ],
+   [
+    "leg_length"
+   ]
+  ]
+ },
+ "root": {
+  "bone": "root",
+  "hips": "mixamorig:Hips",
+  "total": 0.4113045036792755,
+  "fixed": 0.0233917236328125,
+  "leg": 0.3313826844096184,
+  "foot": 0.056530095636844635
+ },
+ "parts": [
+  {
+   "name": "Eyebrow",
+   "tab": "Face",
+   "order": 10,
+   "sides": true,
+   "default": "normal",
+   "clothing": true,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": "#3A2419",
+       "on": "#3A2419",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Second color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#000000",
+       "follows": ".color",
+       "id": "border",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "border"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "normal"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": "#3A2419",
+       "on": "#3A2419",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Second color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#000000",
+       "follows": ".color",
+       "id": "border",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "border"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "thin"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": "#3A2419",
+       "on": "#3A2419",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Second color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#000000",
+       "follows": ".color",
+       "id": "border",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "border"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "thick"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": "#3A2419",
+       "on": "#3A2419",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Second color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#000000",
+       "follows": ".color",
+       "id": "border",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "border"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "straight"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": "#3A2419",
+       "on": "#3A2419",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Second color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#000000",
+       "follows": ".color",
+       "id": "border",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "border"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "arched"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": "#3A2419",
+       "on": "#3A2419",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Second color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#000000",
+       "follows": ".color",
+       "id": "border",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "border"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "short_crop"
+    }
+   ],
+   "base": "eyebrow"
+  },
+  {
+   "name": "Eye",
+   "tab": "Face",
+   "order": 20,
+   "sides": true,
+   "default": "anime",
+   "clothing": false,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [],
+     "fields": [],
+     "id": "smooth"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Top color",
+       "kind": "color",
+       "default": "#0C4A50",
+       "id": "iris.top",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Bottom color",
+       "kind": "color",
+       "default": "#3FC9A0",
+       "id": "iris.bottom",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Light spot",
+       "kind": "color",
+       "default": "#A4F2CF",
+       "id": "iris.light",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Rim",
+       "kind": "color",
+       "default": "#0A2A33",
+       "id": "iris.rim",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Drawing",
+       "kind": "drawing",
+       "folder": "iris",
+       "default": "none",
+       "id": "iris.drawing",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "heart",
+        "petals",
+        "rays",
+        "rings",
+        "sparkles",
+        "spiral",
+        "star"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Drawing color",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "iris.drawing_color",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Ready image",
+       "kind": "drawing",
+       "folder": "iris_ready",
+       "default": "none",
+       "id": "iris.image",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "anime_blue"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Image tint",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "iris.ink",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Glow",
+       "kind": "number",
+       "default": 0,
+       "min": 0,
+       "max": 1,
+       "id": "iris.incandescence",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Shape",
+       "kind": "drawing",
+       "folder": "pupil",
+       "default": "round",
+       "id": "pupil.shape",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "cat",
+        "cross",
+        "diamond",
+        "heart",
+        "round",
+        "slit",
+        "star"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#081A22",
+       "id": "pupil.color",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Size",
+       "kind": "number",
+       "default": 1,
+       "min": 0.4,
+       "max": 1.8,
+       "id": "pupil.size",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "reflection.color",
+       "group": [
+        "Reflection"
+       ],
+       "channel": "color",
+       "targets": [
+        "reflection"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#FAFAFC",
+       "id": "white.color",
+       "group": [
+        "Eye white"
+       ],
+       "channel": "color",
+       "targets": [
+        "white"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Shadow",
+       "kind": "color",
+       "default": "#C6CDE4",
+       "id": "white.shadow",
+       "group": [
+        "Eye white"
+       ],
+       "channel": "color",
+       "targets": [
+        "eye_shadow"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#1C171C",
+       "id": "eyelash.color",
+       "group": [
+        "Eyelash"
+       ],
+       "channel": "color",
+       "targets": [
+        "eyelash"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "anime"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Top color",
+       "kind": "color",
+       "default": "#0C4A50",
+       "id": "iris.top",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Bottom color",
+       "kind": "color",
+       "default": "#3FC9A0",
+       "id": "iris.bottom",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Light spot",
+       "kind": "color",
+       "default": "#A4F2CF",
+       "id": "iris.light",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Rim",
+       "kind": "color",
+       "default": "#0A2A33",
+       "id": "iris.rim",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Drawing",
+       "kind": "drawing",
+       "folder": "iris",
+       "default": "none",
+       "id": "iris.drawing",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "heart",
+        "petals",
+        "rays",
+        "rings",
+        "sparkles",
+        "spiral",
+        "star"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Drawing color",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "iris.drawing_color",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Ready image",
+       "kind": "drawing",
+       "folder": "iris_ready",
+       "default": "none",
+       "id": "iris.image",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "anime_blue"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Image tint",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "iris.ink",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Glow",
+       "kind": "number",
+       "default": 0,
+       "min": 0,
+       "max": 1,
+       "id": "iris.incandescence",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Shape",
+       "kind": "drawing",
+       "folder": "pupil",
+       "default": "round",
+       "id": "pupil.shape",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "cat",
+        "cross",
+        "diamond",
+        "heart",
+        "round",
+        "slit",
+        "star"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#081A22",
+       "id": "pupil.color",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Size",
+       "kind": "number",
+       "default": 1,
+       "min": 0.4,
+       "max": 1.8,
+       "id": "pupil.size",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "reflection.color",
+       "group": [
+        "Reflection"
+       ],
+       "channel": "color",
+       "targets": [
+        "reflection"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#FAFAFC",
+       "id": "white.color",
+       "group": [
+        "Eye white"
+       ],
+       "channel": "color",
+       "targets": [
+        "white"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Shadow",
+       "kind": "color",
+       "default": "#C6CDE4",
+       "id": "white.shadow",
+       "group": [
+        "Eye white"
+       ],
+       "channel": "color",
+       "targets": [
+        "eye_shadow"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#1C171C",
+       "id": "eyelash.color",
+       "group": [
+        "Eyelash"
+       ],
+       "channel": "color",
+       "targets": [
+        "eyelash"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "round"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Top color",
+       "kind": "color",
+       "default": "#0C4A50",
+       "id": "iris.top",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Bottom color",
+       "kind": "color",
+       "default": "#3FC9A0",
+       "id": "iris.bottom",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Light spot",
+       "kind": "color",
+       "default": "#A4F2CF",
+       "id": "iris.light",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Rim",
+       "kind": "color",
+       "default": "#0A2A33",
+       "id": "iris.rim",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Drawing",
+       "kind": "drawing",
+       "folder": "iris",
+       "default": "none",
+       "id": "iris.drawing",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "heart",
+        "petals",
+        "rays",
+        "rings",
+        "sparkles",
+        "spiral",
+        "star"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Drawing color",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "iris.drawing_color",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Ready image",
+       "kind": "drawing",
+       "folder": "iris_ready",
+       "default": "none",
+       "id": "iris.image",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "anime_blue"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Image tint",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "iris.ink",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Glow",
+       "kind": "number",
+       "default": 0,
+       "min": 0,
+       "max": 1,
+       "id": "iris.incandescence",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Shape",
+       "kind": "drawing",
+       "folder": "pupil",
+       "default": "round",
+       "id": "pupil.shape",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "cat",
+        "cross",
+        "diamond",
+        "heart",
+        "round",
+        "slit",
+        "star"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#081A22",
+       "id": "pupil.color",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Size",
+       "kind": "number",
+       "default": 1,
+       "min": 0.4,
+       "max": 1.8,
+       "id": "pupil.size",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "reflection.color",
+       "group": [
+        "Reflection"
+       ],
+       "channel": "color",
+       "targets": [
+        "reflection"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#FAFAFC",
+       "id": "white.color",
+       "group": [
+        "Eye white"
+       ],
+       "channel": "color",
+       "targets": [
+        "white"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Shadow",
+       "kind": "color",
+       "default": "#C6CDE4",
+       "id": "white.shadow",
+       "group": [
+        "Eye white"
+       ],
+       "channel": "color",
+       "targets": [
+        "eye_shadow"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#1C171C",
+       "id": "eyelash.color",
+       "group": [
+        "Eyelash"
+       ],
+       "channel": "color",
+       "targets": [
+        "eyelash"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "almond"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Top color",
+       "kind": "color",
+       "default": "#0C4A50",
+       "id": "iris.top",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Bottom color",
+       "kind": "color",
+       "default": "#3FC9A0",
+       "id": "iris.bottom",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Light spot",
+       "kind": "color",
+       "default": "#A4F2CF",
+       "id": "iris.light",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Rim",
+       "kind": "color",
+       "default": "#0A2A33",
+       "id": "iris.rim",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Drawing",
+       "kind": "drawing",
+       "folder": "iris",
+       "default": "none",
+       "id": "iris.drawing",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "heart",
+        "petals",
+        "rays",
+        "rings",
+        "sparkles",
+        "spiral",
+        "star"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Drawing color",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "iris.drawing_color",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Ready image",
+       "kind": "drawing",
+       "folder": "iris_ready",
+       "default": "none",
+       "id": "iris.image",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "anime_blue"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Image tint",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "iris.ink",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Glow",
+       "kind": "number",
+       "default": 0,
+       "min": 0,
+       "max": 1,
+       "id": "iris.incandescence",
+       "group": [
+        "Iris"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Shape",
+       "kind": "drawing",
+       "folder": "pupil",
+       "default": "round",
+       "id": "pupil.shape",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "options": [
+        "none",
+        "cat",
+        "cross",
+        "diamond",
+        "heart",
+        "round",
+        "slit",
+        "star"
+       ],
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#081A22",
+       "id": "pupil.color",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Size",
+       "kind": "number",
+       "default": 1,
+       "min": 0.4,
+       "max": 1.8,
+       "id": "pupil.size",
+       "group": [
+        "Pupil"
+       ],
+       "channel": "paint",
+       "targets": [
+        "iris"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "reflection.color",
+       "group": [
+        "Reflection"
+       ],
+       "channel": "color",
+       "targets": [
+        "reflection"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#FAFAFC",
+       "id": "white.color",
+       "group": [
+        "Eye white"
+       ],
+       "channel": "color",
+       "targets": [
+        "white"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Shadow",
+       "kind": "color",
+       "default": "#C6CDE4",
+       "id": "white.shadow",
+       "group": [
+        "Eye white"
+       ],
+       "channel": "color",
+       "targets": [
+        "eye_shadow"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#1C171C",
+       "id": "eyelash.color",
+       "group": [
+        "Eyelash"
+       ],
+       "channel": "color",
+       "targets": [
+        "eyelash"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "angry"
+    }
+   ],
+   "base": "eye"
+  },
+  {
+   "name": "Mouth",
+   "tab": "Face",
+   "order": 30,
+   "sides": false,
+   "default": "neutral",
+   "clothing": false,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [],
+     "fields": [],
+     "id": "smooth"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Inside of the mouth",
+       "kind": "color",
+       "default": "#A0393F",
+       "id": "inside",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "mouth_inside"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Tongue",
+       "kind": "color",
+       "default": "#E78F95",
+       "id": "tongue",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tongue"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Teeth",
+       "kind": "color",
+       "default": "#FAFAFC",
+       "id": "tooth",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tooth"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "neutral"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Inside of the mouth",
+       "kind": "color",
+       "default": "#A0393F",
+       "id": "inside",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "mouth_inside"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Tongue",
+       "kind": "color",
+       "default": "#E78F95",
+       "id": "tongue",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tongue"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Teeth",
+       "kind": "color",
+       "default": "#FAFAFC",
+       "id": "tooth",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tooth"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "smile"
+    },
+    {
+     "name": "Open",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Inside of the mouth",
+       "kind": "color",
+       "default": "#A0393F",
+       "id": "inside",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "mouth_inside"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Tongue",
+       "kind": "color",
+       "default": "#E78F95",
+       "id": "tongue",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tongue"
+       ],
+       "palette": true
+      },
+      {
+       "name": "Teeth",
+       "kind": "color",
+       "default": "#FAFAFC",
+       "id": "tooth",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tooth"
+       ],
+       "palette": true
+      }
+     ],
+     "id": "open_O"
+    }
+   ],
+   "base": "mouth"
+  },
+  {
+   "name": "Nose",
+   "tab": "Face",
+   "order": 40,
+   "sides": false,
+   "default": "anime",
+   "clothing": false,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [],
+     "fields": [],
+     "id": "smooth"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [],
+     "id": "anime"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Ball color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#D83A2E",
+       "follows": "skin",
+       "id": "paint",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "piece"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "ball"
+    },
+    {
+     "name": "Long",
+     "covers": [],
+     "fields": [],
+     "id": "long_rectangular"
+    },
+    {
+     "name": "Snout",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Tip",
+       "kind": "color",
+       "default": "#E79595",
+       "id": "tip",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "pig-tip"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "pig"
+    },
+    {
+     "name": "Realistic",
+     "covers": [],
+     "fields": [],
+     "id": "realistic"
+    }
+   ],
+   "base": "nose"
+  },
+  {
+   "name": "Ear",
+   "tab": "Face",
+   "order": 50,
+   "sides": true,
+   "default": "default",
+   "clothing": false,
+   "optional": false,
+   "variants": [
+    {
+     "name": "Default",
+     "covers": [],
+     "fields": [],
+     "id": "default"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [],
+     "id": "elf"
+    },
+    {
+     "name": "Robot",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Metal color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#9AA3AD",
+       "follows": "skin",
+       "id": "paint",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "piece"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "robot"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [],
+     "id": "no_ear"
+    },
+    {
+     "name": "Cat",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Fur",
+       "kind": "color",
+       "default": "#594B45",
+       "id": "fur",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "cat-fur"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "cat"
+    }
+   ],
+   "base": "ear"
+  },
+  {
+   "name": "Hand",
+   "tab": "Body",
+   "order": 60,
+   "sides": true,
+   "default": "default",
+   "clothing": false,
+   "optional": false,
+   "variants": [
+    {
+     "name": "Default",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Painted nails",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#D8405F",
+       "id": "nail",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "nail"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "default"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Painted nails",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#D8405F",
+       "id": "nail",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "nail"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "big"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Piece color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#9AA3AD",
+       "follows": "skin",
+       "id": "paint",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "piece"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "ball"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Hook color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#9AA3AD",
+       "follows": "skin",
+       "id": "paint",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "piece"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "hook"
+    }
+   ],
+   "base": "hand"
+  },
+  {
+   "name": "Foot",
+   "tab": "Body",
+   "order": 70,
+   "sides": true,
+   "default": "default",
+   "clothing": false,
+   "optional": false,
+   "variants": [
+    {
+     "name": "Default",
+     "covers": [],
+     "fields": [],
+     "id": "default"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [],
+     "id": "big"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Hoof color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#4A3A30",
+       "follows": "skin",
+       "id": "paint",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "piece"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "hoof"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Piece color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#9AA3AD",
+       "follows": "skin",
+       "id": "paint",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "piece"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "block"
+    }
+   ],
+   "base": "foot"
+  },
+  {
+   "name": "Base",
+   "tab": "Hair",
+   "order": 80,
+   "sides": false,
+   "default": "normal",
+   "clothing": true,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Hair color",
+       "kind": "color",
+       "default": "#5A3825",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "normal"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Hair color",
+       "kind": "color",
+       "default": "#5A3825",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "close_cut"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Hair color",
+       "kind": "color",
+       "default": "#5A3825",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "choppy"
+    }
+   ],
+   "base": "hair-base"
+  },
+  {
+   "name": "Front",
+   "tab": "Hair",
+   "order": 81,
+   "sides": false,
+   "default": "side",
+   "clothing": true,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "side"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "straight"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "choppy"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "short"
+    }
+   ],
+   "base": "hair-front"
+  },
+  {
+   "name": "Sides",
+   "tab": "Hair",
+   "order": 82,
+   "sides": false,
+   "default": "short",
+   "clothing": true,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "short"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "choppy"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Movement strength",
+       "kind": "number",
+       "default": 1,
+       "min": 0,
+       "max": 2.5,
+       "channel": "motion",
+       "id": "motion",
+       "group": [],
+       "targets": [],
+       "palette": false
+      }
+     ],
+     "id": "bob"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Movement strength",
+       "kind": "number",
+       "default": 1,
+       "min": 0,
+       "max": 2.5,
+       "channel": "motion",
+       "id": "motion",
+       "group": [],
+       "targets": [],
+       "palette": false
+      }
+     ],
+     "id": "long"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "thin"
+    }
+   ],
+   "base": "hair-sides"
+  },
+  {
+   "name": "Rear",
+   "tab": "Hair",
+   "order": 83,
+   "sides": false,
+   "default": "short",
+   "clothing": true,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "short"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "choppy"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Movement strength",
+       "kind": "number",
+       "default": 1,
+       "min": 0,
+       "max": 2.5,
+       "channel": "motion",
+       "id": "motion",
+       "group": [],
+       "targets": [],
+       "palette": false
+      }
+     ],
+     "id": "bob"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Movement strength",
+       "kind": "number",
+       "default": 1,
+       "min": 0,
+       "max": 2.5,
+       "channel": "motion",
+       "id": "motion",
+       "group": [],
+       "targets": [],
+       "palette": false
+      }
+     ],
+     "id": "long"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Movement strength",
+       "kind": "number",
+       "default": 1,
+       "min": 0,
+       "max": 2.5,
+       "channel": "motion",
+       "id": "motion",
+       "group": [],
+       "targets": [],
+       "palette": false
+      }
+     ],
+     "id": "ponytail"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Own color",
+       "kind": "optional_color",
+       "default": null,
+       "on": "#5A3825",
+       "follows": "hair-base.color",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Movement strength",
+       "kind": "number",
+       "default": 1,
+       "min": 0,
+       "max": 2.5,
+       "channel": "motion",
+       "id": "motion",
+       "group": [],
+       "targets": [],
+       "palette": false
+      },
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#E8406A",
+       "id": "elastic.color",
+       "group": [
+        "Hair tie"
+       ],
+       "channel": "color",
+       "targets": [
+        "elastic"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "twintails"
+    }
+   ],
+   "base": "hair-back"
+  },
+  {
+   "name": "Shirt",
+   "tab": "Clothes",
+   "order": 90,
+   "sides": false,
+   "default": "tshirt",
+   "clothing": true,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#3F78B5",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "tshirt"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#3F78B5",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "long_sleeve"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#3F78B5",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "tank_top"
+    },
+    {
+     "name": "Corset",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Ink",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tx-corset-tops1outertop11"
+       ],
+       "palette": false
+      }
+     ],
+     "fits": [
+      "female_body"
+     ],
+     "id": "corset"
+    },
+    {
+     "name": "Striped",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Ink",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tx-striped-mesh"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "striped"
+    }
+   ],
+   "base": "shirt"
+  },
+  {
+   "name": "Pants",
+   "tab": "Clothes",
+   "order": 91,
+   "sides": false,
+   "default": "pants",
+   "clothing": true,
+   "optional": false,
+   "variants": [
+    {
+     "name": "Pants",
+     "covers": [
+      "thigh"
+     ],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#3A3F55",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "pants"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#3A3F55",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "shorts"
+    },
+    {
+     "name": "",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#3A3F55",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Skirt sway",
+       "kind": "number",
+       "default": 1,
+       "min": 0,
+       "max": 2.5,
+       "channel": "motion",
+       "id": "motion",
+       "group": [],
+       "targets": [],
+       "palette": false
+      }
+     ],
+     "id": "skirt"
+    }
+   ],
+   "base": "pants"
+  },
+  {
+   "name": "Footwear",
+   "tab": "Clothes",
+   "order": 92,
+   "sides": false,
+   "default": "shoe",
+   "clothing": true,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [
+      "foot"
+     ],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#4A2E22",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "shoe"
+    },
+    {
+     "name": "",
+     "covers": [
+      "foot"
+     ],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#4A2E22",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "boot"
+    }
+   ],
+   "base": "footwear"
+  },
+  {
+   "name": "Glove",
+   "tab": "Clothes",
+   "order": 93,
+   "sides": false,
+   "default": "none",
+   "clothing": true,
+   "optional": false,
+   "variants": [
+    {
+     "name": "",
+     "covers": [
+      "hand"
+     ],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#7A3B2E",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "glove"
+    }
+   ],
+   "base": "glove"
+  },
+  {
+   "name": "Hat",
+   "tab": "Accessories",
+   "order": 100,
+   "sides": false,
+   "default": "none",
+   "clothing": true,
+   "optional": true,
+   "variants": [
+    {
+     "name": "Cowboy",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Ink",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tx-cowboy-scene-root"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "cowboy"
+    },
+    {
+     "name": "Straw",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#E1BF76",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Ribbon",
+       "kind": "color",
+       "default": "#C43038",
+       "id": "ribbon",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "straw-ribbon"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "straw"
+    },
+    {
+     "name": "Witch",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Ink",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tx-witch-initialshadinggroup"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "witch"
+    }
+   ],
+   "base": "hat"
+  },
+  {
+   "name": "Glasses and mask",
+   "tab": "Accessories",
+   "order": 101,
+   "sides": false,
+   "default": "none",
+   "clothing": true,
+   "optional": true,
+   "variants": [
+    {
+     "name": "Round",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#272730",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "round"
+    }
+   ],
+   "base": "glasses"
+  },
+  {
+   "name": "On the back",
+   "tab": "Accessories",
+   "order": 102,
+   "sides": false,
+   "default": "none",
+   "clothing": true,
+   "optional": true,
+   "variants": [
+    {
+     "name": "Backpack",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Ink",
+       "kind": "color",
+       "default": "#FFFFFF",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "tx-backpack-canvas"
+       ],
+       "palette": false
+      }
+     ],
+     "id": "backpack"
+    },
+    {
+     "name": "Cape",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#BC2738",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Sway",
+       "kind": "number",
+       "default": 1,
+       "min": 0,
+       "max": 2.5,
+       "channel": "motion",
+       "id": "motion",
+       "group": [],
+       "targets": [],
+       "palette": false
+      }
+     ],
+     "id": "cape"
+    },
+    {
+     "name": "Tail",
+     "covers": [],
+     "fields": [
+      {
+       "name": "Color",
+       "kind": "color",
+       "default": "#956C3F",
+       "id": "color",
+       "group": [],
+       "channel": "color",
+       "targets": [
+        "fabric"
+       ],
+       "palette": false
+      },
+      {
+       "name": "Sway",
+       "kind": "number",
+       "default": 1,
+       "min": 0,
+       "max": 2.5,
+       "channel": "motion",
+       "id": "motion",
+       "group": [],
+       "targets": [],
+       "palette": false
+      }
+     ],
+     "id": "tail"
+    }
+   ],
+   "base": "back"
+  }
+ ],
+ "palettes": {
+  "eye": {
+   "side": 256,
+   "cells": {
+    "eyelash": [
+     192,
+     0,
+     32,
+     32
+    ],
+    "white": [
+     192,
+     32,
+     32,
+     32
+    ],
+    "iris": [
+     0,
+     0,
+     192,
+     256
+    ],
+    "reflection": [
+     192,
+     64,
+     32,
+     32
+    ],
+    "eye_shadow": [
+     192,
+     96,
+     32,
+     32
+    ]
+   },
+   "paints": {
+    "iris": [
+     {
+      "gradient": [
+       "iris.bottom",
+       "iris.top"
+      ],
+      "glow": "iris.incandescence"
+     },
+     {
+      "drawing": "iris.drawing",
+      "color": "iris.drawing_color",
+      "at": [
+       0,
+       0,
+       0.88,
+       0.89
+      ],
+      "glow": "iris.incandescence"
+     },
+     {
+      "ellipse": [
+       0,
+       -0.52,
+       0.6,
+       0.3
+      ],
+      "color": "iris.light",
+      "glow": "iris.incandescence"
+     },
+     {
+      "outside": [
+       0,
+       0,
+       0.88,
+       0.89
+      ],
+      "color": "iris.rim"
+     },
+     {
+      "drawing": "pupil.shape",
+      "color": "pupil.color",
+      "at": [
+       0,
+       0.06,
+       0.4375,
+       0.5
+      ],
+      "scale": "pupil.size"
+     },
+     {
+      "drawing": "iris.image",
+      "color": "iris.ink",
+      "at": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "glow": "iris.incandescence"
+     }
+    ]
+   }
+  },
+  "mouth": {
+   "side": 64,
+   "cells": {
+    "mouth_inside": [
+     0,
+     0,
+     8,
+     8
+    ],
+    "tongue": [
+     0,
+     8,
+     8,
+     8
+    ],
+    "tooth": [
+     0,
+     16,
+     8,
+     8
+    ]
+   },
+   "paints": {}
+  },
+  "eyebrow": {
+   "side": 64,
+   "cells": {
+    "border": [
+     0,
+     0,
+     8,
+     8
+    ]
+   },
+   "paints": {}
+  },
+  "nose": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "ear": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "hand": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "foot": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "hair-base": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "hair-front": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "hair-sides": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "hair-back": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "shirt": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "pants": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "footwear": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "glove": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "hat": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "glasses": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  },
+  "back": {
+   "side": 64,
+   "cells": {},
+   "paints": {}
+  }
+ },
+ "hairstyles": {
+  "short": {
+   "hair-base": "normal",
+   "hair-front": "side",
+   "hair-sides": "short",
+   "hair-back": "short"
+  },
+  "choppy": {
+   "hair-base": "choppy",
+   "hair-front": "choppy",
+   "hair-sides": "choppy",
+   "hair-back": "choppy"
+  },
+  "bob": {
+   "hair-base": "normal",
+   "hair-front": "straight",
+   "hair-sides": "bob",
+   "hair-back": "bob"
+  },
+  "long": {
+   "hair-base": "normal",
+   "hair-front": "side",
+   "hair-sides": "long",
+   "hair-back": "long"
+  },
+  "ponytail": {
+   "hair-base": "normal",
+   "hair-front": "short",
+   "hair-sides": "thin",
+   "hair-back": "ponytail"
+  },
+  "twintails": {
+   "hair-base": "normal",
+   "hair-front": "straight",
+   "hair-sides": "thin",
+   "hair-back": "twintails"
+  }
+ },
+ "expressions": {
+  "controls": [
+   "blink_L",
+   "blink_R",
+   "mouth_A",
+   "mouth_E",
+   "mouth_I",
+   "mouth_O",
+   "mouth_U",
+   "mouth_closed",
+   "mouth_smile",
+   "mouth_laugh",
+   "mouth_sad",
+   "mouth_angry",
+   "mouth_straight",
+   "mouth_scared",
+   "gaze_left",
+   "gaze_right",
+   "gaze_up",
+   "gaze_down",
+   "eye_happy_L",
+   "eye_happy_R",
+   "eye_angry_L",
+   "eye_angry_R",
+   "eye_sad_L",
+   "eye_sad_R",
+   "eye_sleepy_L",
+   "eye_sleepy_R",
+   "eye_scared_L",
+   "eye_scared_R",
+   "brow_raise_L",
+   "brow_raise_R",
+   "brow_angry_L",
+   "brow_angry_R",
+   "brow_sad_L",
+   "brow_sad_R"
+  ],
+  "speech": [
+   "mouth_A",
+   "mouth_E",
+   "mouth_I",
+   "mouth_O",
+   "mouth_U",
+   "mouth_closed"
+  ],
+  "presets": {
+   "neutral": {},
+   "happy": {
+    "mouth_smile": 1,
+    "brow_raise_L": 0.35,
+    "brow_raise_R": 0.35
+   },
+   "laughing": {
+    "eye_happy_L": 1,
+    "eye_happy_R": 1,
+    "mouth_laugh": 1,
+    "brow_raise_L": 0.6,
+    "brow_raise_R": 0.6
+   },
+   "sad": {
+    "eye_sad_L": 0.8,
+    "eye_sad_R": 0.8,
+    "mouth_sad": 1,
+    "brow_sad_L": 1,
+    "brow_sad_R": 1
+   },
+   "angry": {
+    "eye_angry_L": 1,
+    "eye_angry_R": 1,
+    "mouth_sad": 1,
+    "brow_angry_L": 1,
+    "brow_angry_R": 1
+   },
+   "furious": {
+    "eye_angry_L": 1,
+    "eye_angry_R": 1,
+    "mouth_angry": 1,
+    "brow_angry_L": 1,
+    "brow_angry_R": 1
+   },
+   "scared": {
+    "eye_scared_L": 1,
+    "eye_scared_R": 1,
+    "mouth_scared": 1,
+    "brow_raise_L": 1,
+    "brow_raise_R": 1
+   },
+   "sleepy": {
+    "eye_sleepy_L": 1,
+    "eye_sleepy_R": 1,
+    "mouth_straight": 1,
+    "brow_sad_L": 0.35,
+    "brow_sad_R": 0.35
+   },
+   "wink": {
+    "eye_happy_L": 1,
+    "mouth_laugh": 1,
+    "brow_raise_R": 0.7,
+    "brow_raise_L": 0.1
+   },
+   "doubt": {
+    "eye_sleepy_L": 0.45,
+    "mouth_straight": 1,
+    "brow_raise_R": 1,
+    "brow_angry_L": 0.7
+   }
+  }
+ },
+ "mask": [
+  "shirt__tshirt",
+  "shirt__long_sleeve",
+  "shirt__tank_top",
+  "shirt__corset",
+  "shirt__striped",
+  "pants__pants",
+  "pants__shorts",
+  "footwear__shoe",
+  "footwear__boot",
+  "glove__glove"
+ ],
+ "springs": {
+  "hair-sides__bob": {
+   "freq": 2.6,
+   "damping": 0.45,
+   "cone": 16,
+   "chains": [
+    [
+     {
+      "bone": "spring_hair-sides_bob_00_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-sides_bob_00_1",
+      "radius": 0.0132,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-sides_bob_00_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-sides_bob_01_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-sides_bob_01_1",
+      "radius": 0.0132,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-sides_bob_01_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-sides_bob_02_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-sides_bob_02_1",
+      "radius": 0.0132,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-sides_bob_02_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-sides_bob_03_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-sides_bob_03_1",
+      "radius": 0.0132,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-sides_bob_03_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ]
+   ]
+  },
+  "hair-sides__long": {
+   "freq": 1.9,
+   "damping": 0.4,
+   "cone": 26,
+   "chains": [
+    [
+     {
+      "bone": "spring_hair-sides_long_00_0",
+      "radius": 0.0128,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-sides_long_00_1",
+      "radius": 0.009,
+      "follows": {
+       "mixamorig:Head": 0.8,
+       "mixamorig:Spine2_shape": 0.2
+      }
+     },
+     {
+      "bone": "spring_hair-sides_long_00_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.6,
+       "mixamorig:Spine2_shape": 0.4
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-sides_long_01_0",
+      "radius": 0.0128,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-sides_long_01_1",
+      "radius": 0.009,
+      "follows": {
+       "mixamorig:Head": 0.8,
+       "mixamorig:Spine2_shape": 0.2
+      }
+     },
+     {
+      "bone": "spring_hair-sides_long_01_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.6,
+       "mixamorig:Spine2_shape": 0.4
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-sides_long_02_0",
+      "radius": 0.0128,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-sides_long_02_1",
+      "radius": 0.0091,
+      "follows": {
+       "mixamorig:Head": 0.8,
+       "mixamorig:Spine2_shape": 0.2
+      }
+     },
+     {
+      "bone": "spring_hair-sides_long_02_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.6,
+       "mixamorig:Spine2_shape": 0.4
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-sides_long_03_0",
+      "radius": 0.0128,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-sides_long_03_1",
+      "radius": 0.0091,
+      "follows": {
+       "mixamorig:Head": 0.8,
+       "mixamorig:Spine2_shape": 0.2
+      }
+     },
+     {
+      "bone": "spring_hair-sides_long_03_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.6,
+       "mixamorig:Spine2_shape": 0.4
+      }
+     }
+    ]
+   ]
+  },
+  "hair-back__bob": {
+   "freq": 2.6,
+   "damping": 0.45,
+   "cone": 16,
+   "chains": [
+    [
+     {
+      "bone": "spring_hair-back_bob_00_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_00_1",
+      "radius": 0.0131,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_00_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_bob_01_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_01_1",
+      "radius": 0.0133,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_01_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_bob_02_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_02_1",
+      "radius": 0.013,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_02_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_bob_03_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_03_1",
+      "radius": 0.0133,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_03_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_bob_04_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_04_1",
+      "radius": 0.0131,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_04_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_bob_05_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_05_1",
+      "radius": 0.0133,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_05_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_bob_06_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_06_1",
+      "radius": 0.0131,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_06_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_bob_07_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_07_1",
+      "radius": 0.0133,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_07_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_bob_08_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_08_1",
+      "radius": 0.0131,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_08_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_bob_09_0",
+      "radius": 0.015,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_09_1",
+      "radius": 0.0134,
+      "follows": {
+       "mixamorig:Head": 0.945,
+       "mixamorig:Spine2_shape": 0.055
+      }
+     },
+     {
+      "bone": "spring_hair-back_bob_09_2",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.9,
+       "mixamorig:Spine2_shape": 0.1
+      }
+     }
+    ]
+   ]
+  },
+  "hair-back__long": {
+   "freq": 1.6,
+   "damping": 0.4,
+   "cone": 24,
+   "chains": [
+    [
+     {
+      "bone": "spring_hair-back_long_00_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_00_1",
+      "radius": 0.0157,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_00_2",
+      "radius": 0.0101,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_00_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_long_01_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_01_1",
+      "radius": 0.0159,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_01_2",
+      "radius": 0.0103,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_01_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_long_02_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_02_1",
+      "radius": 0.0157,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_02_2",
+      "radius": 0.01,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_02_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_long_03_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_03_1",
+      "radius": 0.0159,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_03_2",
+      "radius": 0.0103,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_03_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_long_04_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_04_1",
+      "radius": 0.0157,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_04_2",
+      "radius": 0.01,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_04_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_long_05_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_05_1",
+      "radius": 0.0159,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_05_2",
+      "radius": 0.0103,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_05_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_long_06_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_06_1",
+      "radius": 0.0157,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_06_2",
+      "radius": 0.01,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_06_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_long_07_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_07_1",
+      "radius": 0.0159,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_07_2",
+      "radius": 0.0103,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_07_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_long_08_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_08_1",
+      "radius": 0.0157,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_08_2",
+      "radius": 0.01,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_08_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_long_09_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_09_1",
+      "radius": 0.0159,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_09_2",
+      "radius": 0.0103,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_09_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_long_10_0",
+      "radius": 0.017,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_10_1",
+      "radius": 0.0157,
+      "follows": {
+       "mixamorig:Head": 0.8075,
+       "mixamorig:Spine2_shape": 0.1925
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_10_2",
+      "radius": 0.0101,
+      "follows": {
+       "mixamorig:Head": 0.615,
+       "mixamorig:Spine2_shape": 0.385
+      }
+     },
+     {
+      "bone": "spring_hair-back_long_10_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.45,
+       "mixamorig:Spine2_shape": 0.55
+      }
+     }
+    ]
+   ]
+  },
+  "hair-back__ponytail": {
+   "freq": 1.5,
+   "damping": 0.35,
+   "cone": 34,
+   "chains": [
+    [
+     {
+      "bone": "spring_hair-back_ponytail_00_0",
+      "radius": 0.0421,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_ponytail_00_1",
+      "radius": 0.0497,
+      "follows": {
+       "mixamorig:Head": 0.955,
+       "mixamorig:Spine2_shape": 0.045
+      }
+     },
+     {
+      "bone": "spring_hair-back_ponytail_00_2",
+      "radius": 0.0353,
+      "follows": {
+       "mixamorig:Head": 0.9025,
+       "mixamorig:Spine2_shape": 0.0975
+      }
+     },
+     {
+      "bone": "spring_hair-back_ponytail_00_3",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.85,
+       "mixamorig:Spine2_shape": 0.15
+      }
+     }
+    ]
+   ]
+  },
+  "hair-back__twintails": {
+   "freq": 1.35,
+   "damping": 0.3,
+   "cone": 36,
+   "chains": [
+    [
+     {
+      "bone": "spring_hair-back_twintails_00_0",
+      "radius": 0.0349,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_00_1",
+      "radius": 0.0567,
+      "follows": {
+       "mixamorig:Head": 0.9784,
+       "mixamorig:Spine2_shape": 0.0216
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_00_2",
+      "radius": 0.0786,
+      "follows": {
+       "mixamorig:Head": 0.9568,
+       "mixamorig:Spine2_shape": 0.0432
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_00_3",
+      "radius": 0.0817,
+      "follows": {
+       "mixamorig:Head": 0.9352,
+       "mixamorig:Spine2_shape": 0.0648
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_00_4",
+      "radius": 0.0587,
+      "follows": {
+       "mixamorig:Head": 0.9076,
+       "mixamorig:Spine2_shape": 0.0924
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_00_5",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_shape": 0.12
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_twintails_01_0",
+      "radius": 0.0349,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_01_1",
+      "radius": 0.0567,
+      "follows": {
+       "mixamorig:Head": 0.9784,
+       "mixamorig:Spine2_shape": 0.0216
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_01_2",
+      "radius": 0.0786,
+      "follows": {
+       "mixamorig:Head": 0.9568,
+       "mixamorig:Spine2_shape": 0.0432
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_01_3",
+      "radius": 0.0817,
+      "follows": {
+       "mixamorig:Head": 0.9352,
+       "mixamorig:Spine2_shape": 0.0648
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_01_4",
+      "radius": 0.0587,
+      "follows": {
+       "mixamorig:Head": 0.9076,
+       "mixamorig:Spine2_shape": 0.0924
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_01_5",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_shape": 0.12
+      }
+     }
+    ]
+   ]
+  },
+  "hair-back__twintails#1": {
+   "freq": 1.5,
+   "damping": 0.3,
+   "cone": 38,
+   "chains": [
+    [
+     {
+      "bone": "spring_hair-back_twintails_02_0",
+      "radius": 0.0192,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_02_1",
+      "radius": 0.0339,
+      "follows": {
+       "mixamorig:Head": 0.97,
+       "mixamorig:Spine2_shape": 0.03
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_02_2",
+      "radius": 0.04,
+      "follows": {
+       "mixamorig:Head": 0.94,
+       "mixamorig:Spine2_shape": 0.06
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_02_3",
+      "radius": 0.0267,
+      "follows": {
+       "mixamorig:Head": 0.91,
+       "mixamorig:Spine2_shape": 0.09
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_02_4",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_shape": 0.12
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_twintails_03_0",
+      "radius": 0.0192,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_03_1",
+      "radius": 0.034,
+      "follows": {
+       "mixamorig:Head": 0.97,
+       "mixamorig:Spine2_shape": 0.03
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_03_2",
+      "radius": 0.04,
+      "follows": {
+       "mixamorig:Head": 0.94,
+       "mixamorig:Spine2_shape": 0.06
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_03_3",
+      "radius": 0.0267,
+      "follows": {
+       "mixamorig:Head": 0.91,
+       "mixamorig:Spine2_shape": 0.09
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_03_4",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_shape": 0.12
+      }
+     }
+    ]
+   ]
+  },
+  "hair-back__twintails#2": {
+   "freq": 1.45,
+   "damping": 0.3,
+   "cone": 38,
+   "chains": [
+    [
+     {
+      "bone": "spring_hair-back_twintails_04_0",
+      "radius": 0.0186,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_04_1",
+      "radius": 0.0335,
+      "follows": {
+       "mixamorig:Head": 0.97,
+       "mixamorig:Spine2_shape": 0.03
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_04_2",
+      "radius": 0.0401,
+      "follows": {
+       "mixamorig:Head": 0.94,
+       "mixamorig:Spine2_shape": 0.06
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_04_3",
+      "radius": 0.0269,
+      "follows": {
+       "mixamorig:Head": 0.91,
+       "mixamorig:Spine2_shape": 0.09
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_04_4",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_shape": 0.12
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_hair-back_twintails_05_0",
+      "radius": 0.0186,
+      "follows": {
+       "mixamorig:Head": 1.0
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_05_1",
+      "radius": 0.0335,
+      "follows": {
+       "mixamorig:Head": 0.97,
+       "mixamorig:Spine2_shape": 0.03
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_05_2",
+      "radius": 0.0401,
+      "follows": {
+       "mixamorig:Head": 0.94,
+       "mixamorig:Spine2_shape": 0.06
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_05_3",
+      "radius": 0.0269,
+      "follows": {
+       "mixamorig:Head": 0.91,
+       "mixamorig:Spine2_shape": 0.09
+      }
+     },
+     {
+      "bone": "spring_hair-back_twintails_05_4",
+      "radius": 0.0,
+      "follows": {
+       "mixamorig:Head": 0.88,
+       "mixamorig:Spine2_shape": 0.12
+      }
+     }
+    ]
+   ]
+  },
+  "pants__skirt": {
+   "freq": 1.7,
+   "damping": 0.4,
+   "cone": 28,
+   "chains": [
+    [
+     {
+      "bone": "spring_pants_skirt_00_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.67565,
+       "mixamorig:Hips_shape": 0.31261,
+       "mixamorig:Spine_shape": 0.01174,
+       "mixamorig:RightUpLeg_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_00_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:RightUpLeg_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_00_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:RightUpLeg_shape": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_01_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.65531,
+       "mixamorig:Hips_shape": 0.32032,
+       "mixamorig:Spine_shape": 0.02437,
+       "mixamorig:RightUpLeg_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_01_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:RightUpLeg_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_01_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:RightUpLeg_shape": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_02_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.5404,
+       "mixamorig:Hips_shape": 0.35984,
+       "mixamorig:RightUpLeg_shape": 0.06362,
+       "mixamorig:Spine_shape": 0.03614
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_02_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.72175,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:RightUpLeg_shape": 0.07825,
+       "mixamorig:Spine_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_02_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.74003,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:RightUpLeg_shape": 0.05997,
+       "mixamorig:Spine_shape": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_03_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:Hips_shape": 0.4453,
+       "mixamorig:RightUpLeg_shape": 0.26298,
+       "mixamorig:LeftUpLeg_shape": 0.24678,
+       "mixamorig:Spine_shape": 0.04494
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_03_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.40001,
+       "mixamorig:LeftUpLeg_shape": 0.39999,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_03_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.40001,
+       "mixamorig:LeftUpLeg_shape": 0.39999,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_04_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.55533,
+       "mixamorig:Hips_shape": 0.35073,
+       "mixamorig:LeftUpLeg_shape": 0.06068,
+       "mixamorig:Spine_shape": 0.03327
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_04_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.72135,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:LeftUpLeg_shape": 0.07865,
+       "mixamorig:Spine_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_04_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.73953,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:LeftUpLeg_shape": 0.06047,
+       "mixamorig:Spine_shape": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_05_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.66564,
+       "mixamorig:Hips_shape": 0.31328,
+       "mixamorig:Spine_shape": 0.02106,
+       "mixamorig:LeftUpLeg_shape": 2e-05
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_05_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:LeftUpLeg_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_05_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:LeftUpLeg_shape": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_06_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.67791,
+       "mixamorig:Hips_shape": 0.31127,
+       "mixamorig:Spine_shape": 0.01082,
+       "mixamorig:LeftUpLeg_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_06_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:LeftUpLeg_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_06_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:LeftUpLeg_shape": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_07_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.65257,
+       "mixamorig:Hips_shape": 0.34393,
+       "mixamorig:Spine_shape": 0.00324,
+       "mixamorig:LeftUpLeg_shape": 0.00026
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_07_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:LeftUpLeg_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_07_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:LeftUpLeg_shape": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_08_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:Hips_shape": 0.48516,
+       "mixamorig:RightUpLeg_shape": 0.45842,
+       "mixamorig:LeftUpLeg_shape": 0.05642
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_08_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.721,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:LeftUpLeg_shape": 0.079
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_08_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.73908,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:LeftUpLeg_shape": 0.06092
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_09_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:Hips_shape": 0.56728,
+       "mixamorig:RightUpLeg_shape": 0.21744,
+       "mixamorig:LeftUpLeg_shape": 0.21528
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_09_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.40004,
+       "mixamorig:LeftUpLeg_shape": 0.39996,
+       "mixamorig:Hips_shape": 0.2
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_09_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:RightUpLeg_shape": 0.40006,
+       "mixamorig:LeftUpLeg_shape": 0.39994,
+       "mixamorig:Hips_shape": 0.2
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_10_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:Hips_shape": 0.49328,
+       "mixamorig:LeftUpLeg_shape": 0.44948,
+       "mixamorig:RightUpLeg_shape": 0.05667,
+       "mixamorig:Spine_shape": 0.00057
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_10_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.7208,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:RightUpLeg_shape": 0.0792,
+       "mixamorig:Spine_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_10_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.73883,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:RightUpLeg_shape": 0.06117,
+       "mixamorig:Spine_shape": 0.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_pants_skirt_11_0",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.65108,
+       "mixamorig:Hips_shape": 0.34371,
+       "mixamorig:Spine_shape": 0.0052,
+       "mixamorig:RightUpLeg_shape": 2e-05
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_11_1",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:RightUpLeg_shape": 0.0
+      }
+     },
+     {
+      "bone": "spring_pants_skirt_11_2",
+      "radius": 0.004,
+      "follows": {
+       "mixamorig:LeftUpLeg_shape": 0.8,
+       "mixamorig:Hips_shape": 0.2,
+       "mixamorig:Spine_shape": 0.0,
+       "mixamorig:RightUpLeg_shape": 0.0
+      }
+     }
+    ]
+   ]
+  },
+  "back__cape": {
+   "freq": 1.3,
+   "damping": 0.38,
+   "cone": 36,
+   "leaf": [
+    [
+     4,
+     0.0746
+    ],
+    [
+     3,
+     0.0756
+    ],
+    [
+     4,
+     0.0628
+    ],
+    [
+     1,
+     0.0628
+    ],
+    [
+     0,
+     0.0619
+    ]
+   ],
+   "legs": true,
+   "chains": [
+    [
+     {
+      "bone": "spring_back_cape_00_0",
+      "radius": 0.0039,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_00_1",
+      "radius": 0.0037,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_00_2",
+      "radius": 0.0036,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_00_3",
+      "radius": 0.0035,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_00_4",
+      "radius": 0.003,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_back_cape_01_0",
+      "radius": 0.0039,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_01_1",
+      "radius": 0.0046,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_01_2",
+      "radius": 0.0047,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_01_3",
+      "radius": 0.0041,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_01_4",
+      "radius": 0.0032,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_back_cape_02_0",
+      "radius": 0.0051,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_02_1",
+      "radius": 0.0058,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_02_2",
+      "radius": 0.0067,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_02_3",
+      "radius": 0.0073,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_02_4",
+      "radius": 0.0076,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_back_cape_03_0",
+      "radius": 0.0047,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_03_1",
+      "radius": 0.0055,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_03_2",
+      "radius": 0.0063,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_03_3",
+      "radius": 0.0066,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_03_4",
+      "radius": 0.0063,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     }
+    ],
+    [
+     {
+      "bone": "spring_back_cape_04_0",
+      "radius": 0.0048,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_04_1",
+      "radius": 0.0055,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_04_2",
+      "radius": 0.0064,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_04_3",
+      "radius": 0.0065,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_cape_04_4",
+      "radius": 0.0059,
+      "follows": {
+       "mixamorig:Spine2_shape": 1.0
+      }
+     }
+    ]
+   ]
+  },
+  "back__tail": {
+   "freq": 1.6,
+   "damping": 0.38,
+   "cone": 32,
+   "leaf": [
+    null
+   ],
+   "legs": true,
+   "chains": [
+    [
+     {
+      "bone": "spring_back_tail_00_0",
+      "radius": 0.0203,
+      "follows": {
+       "mixamorig:Hips_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_tail_00_1",
+      "radius": 0.0179,
+      "follows": {
+       "mixamorig:Hips_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_tail_00_2",
+      "radius": 0.0161,
+      "follows": {
+       "mixamorig:Hips_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_tail_00_3",
+      "radius": 0.0141,
+      "follows": {
+       "mixamorig:Hips_shape": 1.0
+      }
+     },
+     {
+      "bone": "spring_back_tail_00_4",
+      "radius": 0.0125,
+      "follows": {
+       "mixamorig:Hips_shape": 1.0
+      }
+     }
+    ]
+   ]
+  }
+ },
+ "colliders": [
+  {
+   "from": "mixamorig:LeftUpLeg",
+   "until": "mixamorig:LeftLeg",
+   "scale": "mixamorig:LeftUpLeg_shape",
+   "radius": 0.064
+  },
+  {
+   "from": "mixamorig:RightUpLeg",
+   "until": "mixamorig:RightLeg",
+   "scale": "mixamorig:RightUpLeg_shape",
+   "radius": 0.0655
+  },
+  {
+   "from": "mixamorig:Spine1",
+   "until": "mixamorig:Neck",
+   "scale": "mixamorig:Spine2_shape",
+   "radius": 0.0609
+  },
+  {
+   "from": "mixamorig:LeftArm",
+   "until": "mixamorig:LeftForeArm",
+   "scale": "mixamorig:LeftArm_shape",
+   "radius": 0.0319,
+   "arm": true
+  },
+  {
+   "from": "mixamorig:LeftForeArm",
+   "until": "mixamorig:LeftHand",
+   "scale": "mixamorig:LeftForeArm_shape",
+   "radius": 0.0274,
+   "arm": true
+  },
+  {
+   "from": "mixamorig:LeftHand",
+   "until": "mixamorig:LeftHandMiddle2",
+   "scale": "mixamorig:LeftHand",
+   "radius": 0.032,
+   "arm": true
+  },
+  {
+   "from": "mixamorig:RightArm",
+   "until": "mixamorig:RightForeArm",
+   "scale": "mixamorig:RightArm_shape",
+   "radius": 0.0311,
+   "arm": true
+  },
+  {
+   "from": "mixamorig:RightForeArm",
+   "until": "mixamorig:RightHand",
+   "scale": "mixamorig:RightForeArm_shape",
+   "radius": 0.0283,
+   "arm": true
+  },
+  {
+   "from": "mixamorig:RightHand",
+   "until": "mixamorig:RightHandMiddle2",
+   "scale": "mixamorig:RightHand",
+   "radius": 0.0323,
+   "arm": true
+  },
+  {
+   "from": "mixamorig:LeftUpLeg",
+   "until": "mixamorig:LeftLeg",
+   "scale": "mixamorig:LeftUpLeg_shape",
+   "radius": 0.072,
+   "arm": true,
+   "leg": true
+  },
+  {
+   "from": "mixamorig:LeftLeg",
+   "until": "mixamorig:LeftFoot",
+   "scale": "mixamorig:LeftLeg_shape",
+   "radius": 0.0609,
+   "arm": true,
+   "leg": true
+  },
+  {
+   "from": "mixamorig:RightUpLeg",
+   "until": "mixamorig:RightLeg",
+   "scale": "mixamorig:RightUpLeg_shape",
+   "radius": 0.0721,
+   "arm": true,
+   "leg": true
+  },
+  {
+   "from": "mixamorig:RightLeg",
+   "until": "mixamorig:RightFoot",
+   "scale": "mixamorig:RightLeg_shape",
+   "radius": 0.0615,
+   "arm": true,
+   "leg": true
+  }
+ ]
+}

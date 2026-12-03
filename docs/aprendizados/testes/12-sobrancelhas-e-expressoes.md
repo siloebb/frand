@@ -9,9 +9,9 @@
 | Ajuste fino | 22 controles: 10 de olho e 6 de sobrancelha (um por lado) e 6 de boca |
 
 **Onde fica**
-- Receita: `blender/expressoes.json` (formas de boca, pálpebras, sobrancelhas e expressões prontas). **Expressão pronta nova se faz só nesse arquivo**; o Bevy lê a lista.
-- Blender: `montar_partes.py` (olho e boca), `sobrancelhas.py`, painel (drivers e botões). Bevy: `expressao.rs`.
-- A expressão vai na ficha, em `rosto`. Piscar e fala não vão: são passageiros.
+- Receita: `blender/expressions.json` (formas de boca, pálpebras, sobrancelhas e expressões prontas). **Expressão pronta nova se faz só nesse arquivo**; o Bevy lê a lista.
+- Blender: `build_parts.py` (olho e boca), `eyebrows.py`, painel (drivers e botões). Bevy: `expression.rs`.
+- A expressão vai na ficha, em `face`. Piscar e fala não vão: são passageiros.
 
 **Como as coisas se misturam** (a mesma conta nos drivers do Blender e no Bevy)
 - Pálpebras do mesmo lado, somadas, não passam de 1, e somem enquanto o olho pisca.
@@ -22,7 +22,7 @@
 **Aprendizados**
 - A sobrancelha é vestida como uma roupa (troca, cor e ficha de graça) e tem shape keys como uma peça.
 - Ela é medida a partir do centro do olho e encosta no rosto por raio. Por isso a mesma receita serve nos dois corpos.
-- O formato da expressão troca a boca inteira. Meia força numa boca que já é aberta deixa a boca meio aberta: por isso existe `boca_reta`, usada com força 1.
+- O formato da expressão troca a boca inteira. Meia força numa boca que já é aberta deixa a boca meio aberta: por isso existe `mouth_straight`, usada com força 1.
 - Olho fechado em arco: o cílio precisa seguir o arco de verdade (pela normal da curva) e encostar na pele dos dois lados. Deslocado só para cima, de lado viram duas linhas.
 - Pálpebra que desce deve mover o cílio sem encolher a grossura dele.
 - O peso de cada shape key é calculado **uma vez por quadro**, não uma vez por peça. Com a conta por peça, 40 bonecos iam de 5,5 para 6,7 ms.
@@ -35,4 +35,4 @@
 
 **Não conferido:** as expressões com todas as misturas de franja; a janela com o mouse (só fotos da aba Rosto, com o "Ajuste fino" fechado).
 
-Fotos: `bevy_teste/fotos/15_expressoes.png`, `blender/fotos/15_expressoes.png`.
+Fotos: `bevy_app/photos/15_expressions.png`, `blender/photos/15_expressions.png`.

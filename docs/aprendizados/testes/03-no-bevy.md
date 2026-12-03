@@ -1,6 +1,6 @@
 # Teste 3: no Bevy 0.20.1 (02/12/2026)
 
-**Resposta: funciona.** Corpo, 42 peças, 65 ossos, shape keys e a animação do corpo vão num arquivo só (`personagem.glb`, 1,5 MB).
+**Resposta: funciona.** Corpo, 42 peças, 65 ossos, shape keys e a animação do corpo vão num arquivo só (`character.glb`, 1,5 MB).
 
 | Pergunta | Resultado |
 |---|---|
@@ -8,12 +8,12 @@
 | Então precisa colar as peças? | **Não no Bevy.** Só no Blender, que recalcula a luz por objeto |
 | Shape keys | As 8 funcionam; diferença para o colado: 0 pixels em 10 caras |
 | Trocar peça | Só mostrar uma e esconder as outras (`Visibility`) |
-| Cor de pele | Muda a cor dos materiais `parte_*` |
+| Cor de pele | Muda a cor dos materiais `part_*` |
 
 **Como funciona**
-1. `exportar_glb.py` exporta tudo sem drivers: no jogo quem manda nas shape keys é o código.
-2. O nome do nó diz o que ele é: `olho_E__anime` = encaixe `olho_E`, variante `anime`.
-3. O código põe cada controle (`piscar_E`, `boca_A`...) em toda malha que tem a shape key com esse nome.
+1. `export_glb.py` exporta tudo sem drivers: no jogo quem manda nas shape keys é o código.
+2. O nome do nó diz o que ele é: `eye_L__anime` = encaixe `eye_L`, variante `anime`.
+3. O código põe cada controle (`blink_L`, `mouth_A`...) em toda malha que tem a shape key com esse nome.
 4. Ao parar a animação, o Bevy deixa os ossos onde estavam: é preciso guardar e devolver a posição parada.
 
 **Limites**
@@ -22,10 +22,10 @@
 - Sombras desligadas no teste. Desempenho não medido.
 - O painel foi aberto e carregou sem erro; os cliques, só o usuário pode conferir.
 
-**Arquivos:** `bevy_teste/` (programa, fotos), `blender/scripts/exportar_glb.py`. A pasta `bevy_teste/target` (1,8 GB) pode ser apagada; é só compilar de novo.
+**Arquivos:** `bevy_app/` (programa, fotos), `blender/scripts/export_glb.py`. A pasta `bevy_app/target` (1,8 GB) pode ser apagada; é só compilar de novo.
 
 ```bash
-cd bevy_teste
-cargo run --offline                        # janela com painel
-cargo run --offline -- --teste /tmp/fotos  # fotos de conferencia, sem janela
+cd bevy_app
+cargo run --offline                        # window with panel
+cargo run --offline -- --test /tmp/photos  # photos from conferencia, without window
 ```

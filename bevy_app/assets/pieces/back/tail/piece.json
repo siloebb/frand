@@ -1,0 +1,35 @@
+{
+ "id": "tail",
+ "slot": "back",
+ "name": "Tail",
+ "covers": [],
+ "fits": [
+  "human_body"
+ ],
+ "fields": [
+  {
+   "name": "Color",
+   "kind": "color",
+   "default": "#956C3F",
+   "id": "color",
+   "group": [],
+   "channel": "color",
+   "targets": [
+    "fabric"
+   ],
+   "palette": false
+  },
+  {
+   "name": "Sway",
+   "kind": "number",
+   "default": 1,
+   "min": 0,
+   "max": 2.5,
+   "channel": "motion",
+   "id": "motion",
+   "group": [],
+   "targets": [],
+   "palette": false
+  }
+ ]
+}

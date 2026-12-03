@@ -5,10 +5,10 @@ Aba **Peça** do app. Mostra uma peça sozinha, com os campos, as informações 
 ## Abrir direto
 
 ```bash
-cargo run -- --peca mao/padrao
+cargo run -- --piece hand/default
 ```
 
-Também vale `--peca corpo`. Para escolher o corpo: `--peca "mao/padrao|feminino"`. Sem escolher, abre no primeiro corpo em que a peça serve.
+Também vale `--piece body`. Para escolher o corpo: `--piece "hand/default|female"`. Sem escolher, abre no primeiro corpo em que a peça serve.
 
 ## As cores
 | Cor | O que é |
@@ -21,7 +21,7 @@ Também vale `--peca corpo`. Para escolher o corpo: `--peca "mao/padrao|feminino
 "Uma cor para cada osso" pinta as linhas pelo osso que mais puxa cada ponto.
 
 ## Como funciona
-- **Encaixes:** `blender/scripts/exportar_encaixes.py` lê os grupos `borda_<encaixe>` e grava `assets/encaixes/<corpo>.json` (o `atualizar.sh` chama). São lugares, não números de vértice, então nenhuma peça precisou mudar.
+- **Encaixes:** `blender/scripts/export_sockets.py` lê os grupos `border_<socket>` e grava `assets/sockets/<body>.json` (o `update.sh` chama). São lugares, não números de vértice, então nenhuma peça precisou mudar.
 - **Entrada da peça:** os pontos dela que caem no mesmo lugar dos pontos do corpo (até 0,02 mm, com o boneco de altura 1 = 1 m).
 - **Esconder o resto:** camada de desenho vazia (`RenderLayers::none`) nas outras malhas. Não briga com quem liga e desliga peças.
 - **Linhas e bolinhas:** `bevy_gizmos`, que já estava no Bevy. Acompanham a animação, porque o programa refaz a conta dos ossos.
@@ -32,6 +32,6 @@ Também vale `--peca corpo`. Para escolher o corpo: `--peca "mao/padrao|feminino
 - Pontos e triângulos da saia, capa, camiseta, nariz e cabelo: iguais aos contados direto no `.glb`.
 - Ao sair da aba, o boneco volta. 176 fotos de expressão idênticas às de antes. 70 testes passam.
 
-Achado: a mão `padrao` tem uma borda aberta de 3 arestas na ponta do polegar esquerdo. Não aparece de longe.
+Achado: a mão `default` tem uma borda aberta de 3 arestas na ponta do polegar esquerdo. Não aparece de longe.
 
 Limites: shape keys não mexem as linhas (só a peça). Com muitos encaixes, os nomes de trás aparecem por cima.

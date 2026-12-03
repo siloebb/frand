@@ -1,0 +1,8 @@
+{
+  "short": {"hair-base": "normal", "hair-front": "side", "hair-sides": "short", "hair-back": "short"},
+  "choppy": {"hair-base": "choppy", "hair-front": "choppy", "hair-sides": "choppy", "hair-back": "choppy"},
+  "bob": {"hair-base": "normal", "hair-front": "straight", "hair-sides": "bob", "hair-back": "bob"},
+  "long": {"hair-base": "normal", "hair-front": "side", "hair-sides": "long", "hair-back": "long"},
+  "ponytail": {"hair-base": "normal", "hair-front": "short", "hair-sides": "thin", "hair-back": "ponytail"},
+  "twintails": {"hair-base": "normal", "hair-front": "straight", "hair-sides": "thin", "hair-back": "twintails"}
+}

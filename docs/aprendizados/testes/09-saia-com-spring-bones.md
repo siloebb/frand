@@ -4,10 +4,10 @@
 
 | Onde | O que fica lá |
 |---|---|
-| `blender/roupas.json` (`mola`) | quantas correntes, alturas das juntas e os ajustes |
-| `blender/scripts/molas.py` | cria os ossos e o lugar de repouso de cada um |
-| `<corpo>.json` (`molas`, `colisores`) | o que o motor precisa ler |
-| `bevy_teste/src/mola.rs` | só a conta do balanço |
+| `blender/clothes.json` (`spring`) | quantas correntes, alturas das juntas e os ajustes |
+| `blender/scripts/springs.py` | cria os ossos e o lugar de repouso de cada um |
+| `<body>.json` (`springs`, `colliders`) | o que o motor precisa ler |
+| `bevy_app/src/spring.rs` | só a conta do balanço |
 
 **Como funciona**
 1. A saia tem 12 correntes de 3 ossos, do quadril até a barra.
@@ -28,7 +28,7 @@ O `.glb` leva os ossos, mas **não** leva o balanço. No Blender a saia fica sem
 - O resto do personagem: nas 245 fotos de antes só mudaram as com saia (o resto, no máximo 2 pixels).
 
 **O que aprendemos**
-- Osso com a `raiz` de pai recebia a escala dela duas vezes: com a perna comprida a saia não descia. Sem pai, fica certo.
+- Osso com a `root` de pai recebia a escala dela duas vezes: com a perna comprida a saia não descia. Sem pai, fica certo.
 - Cada vértice aceita no máximo 4 ossos: a mistura entre a parte presa e a parte solta precisa caber nisso.
 
 **Limites conhecidos**
@@ -36,4 +36,4 @@ O `.glb` leva os ossos, mas **não** leva o balanço. No Blender a saia fica sem
 - Braços e mãos também empurram a saia desde o teste 17.
 - Não há gravidade separada: o repouso já é a saia caída. De cabeça para baixo ela não viraria.
 
-Foto: `bevy_teste/fotos/11_saia.png`.
+Foto: `bevy_app/photos/11_skirt.png`.

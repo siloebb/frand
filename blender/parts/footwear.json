@@ -1,0 +1,24 @@
+{
+  "name": "Footwear",
+  "tab": "Clothes",
+  "order": 92,
+  "kind": "clothing",
+  "default": "shoe",
+  "fields": {"color": {"uses": "color", "default": "#4A2E22"}},
+  "variants": {
+    "shoe": {
+      "layer": 2,
+      "smoothing": 8,
+      "parts": ["foot", "shin"],
+      "covers": ["foot"],
+      "cuts": [{"at": ["shin", "foot"], "from": "Leg", "to": "Foot", "t": 0.84, "normal": "z", "stays": "after"}]
+    },
+    "boot": {
+      "layer": 3,
+      "smoothing": 8,
+      "parts": ["foot", "shin"],
+      "covers": ["foot"],
+      "cuts": [{"at": ["shin"], "from": "Leg", "to": "Foot", "t": 0.38, "normal": "z", "stays": "after", "opens": 0.004, "limits": 0.04}]
+    }
+  }
+}

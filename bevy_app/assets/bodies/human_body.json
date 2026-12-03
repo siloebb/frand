@@ -1,0 +1,33 @@
+{
+  "id": "human_body",
+  "base": "body",
+  "abstract": true,
+  "slots": {
+    "head": { "slots": {
+      "eyebrow":   { "sides": true, "default": "normal" },
+      "eye":          { "sides": true, "default": "anime" },
+      "mouth":          { "default": "neutral" },
+      "nose":         { "default": "anime" },
+      "ear":        { "sides": true, "default": "default" },
+      "hair-base":   { "default": "normal" },
+      "hair-front": { "default": "side" },
+      "hair-sides":  { "default": "short" },
+      "hair-back":   { "default": "short" },
+      "hat":        { "default": null },
+      "glasses":        { "default": null }
+    } },
+    "torso": { "slots": {
+      "shirt": { "default": "tshirt" },
+      "back": { "default": null }
+    } },
+    "arms": { "slots": {
+      "hand":  { "sides": true, "default": "default" },
+      "glove": { "default": null }
+    } },
+    "legs": { "slots": {
+      "pants":   { "default": "pants" },
+      "foot":      { "sides": true, "default": "default" },
+      "footwear": { "default": "shoe" }
+    } }
+  }
+}

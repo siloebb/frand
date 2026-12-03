@@ -7,7 +7,7 @@ A primeira peça importada que **mexe com as expressões**.
 |---|---|
 | Só o lado esquerdo dele (x > 0). O outro sai espelhado | com as duas: usa a esquerda e avisa. Só a direita, ou emendada no meio: recusa |
 | No lugar, encostada na testa, logo acima do olho | entra assim mesmo, com aviso |
-| Shape keys `sobr_sobe`, `sobr_brava`, `sobr_triste` (com ou sem `_E` no fim) | as que faltarem são feitas sozinhas, com a conta de `expressoes.json` |
+| Shape keys `brow_raise`, `brow_angry`, `brow_sad` (com ou sem `_L` no fim) | as que faltarem são feitas sozinhas, com a conta de `expressions.json` |
 | Um material, sem imagem, para seguir a cor do cabelo | com imagem, vale a imagem; cada material a mais vira um campo de cor |
 
 Não balança e não esconde pele.
@@ -17,7 +17,7 @@ Não balança e não esconde pele.
 - **Grossura:** contada a partir da testa, ponto por ponto. Cada lado encosta na sua pele, porque a cabeça não é igual dos dois lados (1 mm de diferença).
 - **Expressão:** guardada sem contar a curva do rosto; cada corpo soma a sua.
 - **Não afunda:** shape key que só sobe e desce entrava na testa. Agora nenhuma expressão deixa a peça mais perto da pele do que ela está parada.
-- `exportar_peca.py` passou a levar shape keys. O `.frand` também.
+- `export_piece.py` passou a levar shape keys. O `.frand` também.
 
 ## Conferido
 - Nossa sobrancelha em arquivo próprio contra o jeito antigo: 208 fotos de expressão idênticas.

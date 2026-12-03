@@ -1,0 +1,20 @@
+{
+  "name": "female",
+  "base": "assets/chibi/3d/female_base_no_animations.blend",
+  "scene": "blender/parts_female.blend",
+  "divisions": {
+    "ankle": 0.072, "knee": 0.228, "thigh": 0.335, "waist": 0.455, "neck_base": 0.655, "neck_top": 0.678,
+    "neck_width": 0.05, "chin_z": 0.664, "chin_y": -0.045, "right_head_z": 0.7, "right_neck_z": 0.67,
+    "arm_ceiling": 0.65, "shoulder_radius": 0.046, "right_foot": 0.048, "right_shin": 0.102
+  },
+  "sockets": {
+    "nose": { "cut": [0.0005, 0.775], "rays": [0.033, 0.033], "points": 16, "piece": [0.001, 0.773] },
+    "mouth": { "cut": [0.0005, 0.7135], "rays": [0.06, 0.0235], "points": 32, "piece": [0.0005, 0.713] },
+    "eye": { "cut": [0.0725, 0.834], "middle": 0.0005, "rays": [0.041, 0.052], "points": 32 },
+    "ear": {
+      "point": [0.126, 0.018, 0.768], "direction": [0.9, 0.31, -0.33], "rays": [0.035, 0.047], "front": 0.006, "points": 24,
+      "tab_y": [-0.016, 0.06], "tab_z": [0.715, 0.812], "tab_x": 0.07, "tab_z_min": 0.72, "back_to_y": [-0.075, 0.15], "back_to_z": [0.685, 0.885]
+    }
+  },
+  "face_y": -0.06
+}

@@ -5,14 +5,14 @@
 **Propriedades** (`blender/propriedades.json`): o que cada parte deixa mudar.
 
 ```json
-"borda": {"nome": "Segunda cor", "tipo": "cor_opcional", "padrao": null, "liga": "#000000", "material": "sobrancelha_borda", "segue": "tecido_sobrancelha"}
+"border": {"name": "Segunda cor", "kind": "optional_color", "default": null, "on": "#000000", "material": "eyebrow_border", "follows": "fabric_eyebrow"}
 ```
 
 | Campo | O que é |
 |---|---|
-| tipo | `cor`, `numero` (com min e max) ou `cor_opcional` (pode ficar desligada) |
+| tipo | `color`, `numero` (com min e max) ou `optional_color` (pode ficar desligada) |
 | material | o que ela pinta (pode ser mais de um, separados por vírgula) |
-| canal | `cor` (normal), `cima` e `baixo` (degradê) ou `brilho` |
+| canal | `color` (normal), `top` e `bottom` (degradê) ou `glow` |
 | segue | desligada, copia a cor deste material |
 
 - Hoje: 10 no olho, 1 na sobrancelha (a segunda cor) e 3 na boca.
@@ -41,4 +41,4 @@
 
 **Não conferido:** abrir os menus "Cores e detalhes" e "Ajuste fino" com o mouse; a incandescência na janela (só nas fotos de teste); o custo com a incandescência ligada.
 
-Fotos: `bevy_teste/fotos/16_olhos.png`, `17_fichas_olhos.png`.
+Fotos: `bevy_app/photos/16_eyes.png`, `17_sheets_eyes.png`.

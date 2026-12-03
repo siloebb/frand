@@ -14,7 +14,7 @@
 2. Mão e pé: a borda segue **arestas que a malha já tem**. Nada é cortado, porque ali a malha dobra muito.
    Rosto e orelhas: a borda é um **corte em elipse**. Pode cortar porque a cabeça quase não dobra.
 3. Na borda, a peça copia do corpo **posição, pesos e normal**. Dali para dentro é livre.
-4. Ao trocar, o painel **cola tudo numa malha só** (`Personagem`), soldando as bordas.
+4. Ao trocar, o painel **cola tudo numa malha só** (`Character`), soldando as bordas.
 5. Os pesos do interior vêm do ponto mais próximo do corpo, ou de um osso só (mão e pé novos).
 
 **Dois tipos de troca**
@@ -40,7 +40,7 @@
 | Furinhos nas orelhas elfo/robô | A borda era ordenada por ângulo; agora segue a ordem real do contorno |
 | Malha colada solta dos ossos depois de uma troca | Os nomes dos grupos de peso moram na malha: malha nova exige recriá-los |
 | Degrau claro atrás do nariz bola | A esfera começa onde toca o rosto, com quina viva |
-| Joelho e cotovelo ao contrário | Sinal do giro; o script imprime `DOBRA` para conferir |
+| Joelho e cotovelo ao contrário | Sinal do giro; o script imprime `FOLD` para conferir |
 | Aviso de segurança ao abrir | O painel só vem pelo `--python`, não fica dentro do `.blend` |
 
 **Lições de teste**
@@ -60,14 +60,14 @@
 - Mudar um encaixe depois obriga a refazer as peças dele. Fechar os encaixes antes de produzir muitas.
 
 **Arquivos**
-- `blender/partes_teste.blend`: a cena (gerada)
-- `blender/scripts/montar_partes.py`: gera a cena e confere as emendas
-- `blender/scripts/painel_pecas.py`: painel de troca (tecla N, aba "Pecas")
-- `blender/scripts/fotos.py`: gera `blender/fotos/`
+- `blender/parts_male.blend`: a cena (gerada)
+- `blender/scripts/build_parts.py`: gera a cena e confere as emendas
+- `blender/scripts/pieces_panel.py`: painel de troca (tecla N, aba "Pecas")
+- `blender/scripts/photos.py`: gera `blender/photos/`
 
 ```bash
 B=/Applications/Blender.app/Contents/MacOS/Blender
-$B -b --factory-startup -P blender/scripts/montar_partes.py -- blender/corpos/masculino.json
-$B -b --factory-startup blender/partes_teste.blend -P blender/scripts/fotos.py
-$B blender/partes_teste.blend --python blender/scripts/painel_pecas.py   # abrir com o painel
+$B -b --factory-startup -P blender/scripts/build_parts.py -- blender/bodies/male.json
+$B -b --factory-startup blender/parts_male.blend -P blender/scripts/photos.py
+$B blender/parts_male.blend --python blender/scripts/pieces_panel.py   # open_up with o panel
 ```

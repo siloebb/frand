@@ -1,0 +1,8 @@
+{
+  "name": "Foot",
+  "tab": "Body",
+  "order": 70,
+  "sides": true,
+  "default": "default",
+  "variants": {"default": {"name": "Default"}, "big": {}, "hoof": {"fields": {"paint": {"uses": "piece_color", "name": "Hoof color", "on": "#4A3A30"}}}, "block": {"fields": {"paint": "piece_color"}}}
+}

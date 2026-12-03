@@ -1,69 +1,71 @@
-# frand2: criador de personagem chibi 3D
+# frand2: 3D chibi character creator
 
-Um personagem feito de peças que trocam: nariz, olho, boca, orelha, mão e pé.
-Também veste roupas (camisa, calça, calçado e luva) e troca de cabelo.
-Tem sobrancelhas e expressões: feliz, bravo, triste, susto e outras.
-As peças são montadas no Blender e testadas no Bevy (motor de jogo em Rust).
+A character made of swappable pieces: nose, eye, mouth, ear, hand and foot.
+It also wears clothes (shirt, pants, footwear and glove) and changes hair.
+It has eyebrows and expressions: happy, angry, sad, scared and others.
+The pieces are built in Blender and tested in Bevy (a game engine in Rust).
 
-Situação: **fase de testes**. O que já funciona, o que falta e o que aprendemos está em
-[docs/aprendizados](docs/aprendizados/README.md).
+Status: **testing phase**. What works, what is missing and what we learned is in
+[docs/aprendizados](docs/aprendizados/README.md) (in Portuguese).
 
-![Normal e cel shading](bevy_teste/fotos/5_cel_normal_x_cel.png)
+![Normal and cel shading](bevy_app/photos/5_cel_normal_x_cel.png)
 
-## Pastas
+## Folders
 
-| Pasta | O que tem |
+| Folder | What it has |
 |---|---|
-| `assets/` | Modelos e imagens originais. **Não mexer**: os scripts só leem daqui |
-| `blender/scripts/` | Scripts que montam as peças, o painel de troca, as fotos e a exportação |
-| `blender/corpos/` | Um arquivo por corpo: malha base, divisões e encaixes |
-| `blender/partes/` | Um arquivo por parte (olho, mão, cabelo, camisa...): as peças, a receita e o que dá para mudar em cada uma |
-| `blender/penteados.json` | Os penteados prontos |
-| `blender/desenhos/` | Os PNGs da íris e da pupila. Colocou um arquivo, virou opção (depois de gerar de novo) |
-| `blender/expressoes.json` | A receita das bocas, pálpebras, sobrancelhas e expressões prontas |
-| `blender/partes_*.blend` | As cenas prontas, uma por corpo. São geradas por script: mudança feita à mão se perde |
-| `bevy_teste/` | O teste no Bevy, com painel e cel shading |
-| `personagens/` | Fichas salvas: um arquivo por personagem, lido pelo Blender e pelo Bevy |
-| `blender/pecas/` | Peças importadas ([como fazer](docs/aprendizados/importar-peca.md)) |
-| `blender/atualizar.sh` | Refaz os dois corpos e manda para o Bevy |
-| `docs/` | Aprendizados, uma página por assunto |
+| `assets/` | Original models and images. **Do not touch**: the scripts only read from here |
+| `blender/scripts/` | Scripts that build the pieces, the swap panel, the photos and the export |
+| `blender/bodies/` | One file per body: base mesh, divisions and sockets |
+| `blender/parts/` | One file per part (eye, hand, hair, shirt...): the pieces, the recipe and what can be changed in each |
+| `blender/hairstyles.json` | The ready hairstyles |
+| `blender/drawings/` | The PNGs of the iris and pupil. Add a file and it becomes an option (after rebuilding) |
+| `blender/expressions.json` | The recipe for mouths, eyelids, eyebrows and ready expressions |
+| `blender/parts_*.blend` | The finished scenes, one per body. Made by script: manual changes are lost |
+| `blender/pieces/` | Imported pieces ([how to, in Portuguese](docs/aprendizados/importar-peca.md)) |
+| `blender/update.sh` | Rebuilds both bodies and sends them to Bevy |
+| `bevy_app/` | The Bevy app, with panel and cel shading |
+| `bevy_app/assets/lang/` | Interface languages. English is in the code; each file here is another language |
+| `characters/` | Saved sheets: one file per character, read by Blender and Bevy |
+| `docs/` | Learnings, one page per subject (in Portuguese) |
 
-## Como rodar
+## How to run
 
-**No Bevy** (precisa do Rust; na primeira vez num computador novo, rode sem `--offline`, para baixar as bibliotecas):
+**In Bevy** (needs Rust; the first time on a new computer, run without `--offline` to download the libraries):
 
 ```bash
-cd bevy_teste
+cd bevy_app
 cargo run --offline
 ```
 
-Fotos de conferência, sem abrir janela (`SO=cel` tira só as que começam com "cel"):
+The interface is in Portuguese or English: choose it in the Visual tab.
+
+Check photos, without opening a window (`ONLY=cel` takes only those starting with "cel"):
 
 ```bash
-cd bevy_teste
-cargo run --offline -- --teste /tmp/fotos
+cd bevy_app
+cargo run --offline -- --test /tmp/photos
 ```
 
-**No Blender** (feito na versão 5.3.0):
+**In Blender** (made on version 5.3.0):
 
 ```bash
 B=/Applications/Blender.app/Contents/MacOS/Blender
 
-# abrir com o painel de peças (tecla N, aba "Pecas")
-$B blender/partes_teste.blend --python blender/scripts/painel_pecas.py       # masculino
-$B blender/partes_feminino.blend --python blender/scripts/painel_pecas.py    # feminino
+# open with the piece panel (N key, "Pieces" tab)
+$B blender/parts_male.blend --python blender/scripts/pieces_panel.py       # male
+$B blender/parts_female.blend --python blender/scripts/pieces_panel.py     # female
 
-# gerar tudo de novo: cenas, fotos e arquivos do Bevy
-$B -b --factory-startup -P blender/scripts/montar_partes.py -- blender/corpos/masculino.json
-$B -b --factory-startup -P blender/scripts/montar_partes.py -- blender/corpos/feminino.json
-$B -b --factory-startup blender/partes_teste.blend -P blender/scripts/fotos.py
-$B -b --factory-startup blender/partes_teste.blend -P blender/scripts/exportar_glb.py -- "$PWD/bevy_teste/assets" --colado
-$B -b --factory-startup blender/partes_feminino.blend -P blender/scripts/exportar_glb.py -- "$PWD/bevy_teste/assets"
+# rebuild both bodies and send them to Bevy
+./blender/update.sh
+
+# remake the Blender photos
+$B -b --factory-startup blender/parts_male.blend -P blender/scripts/photos.py
 ```
 
-## Créditos
+## Credits
 
-- Peças feitas de modelos baixados: [CREDITOS.md](CREDITOS.md).
-- `assets/estudo/anime_head_-_pratice_-_free_download.glb`: LessaB3D, licença
-  [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Só para estudo: nada dele foi copiado para o personagem.
-- `assets/chibi/3d/processo-feito-personagem-chibi-modular.md` é de um projeto antigo. Serve de referência; o que vale agora está em `docs/`.
+- Pieces made from downloaded models: [CREDITS.md](CREDITS.md).
+- `assets/estudo/anime_head_-_pratice_-_free_download.glb`: LessaB3D, license
+  [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). For study only: nothing from it was copied to the character.
+- `assets/chibi/3d/processo-feito-personagem-chibi-modular.md` is from an old project. It is a reference; what counts now is in `docs/`.

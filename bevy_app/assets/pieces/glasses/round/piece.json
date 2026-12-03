@@ -1,0 +1,23 @@
+{
+ "id": "round",
+ "slot": "glasses",
+ "name": "Round",
+ "covers": [],
+ "fits": [
+  "human_body"
+ ],
+ "fields": [
+  {
+   "name": "Color",
+   "kind": "color",
+   "default": "#272730",
+   "id": "color",
+   "group": [],
+   "channel": "color",
+   "targets": [
+    "fabric"
+   ],
+   "palette": false
+  }
+ ]
+}

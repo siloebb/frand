@@ -1,0 +1,10 @@
+{
+ "id": "realistic",
+ "slot": "nose",
+ "name": "Realistic",
+ "covers": [],
+ "fits": [
+  "human_body"
+ ],
+ "fields": []
+}

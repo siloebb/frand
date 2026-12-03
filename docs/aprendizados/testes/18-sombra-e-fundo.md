@@ -1,8 +1,8 @@
 # Teste 18: sombra da cor da peça e fundo (03/12/2026)
 
-Fotos: [sombra antes/depois](../../../bevy_teste/fotos/24_sombra_da_peca.png), [fundos](../../../bevy_teste/fotos/25_fundos.png), [painel](../../../bevy_teste/fotos/26_painel_fundo.png).
+Fotos: [sombra antes/depois](../../../bevy_app/photos/24_shadow_of_piece.png), [fundos](../../../bevy_app/photos/25_backdrops.png), [painel](../../../bevy_app/photos/26_panel_backdrop.png).
 
-**Sombra** (`cel.rs`, função `sombra`)
+**Sombra** (`cel.rs`, função `shadow`)
 - Sai da cor da peça, calculada em OKLCH (espaço de cor que separa claridade, vivacidade e tom): claridade × 0,81, um pouco mais viva.
 - O tom gira: pele puxa para o rosado, amarelo para o laranja, verde-azulado e azul para o violeta. Vermelho e verde quase não mudam. Cor escura gira menos.
 - Branco e cinza ganham um azulado leve. Pele bem clara cora.
@@ -12,13 +12,13 @@ Fotos: [sombra antes/depois](../../../bevy_teste/fotos/24_sombra_da_peca.png), [
 - Girar o tom todo para o violeta por uma onda só não serviu: o amarelo ficava oliva.
 - Limite: a conta é feita uma vez por material. Quando a roupa tiver textura, ela precisa ir para o shader.
 
-**Fundo** (`fundo.rs`, `fundo.wesl`)
-- Uma cor, degradê de duas cores ou imagem. Prontos em `assets/fundos.json`; imagens em `assets/fundos` (PNG ou JPG).
+**Fundo** (`backdrop.rs`, `backdrop.wesl`)
+- Uma cor, degradê de duas cores ou imagem. Prontos em `assets/backdrops.json`; imagens em `assets/backdrops` (PNG ou JPG).
 - É um retângulo na tela, no fundo da profundidade; acompanha o espaço que sobra do painel.
 - A imagem cobre a tela sem esticar (corta a sobra). Se tiver transparência, o degradê aparece atrás.
 - O degradê mistura como o olho vê e tem um grão de meio tom, para não virar listras.
 - Imagem estragada: aparece a cor lisa.
-- `blender/scripts/fundos.py` (só Python) cria as duas imagens de exemplo.
+- `blender/scripts/backdrops.py` (só Python) cria as duas imagens de exemplo.
 
 **Erros que ensinaram**
 - Shader com `import` errado **não** é erro no Bevy: é um alerta, e a malha some. Procurar `unresolved import` no log. O caminho é `bevy_pbr::render::`.

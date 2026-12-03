@@ -1,0 +1,123 @@
+{
+  "name": "Rear",
+  "tab": "Hair",
+  "order": 83,
+  "kind": "clothing",
+  "default": "short",
+  "fields": {"color": "hair_color", "motion": "motion"},
+  "variants": {
+    "short": {"locks": [{"n": 7, "az": [118, 242], "joint": 1.0, "e": [40, -56], "spin": 0, "varies": 5, "h": [0.004, 0.015], "width": 0.074, "esp": 0.022}]},
+    "choppy": {
+      "locks": [
+        {"n": 9, "az": [84, 276], "joint": 1.0, "e": [44, -14], "spin": -6, "varies": 5, "h": [0.002, 0.044], "width": 0.098, "esp": 0.042},
+        {"n": 6, "az": [125, 235], "joint": 1.0, "e": [12, -50], "spin": 0, "varies": 4, "h": [0.002, 0.026], "width": 0.08, "esp": 0.032}
+      ]
+    },
+    "bob": {
+      "locks": [
+        {
+          "n": 10,
+          "az": [98, 262],
+          "joint": 1.0,
+          "e": [58, -14],
+          "spin": 0,
+          "varies": 1,
+          "h": [0.004, 0.026],
+          "width": 0.086,
+          "esp": 0.03,
+          "tip": 6,
+          "hangs": {"until": 0.07, "opens": -0.012, "body": 0.1},
+          "spring": {"joints": [0.0, 0.55, 1.0], "freq": 2.6, "damping": 0.45, "cone": 16}
+        }
+      ]
+    },
+    "long": {
+      "locks": [
+        {
+          "n": 11,
+          "az": [100, 260],
+          "joint": 1.0,
+          "e": [54, -20],
+          "spin": 0,
+          "varies": 2,
+          "h": [0.004, 0.022],
+          "width": 0.09,
+          "esp": 0.034,
+          "tip": 2.6,
+          "hangs": {"until": 0.78, "opens": 0.015, "body": 0.55},
+          "spring": {"joints": [0.0, 0.35, 0.7, 1.0], "freq": 1.6, "damping": 0.4, "cone": 24}
+        }
+      ]
+    },
+    "ponytail": {
+      "locks": [
+        {
+          "n": 1,
+          "az": [180, 180],
+          "joint": 1.0,
+          "e": [38, 23],
+          "spin": 0,
+          "varies": 0,
+          "h": [-0.03, 0.054],
+          "width": 0.11,
+          "esp": 0.1,
+          "tip": 2.0,
+          "root": 0.5,
+          "hangs": {"until": 0.55, "opens": 0.05, "body": 0.15},
+          "spring": {"joints": [0.0, 0.3, 0.65, 1.0], "freq": 1.5, "damping": 0.35, "cone": 34}
+        }
+      ]
+    },
+    "twintails": {
+      "fields": {"elastic": {"name": "Hair tie", "fields": {"color": {"name": "Color", "kind": "color", "default": "#E8406A", "material": "elastic"}}}},
+      "locks": [
+        {
+          "sides": [124],
+          "n": 2,
+          "joint": 1.0,
+          "e": [58, 34],
+          "spin": 0,
+          "varies": 0,
+          "h": [-0.03, 0.034],
+          "width": 0.2,
+          "esp": 0.17,
+          "tip": 2.8,
+          "root": 0.24,
+          "elastic": 0.012,
+          "hangs": {"until": 1.75, "opens": 0.19, "rise": 0.085, "body": 0.12, "steps": 18},
+          "spring": {"joints": [0.0, 0.18, 0.36, 0.54, 0.77, 1.0], "freq": 1.35, "damping": 0.3, "cone": 36}
+        },
+        {
+          "sides": [114],
+          "n": 2,
+          "joint": 1.0,
+          "e": [58, 33],
+          "spin": 10,
+          "varies": 0,
+          "h": [-0.03, 0.028],
+          "width": 0.1,
+          "esp": 0.085,
+          "tip": 2.2,
+          "root": 0.24,
+          "hangs": {"until": 1.15, "opens": 0.25, "rise": 0.06, "body": 0.12, "steps": 14},
+          "spring": {"joints": [0.0, 0.25, 0.5, 0.75, 1.0], "freq": 1.5, "damping": 0.3, "cone": 38}
+        },
+        {
+          "sides": [136],
+          "n": 2,
+          "joint": 1.0,
+          "e": [58, 34],
+          "spin": -10,
+          "varies": 0,
+          "h": [-0.03, 0.028],
+          "width": 0.1,
+          "esp": 0.085,
+          "tip": 2.2,
+          "root": 0.24,
+          "hangs": {"until": 1.4, "opens": 0.14, "rise": 0.05, "body": 0.12, "steps": 14},
+          "spring": {"joints": [0.0, 0.25, 0.5, 0.75, 1.0], "freq": 1.45, "damping": 0.3, "cone": 38}
+        }
+      ]
+    }
+  }
+}

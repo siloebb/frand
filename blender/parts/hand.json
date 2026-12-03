@@ -1,0 +1,9 @@
+{
+  "name": "Hand",
+  "tab": "Body",
+  "order": 60,
+  "sides": true,
+  "default": "default",
+  "fields": {"nail": "nail"},
+  "variants": {"default": {"name": "Default"}, "big": {}, "ball": {"fields": {"paint": "piece_color"}}, "hook": {"fields": {"paint": {"uses": "piece_color", "name": "Hook color"}}}}
+}

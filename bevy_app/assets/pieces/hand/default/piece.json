@@ -1,0 +1,24 @@
+{
+ "id": "default",
+ "slot": "hand",
+ "name": "Default",
+ "covers": [],
+ "fits": [
+  "human_body"
+ ],
+ "fields": [
+  {
+   "name": "Painted nails",
+   "kind": "optional_color",
+   "default": null,
+   "on": "#D8405F",
+   "id": "nail",
+   "group": [],
+   "channel": "color",
+   "targets": [
+    "nail"
+   ],
+   "palette": false
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Front",
+  "tab": "Hair",
+  "order": 81,
+  "kind": "clothing",
+  "default": "side",
+  "fields": {"color": "hair_color"},
+  "variants": {
+    "side": {"locks": [{"n": 6, "az": [-48, 40], "joint": 0.55, "e": [70, 17], "spin": 12, "varies": 5, "h": [0.004, 0.015], "width": 0.062, "esp": 0.02}]},
+    "straight": {
+      "locks": [{"n": 7, "az": [-46, 46], "joint": 0.75, "e": [72, 15], "spin": 0, "varies": 2, "h": [0.004, 0.016], "width": 0.056, "esp": 0.02, "tip": 3}]
+    },
+    "choppy": {"locks": [{"n": 5, "az": [-42, 42], "joint": 0.6, "e": [76, 22], "spin": 4, "varies": 6, "h": [0.004, 0.03], "width": 0.08, "esp": 0.036}]},
+    "short": {"locks": [{"n": 4, "az": [-40, 26], "joint": 0.45, "e": [68, 20], "spin": 12, "varies": 4, "h": [0.003, 0.014], "width": 0.064, "esp": 0.02}]}
+  }
+}

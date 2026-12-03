@@ -1,0 +1,8 @@
+{
+  "name": "Ear",
+  "tab": "Face",
+  "order": 50,
+  "sides": true,
+  "default": "default",
+  "variants": {"default": {"name": "Default"}, "elf": {}, "robot": {"name": "Robot", "fields": {"paint": {"uses": "piece_color", "name": "Metal color"}}}, "no_ear": {}}
+}

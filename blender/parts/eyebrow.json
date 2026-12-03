@@ -1,0 +1,21 @@
+{
+  "name": "Eyebrow",
+  "tab": "Face",
+  "order": 10,
+  "sides": true,
+  "default": "normal",
+  "kind": "clothing",
+  "height": 0.055,
+  "fields": {
+    "color": {"uses": "hair_color", "default": "#3A2419", "on": "#3A2419"},
+    "border": {"name": "Second color", "kind": "optional_color", "default": null, "on": "#000000", "material": "border", "follows": ".color"}
+  },
+  "variants": {
+    "normal": {"half": 0.028, "arc": 0.0075, "tilt": 0.002, "thick": [0.0068, 0.0082, 0.002], "pico": 0.15},
+    "thin": {"half": 0.027, "arc": 0.0095, "tilt": 0.001, "thick": [0.0026, 0.0036, 0.001], "pico": 0.1},
+    "thick": {"half": 0.029, "arc": 0.006, "tilt": 0.003, "thick": [0.0105, 0.0125, 0.005], "pico": 0.2},
+    "straight": {"half": 0.028, "arc": 0.0008, "tilt": 0.001, "thick": [0.0065, 0.0068, 0.004], "pico": 0.1},
+    "arched": {"half": 0.029, "arc": 0.011, "tilt": 0.006, "thick": [0.0055, 0.0066, 0.0012], "pico": 0.35},
+    "short_crop": {"half": 0.0135, "arc": 0.003, "tilt": 0.0, "thick": [0.0085, 0.0105, 0.0085], "pico": 0.0}
+  }
+}

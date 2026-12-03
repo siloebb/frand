@@ -1,0 +1,23 @@
+{
+ "id": "corset",
+ "slot": "shirt",
+ "name": "Corset",
+ "covers": [],
+ "fits": [
+  "female_body"
+ ],
+ "fields": [
+  {
+   "name": "Ink",
+   "kind": "color",
+   "default": "#FFFFFF",
+   "id": "color",
+   "group": [],
+   "channel": "color",
+   "targets": [
+    "tx-corset-tops1outertop11"
+   ],
+   "palette": false
+  }
+ ]
+}

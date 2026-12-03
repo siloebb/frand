@@ -1,0 +1,23 @@
+{
+ "id": "backpack",
+ "slot": "back",
+ "name": "Backpack",
+ "covers": [],
+ "fits": [
+  "human_body"
+ ],
+ "fields": [
+  {
+   "name": "Ink",
+   "kind": "color",
+   "default": "#FFFFFF",
+   "id": "color",
+   "group": [],
+   "channel": "color",
+   "targets": [
+    "tx-backpack-canvas"
+   ],
+   "palette": false
+  }
+ ]
+}

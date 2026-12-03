@@ -1,0 +1,25 @@
+{
+ "id": "boot",
+ "slot": "footwear",
+ "name": "",
+ "covers": [
+  "foot"
+ ],
+ "fits": [
+  "human_body"
+ ],
+ "fields": [
+  {
+   "name": "Color",
+   "kind": "color",
+   "default": "#4A2E22",
+   "id": "color",
+   "group": [],
+   "channel": "color",
+   "targets": [
+    "fabric"
+   ],
+   "palette": false
+  }
+ ]
+}

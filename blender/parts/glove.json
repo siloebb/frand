@@ -1,0 +1,17 @@
+{
+  "name": "Glove",
+  "tab": "Clothes",
+  "order": 93,
+  "kind": "clothing",
+  "default": "none",
+  "fields": {"color": {"uses": "color", "default": "#7A3B2E"}},
+  "variants": {
+    "glove": {
+      "layer": 1,
+      "smoothing": 1,
+      "parts": ["hand", "forearm"],
+      "covers": ["hand"],
+      "cuts": [{"at": ["forearm"], "from": "ForeArm", "to": "Hand", "t": 0.68, "stays": "after", "opens": 0.001, "limits": 0.04}]
+    }
+  }
+}

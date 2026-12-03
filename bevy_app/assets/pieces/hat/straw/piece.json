@@ -1,0 +1,35 @@
+{
+ "id": "straw",
+ "slot": "hat",
+ "name": "Straw",
+ "covers": [],
+ "fits": [
+  "human_body"
+ ],
+ "fields": [
+  {
+   "name": "Color",
+   "kind": "color",
+   "default": "#E1BF76",
+   "id": "color",
+   "group": [],
+   "channel": "color",
+   "targets": [
+    "fabric"
+   ],
+   "palette": false
+  },
+  {
+   "name": "Ribbon",
+   "kind": "color",
+   "default": "#C43038",
+   "id": "ribbon",
+   "group": [],
+   "channel": "color",
+   "targets": [
+    "straw-ribbon"
+   ],
+   "palette": false
+  }
+ ]
+}

@@ -1,14 +1,14 @@
 # Teste 6: ficha do personagem e câmera (02/12/2026)
 
-**Ficha:** um arquivo `.json` por personagem, em `personagens/`. O Blender e o Bevy leem e escrevem o mesmo formato.
+**Ficha:** um arquivo `.json` por personagem, em `characters/`. O Blender e o Bevy leem e escrevem o mesmo formato.
 
 | Campo | O que é |
 |---|---|
 | `versao` | 1. Outra versão é recusada |
-| `corpo` | `masculino` ou `feminino` |
-| `pele` | cor, como `#F4BC99` |
-| `pecas` | a peça de cada encaixe |
-| `medidas` | só os controles diferentes de 1 |
+| `body` | `male` ou `female` |
+| `skin` | cor, como `#F4BC99` |
+| `pieces` | a peça de cada encaixe |
+| `measures` | só os controles diferentes de 1 |
 
 - O que faltar fica no padrão. Peça ou medida que não existe é ignorada e aparece num aviso.
 - A gravação escreve num arquivo ao lado e depois troca: se falhar no meio, a ficha antiga continua inteira.

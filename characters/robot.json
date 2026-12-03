@@ -1,0 +1,70 @@
+{
+  "body": "male",
+  "measures": {
+    "head": 1.1,
+    "shoulder": 1.25,
+    "hips": 0.85
+  },
+  "parts": {
+    "mouth": {
+      "piece": "open_O"
+    },
+    "hair-base": {
+      "piece": "none"
+    },
+    "hair-front": {
+      "piece": "none"
+    },
+    "hair-sides": {
+      "piece": "none"
+    },
+    "hair-back": {
+      "piece": "none"
+    },
+    "pants": {
+      "piece": "none"
+    },
+    "footwear": {
+      "color": "#55606E",
+      "piece": "boot"
+    },
+    "shirt": {
+      "piece": "none"
+    },
+    "glove": {
+      "color": "#55606E",
+      "piece": "glove"
+    },
+    "hand": {
+      "piece": "ball"
+    },
+    "nose": {
+      "piece": "long_rectangular"
+    },
+    "eye": {
+      "white": {
+        "color": "#1A222C",
+        "shadow": "#0C1016"
+      },
+      "iris": {
+        "bottom": "#40C8FF",
+        "top": "#0B2E7A",
+        "incandescence": 0.6,
+        "light": "#C8F6FF"
+      },
+      "piece": "round"
+    },
+    "ear": {
+      "piece": "robot"
+    },
+    "foot": {
+      "piece": "block"
+    },
+    "eyebrow": {
+      "piece": "none"
+    }
+  },
+  "skin": "#AAB3BF",
+  "face": {},
+  "version": 2
+}

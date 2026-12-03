@@ -1,15 +1,15 @@
 # Teste 19: importar peça, contorno e aba Visual salva (03/12/2026)
 
-Como usar: [importar peça](../importar-peca.md). Fotos: [peças nos dois corpos](../../../bevy_teste/fotos/27_pecas_importadas.png), [painel](../../../bevy_teste/fotos/28_acessorios.png).
+Como usar: [importar peça](../importar-peca.md). Fotos: [peças nos dois corpos](../../../bevy_app/photos/27_pieces_imported.png), [painel](../../../bevy_app/photos/28_accessories.png).
 
 ## Importar peça
 Funcionou nos dois corpos: chapéu, óculos, mochila com imagem, camisa com imagem, focinho e orelha de gato (estas ficaram de exemplo). Testados e depois retirados: mão (`.glb`), pé (`.obj`), camisa em centímetros (`.fbx`), bota (`.glb`), cabelo (`.blend`) e bola presa na mão.
 
 | Etapa | Como é |
 |---|---|
-| Guardar (`importar_peca.py`) | Junta as malhas numa só e anota, para cada ponto, os ossos e a distância da pele. Vai para `blender/pecas/<parte>/` |
-| Entrar no catálogo (`partes.py`) | Peça guardada vira variante; material vira campo. Painel e ficha não precisaram saber de nada |
-| Ajustar ao outro corpo (`importadas.py`) | Segue os ossos (a cabeça, pelo tamanho dela) e volta à mesma distância da pele |
+| Guardar (`import_piece.py`) | Junta as malhas numa só e anota, para cada ponto, os ossos e a distância da pele. Vai para `blender/pieces/<part>/` |
+| Entrar no catálogo (`parts.py`) | Peça guardada vira variante; material vira campo. Painel e ficha não precisaram saber de nada |
+| Ajustar ao outro corpo (`imported.py`) | Segue os ossos (a cabeça, pelo tamanho dela) e volta à mesma distância da pele |
 | Costurar | Liga o buraco da peça à borda do corpo, mesmo com outro número de pontos. Se forem iguais, solda |
 | Esconder a pele | Some a pele com pano a até 2 cm por cima e a mais de 3 cm da beirada |
 | Imagem no cel shading | Uma tabela 3D dá a sombra de qualquer cor, com a mesma conta das cores lisas. O shader procura nela, ponto a ponto |
@@ -25,7 +25,7 @@ Funcionou nos dois corpos: chapéu, óculos, mochila com imagem, camisa com imag
 
 ## Contorno e aba Visual
 - O contorno é a cor da peça, bem escura. "Contorno claro" clareia; dá para voltar à cor única.
-- As opções da aba Visual e o fundo ficam em `bevy_teste/visual.json` (fora do git: é gosto de cada um).
+- As opções da aba Visual e o fundo ficam em `bevy_app/visual.json` (fora do git: é gosto de cada um).
 - Antes havia um material de contorno só; agora há um por cor.
 
 ## Conferido

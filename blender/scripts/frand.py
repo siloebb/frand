@@ -1,126 +1,126 @@
-"""Monta um arquivo .frand: um zip com a peca ja ajustada a todos os corpos. Quem importa no app nao precisa do Blender.
-Blender -b --factory-startup -P blender/scripts/frand.py -- modelo.glb ficha.json saida.frand     (ou pelo painel: Exportar .frand)
+"""Builds a .frand file: a zip with the piece already fitted to all bodies. Whoever imports it in the app does not need Blender.
+Blender -b --factory-startup -P blender/scripts/frand.py -- model.glb sheet.json output.frand     (or from the panel: Export .frand)
 
-A ficha.json diz o que a peca e:
-  {"nome": "Capa", "slot": "costas", "feita_para": "male_body"}                o minimo
-  "id": "capa"                          codigo da peca; sem isso, sai do nome
-  "serve_em": ["human_body"]            tipos de corpo em que ela vai
-  "balanca": false | {"parte_de_baixo": 0.85}      sem isso, decide sozinho
-  "prende", "cobre", "mostra_pele", "assenta", "tamanho", "gira", "move"     como as opcoes de importar_peca.py
-  "campos": [{"material": "Barra", "nome": "Barra dourada", "padrao": "#E0B020"}]      muda o nome ou a cor de fabrica do campo desse material
+sheet.json says what the piece is:
+  {"name": "Cape", "slot": "back", "made_for": "male_body"}                the minimum
+  "id": "cape"                          piece code; without it, taken from the name
+  "fits": ["human_body"]                body kinds it goes on
+  "sways": false | {"lower_part": 0.85}      without it, decides automatically
+  "attach", "covers", "show_skin", "settle", "size", "spin", "move"     like the options of import_piece.py
+  "fields": [{"material": "Hem", "name": "Golden hem", "default": "#E0B020"}]      changes the name or factory color of that material's field
 
-Dentro do .frand: peca.json, original.glb, foto.png e, para cada corpo, <corpo>.glb e (se precisar) <corpo>.json."""
+Inside the .frand: piece.json, original.glb, photo.png and, for each body, <body>.glb and (if needed) <body>.json."""
 import bpy, json, os, re, shutil, subprocess, sys, tempfile, zipfile
-AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI) if AQUI not in sys.path else None
-FORMATO = 1
-CHAVES = {'nome', 'id', 'slot', 'feita_para', 'serve_em', 'balanca', 'prende', 'cobre', 'mostra_pele', 'assenta', 'tamanho', 'gira', 'move', 'campos'}
-class Erro(Exception): pass
-def tipos():
-    d = os.path.join(AQUI, '..', 'tipos_de_corpo'); r = {}
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE) if HERE not in sys.path else None
+FILE_FORMAT = 1
+KEYS = {'name', 'id', 'slot', 'made_for', 'fits', 'sways', 'attach', 'covers', 'show_skin', 'settle', 'size', 'spin', 'move', 'fields'}
+class Error(Exception): pass
+def kinds():
+    d = os.path.join(HERE, '..', 'body_kinds'); r = {}
     for f in os.listdir(d):
         if f.endswith('.json'):
             with open(os.path.join(d, f), encoding='utf-8') as a: r[f[:-5]] = json.load(a)
     return r
-def codigo(t):
-    import importar_peca; return importar_peca.limpo(t).replace('-', '_')
-def opcoes(f):
-    r = ['--titulo', f['nome']]
-    if f.get('prende'): r += ['--prende', f['prende']]
-    if 'cobre' in f: r += ['--cobre', ','.join(f['cobre']) or 'nada']
-    if f.get('mostra_pele'): r += ['--mostra-pele']
-    if f.get('assenta'): r += ['--assenta']
-    b = f.get('balanca')
-    if b is False: r += ['--balanca', 'nao']
-    elif isinstance(b, dict): r += ['--balanca', str(b['parte_de_baixo'])]
-    if f.get('tamanho', 1) != 1: r += ['--escala', str(f['tamanho'])]
-    for k in ('gira', 'move'):
+def code(t):
+    import import_piece; return import_piece.clean(t).replace('-', '_')
+def options(f):
+    r = ['--title', f['name']]
+    if f.get('attach'): r += ['--attach', f['attach']]
+    if 'covers' in f: r += ['--covers', ','.join(f['covers']) or 'nothing']
+    if f.get('show_skin'): r += ['--show-skin']
+    if f.get('settle'): r += ['--settle']
+    b = f.get('sways')
+    if b is False: r += ['--sways', 'no']
+    elif isinstance(b, dict): r += ['--sways', str(b['lower_part'])]
+    if f.get('size', 1) != 1: r += ['--scale', str(f['size'])]
+    for k in ('spin', 'move'):
         if k in f: r += ['--' + k, *map(str, f[k])]
     return r
-def grava_original(objs, arq):
-    """objs da cena em um .glb, com as imagens dentro. O grupo de vertices "balanca" vai como atributo, porque o .glb perde os grupos."""
+def store_original(objs, src_file):
+    """scene objs in a .glb, with the images inside. The "sways" vertex group goes as an attribute, because the .glb loses groups."""
     for o in bpy.data.objects: o.select_set(False)
-    criados = []
+    created = []
     for o in objs:
-        o.hide_set(False); o.select_set(True); g = o.vertex_groups.get('balanca')
-        if g and '_balanca' not in o.data.attributes:
-            a = o.data.attributes.new('_balanca', 'FLOAT', 'POINT'); criados.append(o)
+        o.hide_set(False); o.select_set(True); g = o.vertex_groups.get('sways')
+        if g and '_sways' not in o.data.attributes:
+            a = o.data.attributes.new('_sways', 'FLOAT', 'POINT'); created.append(o)
             for v in o.data.vertices: a.data[v.index].value = max((x.weight for x in v.groups if x.group == g.index), default=0)
-    chaves = any(o.data.shape_keys for o in objs)      # o .glb nao guarda as chaves se aplicar os modificadores
-    try: bpy.ops.export_scene.gltf(filepath=arq, use_selection=True, export_yup=True, export_apply=not chaves, export_skins=False, export_morph=chaves, export_animations=False, export_attributes=True, export_extras=False)
+    keys = any(o.data.shape_keys for o in objs)      # the .glb does not keep the keys if modifiers are applied
+    try: bpy.ops.export_scene.gltf(filepath=src_file, use_selection=True, export_yup=True, export_apply=not keys, export_skins=False, export_morph=keys, export_animations=False, export_attributes=True, export_extras=False)
     finally:
-        for o in criados: o.data.attributes.remove(o.data.attributes['_balanca'])
-def empacotar(modelo, original, ficha, saida):
-    """modelo: de onde a peca e ajustada. original: o mesmo modelo em .glb, que vai guardado no pacote (o .glb corta as faces em triangulos, e isso muda um pouco o balanco). Devolve (avisos, id)."""
-    if not isinstance(ficha, dict) or set(ficha) - CHAVES: raise Erro('a ficha tem campo que nao conheco: ' + ', '.join(sorted(set(ficha) - CHAVES)) if isinstance(ficha, dict) else 'a ficha esta errada')
-    for k in ('nome', 'slot', 'feita_para'):
-        if not isinstance(ficha.get(k), str) or not ficha[k].strip(): raise Erro(f'falta "{k}" na ficha')
-    T = tipos(); feita = T.get(ficha['feita_para'], {}).get('modelo')
-    if not feita: raise Erro(f"feita_para: use um destes: {', '.join(sorted(k for k, j in T.items() if 'modelo' in j))}")
-    pid = ficha.get('id') or codigo(ficha['nome']); tmp = tempfile.mkdtemp()
+        for o in created: o.data.attributes.remove(o.data.attributes['_sways'])
+def pack_up(model, original, sheet, out):
+    """model: what the piece is fitted from. original: the same model as .glb, stored in the package (the .glb cuts faces into triangles, which changes the sway a little). Returns (warnings, id)."""
+    if not isinstance(sheet, dict) or set(sheet) - KEYS: raise Error('the sheet has a field I do not know: ' + ', '.join(sorted(set(sheet) - KEYS)) if isinstance(sheet, dict) else 'the sheet is wrong')
+    for k in ('name', 'slot', 'made_for'):
+        if not isinstance(sheet.get(k), str) or not sheet[k].strip(): raise Error(f'"{k}" is missing in the sheet')
+    T = kinds(); made = T.get(sheet['made_for'], {}).get('model')
+    if not made: raise Error(f"made_for: use one of these: {', '.join(sorted(k for k, j in T.items() if 'model' in j))}")
+    pid = sheet.get('id') or code(sheet['name']); tmp = tempfile.mkdtemp()
     try:
-        env = dict(os.environ, BLENDER=bpy.app.binary_path, PECAS=f'{tmp}/pecas', ASSETS=f'{tmp}/assets', TRABALHO=f'{tmp}/obra'); os.makedirs(f'{tmp}/pecas'); os.makedirs(f'{tmp}/obra')
-        p = subprocess.run([os.path.join(AQUI, '..', 'importar.sh'), feita, modelo, ficha['slot'], pid, *opcoes(ficha)], env=env, capture_output=True, text=True, encoding='utf-8')
-        ls = p.stdout.splitlines(); erro = next((l[5:] for l in ls if l.startswith('ERRO ')), None)
-        if erro or not any(l.startswith('PRONTO') for l in ls): raise Erro(erro or 'o ajuste parou no meio')
-        pasta = f"{tmp}/assets/pecas/{ficha['slot']}/{pid}"
-        with open(f'{pasta}/peca.json', encoding='utf-8') as a: j = json.load(a)
-        with open(f"{tmp}/pecas/{ficha['slot']}/{pid}.json", encoding='utf-8') as a: mats = json.load(a)['materiais']
-        j = dict(formato=FORMATO, **{**j, 'feita_para': ficha['feita_para'], 'serve_em': ficha.get('serve_em', ['human_body'])})
-        if 'balanca' in ficha: j['balanca'] = ficha['balanca']
-        # de que material veio cada campo
-        por_id = {('cor' if i == 0 else m['id']): m['nome'] for i, m in enumerate(mats) if not m.get('pele')}
-        for c in j['campos']:
-            if c['id'] in por_id: c['material'] = por_id[c['id']]
-        for x in ficha.get('campos', []):
-            c = next((c for c in j['campos'] if c.get('material', '').lower() == str(x.get('material', '')).lower()), None)
-            if not c: raise Erro(f"campos: nao achei o material '{x.get('material')}'. Os que existem: {', '.join(c['material'] for c in j['campos'] if 'material' in c)}")
-            if 'nome' in x: c['nome'] = x['nome']
-            if 'padrao' in x:
-                if not re.fullmatch(r'#[0-9A-Fa-f]{6}', x['padrao']): raise Erro(f"campos: a cor {x['padrao']} esta errada (use #RRGGBB)")
-                c['padrao'] = x['padrao'].upper()
-        with open(f'{pasta}/peca.json', 'w', encoding='utf-8') as a: json.dump(j, a, indent=1, ensure_ascii=False); a.write('\n')
-        shutil.copy(original, f'{pasta}/original.glb')
-        f = subprocess.run([bpy.app.binary_path, '-b', '--factory-startup', f'{tmp}/obra/{feita}.blend', '-P', os.path.join(AQUI, 'frand.py'), '--', '--foto', ficha['slot'], pid, f'{pasta}/foto.png'], capture_output=True, text=True)
-        avisos = [l[6:] for l in ls if l.startswith('AVISO ')] + ([] if os.path.exists(f'{pasta}/foto.png') else ['nao consegui tirar a foto'])
-        novo = saida + '.tmp'
-        with zipfile.ZipFile(novo, 'w', zipfile.ZIP_DEFLATED) as z:
-            for n in sorted(os.listdir(pasta), key=lambda n: (n != 'peca.json', n)): z.write(os.path.join(pasta, n), n)
-        os.replace(novo, saida); return avisos, pid
+        env = dict(os.environ, BLENDER=bpy.app.binary_path, PIECES=f'{tmp}/pieces', ASSETS=f'{tmp}/assets', WORK=f'{tmp}/job'); os.makedirs(f'{tmp}/pieces'); os.makedirs(f'{tmp}/job')
+        p = subprocess.run([os.path.join(HERE, '..', 'import.sh'), made, model, sheet['slot'], pid, *options(sheet)], env=env, capture_output=True, text=True, encoding='utf-8')
+        ls = p.stdout.splitlines(); error = next((l[6:] for l in ls if l.startswith('ERROR ')), None)
+        if error or not any(l.startswith('DONE') for l in ls): raise Error(error or 'the fitting stopped halfway')
+        folder = f"{tmp}/assets/pieces/{sheet['slot']}/{pid}"
+        with open(f'{folder}/piece.json', encoding='utf-8') as a: j = json.load(a)
+        with open(f"{tmp}/pieces/{sheet['slot']}/{pid}.json", encoding='utf-8') as a: mats = json.load(a)['materials']
+        j = dict(file_format=FILE_FORMAT, **{**j, 'made_for': sheet['made_for'], 'fits': sheet.get('fits', ['human_body'])})
+        if 'sways' in sheet: j['sways'] = sheet['sways']
+        # which material each field came from
+        by_id = {('color' if i == 0 else m['id']): m['name'] for i, m in enumerate(mats) if not m.get('skin')}
+        for c in j['fields']:
+            if c['id'] in by_id: c['material'] = by_id[c['id']]
+        for x in sheet.get('fields', []):
+            c = next((c for c in j['fields'] if c.get('material', '').lower() == str(x.get('material', '')).lower()), None)
+            if not c: raise Error(f"fields: could not find the material '{x.get('material')}'. The ones that exist: {', '.join(c['material'] for c in j['fields'] if 'material' in c)}")
+            if 'name' in x: c['name'] = x['name']
+            if 'default' in x:
+                if not re.fullmatch(r'#[0-9A-Fa-f]{6}', x['default']): raise Error(f"fields: the color {x['default']} is wrong (use #RRGGBB)")
+                c['default'] = x['default'].upper()
+        with open(f'{folder}/piece.json', 'w', encoding='utf-8') as a: json.dump(j, a, indent=1, ensure_ascii=False); a.write('\n')
+        shutil.copy(original, f'{folder}/original.glb')
+        f = subprocess.run([bpy.app.binary_path, '-b', '--factory-startup', f'{tmp}/job/{made}.blend', '-P', os.path.join(HERE, 'frand.py'), '--', '--photo', sheet['slot'], pid, f'{folder}/photo.png'], capture_output=True, text=True)
+        warnings = [l[8:] for l in ls if l.startswith('WARNING ')] + ([] if os.path.exists(f'{folder}/photo.png') else ['could not take the photo'])
+        new_one = out + '.tmp'
+        with zipfile.ZipFile(new_one, 'w', zipfile.ZIP_DEFLATED) as z:
+            for n in sorted(os.listdir(folder), key=lambda n: (n != 'piece.json', n)): z.write(os.path.join(folder, n), n)
+        os.replace(new_one, out); return warnings, pid
     finally: shutil.rmtree(tmp, ignore_errors=True)
-def foto(slot, peca, saida):
+def photo(slot, piece, out):
     from mathutils import Vector
-    import painel_pecas as pp
-    sc = bpy.context.scene; pp.animar('corpo'); pp.separar(False); pp.medir(); sc.frame_set(1); pp.expressar({}); pp.de_fabrica(); pp.colorir(False); pp.vestir(slot, peca)
+    import pieces_panel as pp
+    sc = bpy.context.scene; pp.animate('body'); pp.split_up(False); pp.measure(); sc.frame_set(1); pp.express({}); pp.factory(); pp.colorize(False); pp.wear(slot, piece)
     sc.render.engine = 'BLENDER_WORKBENCH'; sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'TEXTURE'; sh.show_specular_highlight = False; sh.background_type = 'VIEWPORT'; sh.background_color = (.82, .84, .88); sc.view_settings.view_transform = 'Standard'
     cam = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cam); sc.collection.objects.link(co); sc.camera = co; cam.type = 'ORTHO'
-    ps = [o.matrix_world @ v.co for s in pp.slots(slot) for o in [bpy.data.objects[f'{s}__{peca}']] for v in o.data.vertices]
-    a, z = (Vector([f(p[i] for p in ps) for i in range(3)]) for f in (min, max)); d = Vector((.6, 1, .15) if slot == 'costas' else (.45, -1, .12)).normalized()
+    ps = [o.matrix_world @ v.co for s in pp.slots(slot) for o in [bpy.data.objects[f'{s}__{piece}']] for v in o.data.vertices]
+    a, z = (Vector([f(p[i] for p in ps) for i in range(3)]) for f in (min, max)); d = Vector((.6, 1, .15) if slot == 'back' else (.45, -1, .12)).normalized()
     co.location = (a + z) / 2 + d * 3; co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); cam.ortho_scale = max((z - a).length * 1.05, .3)
-    sc.render.resolution_x = sc.render.resolution_y = 256; sc.render.resolution_percentage = 100; sc.render.film_transparent = False; sc.render.use_stamp = False; sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = saida
-    for k in ('use_stamp_date', 'use_stamp_time', 'use_stamp_render_time', 'use_stamp_frame', 'use_stamp_camera', 'use_stamp_scene', 'use_stamp_filename'): setattr(sc.render, k, False)      # nada sobre o computador de quem fez
+    sc.render.resolution_x = sc.render.resolution_y = 256; sc.render.resolution_percentage = 100; sc.render.film_transparent = False; sc.render.use_stamp = False; sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = out
+    for k in ('use_stamp_date', 'use_stamp_time', 'use_stamp_render_time', 'use_stamp_frame', 'use_stamp_camera', 'use_stamp_scene', 'use_stamp_filename'): setattr(sc.render, k, False)      # nothing about the author's computer
     bpy.ops.render.render(write_still=True)
-def linha_de_comando(a):
-    if a[:1] == ['--foto']: foto(*a[1:]); return
-    if len(a) != 3: raise Erro('uso: modelo ficha.json saida.frand')
-    modelo, fic, saida = map(os.path.abspath, a)
-    if not saida.endswith('.frand'): raise Erro('a saida tem de terminar em .frand')
+def command_line(a):
+    if a[:1] == ['--photo']: photo(*a[1:]); return
+    if len(a) != 3: raise Error('usage: model sheet.json output.frand')
+    model, fic, out = map(os.path.abspath, a)
+    if not out.endswith('.frand'): raise Error('the output must end in .frand')
     try:
-        with open(fic, encoding='utf-8') as f: ficha = json.load(f)
-    except (OSError, ValueError) as e: raise Erro(f'a ficha nao abriu: {e}')
+        with open(fic, encoding='utf-8') as f: sheet = json.load(f)
+    except (OSError, ValueError) as e: raise Error(f'the sheet did not open: {e}')
     tmp = tempfile.mkdtemp()
     try:
-        original = modelo
-        if not modelo.lower().endswith('.glb'):      # qualquer outro formato vira um .glb, com as imagens dentro
-            import importar_peca
+        original = model
+        if not model.lower().endswith('.glb'):      # any other format becomes a .glb, with the images inside
+            import import_piece
             bpy.ops.wm.read_factory_settings(use_empty=True)
-            try: novos = importar_peca.abrir(modelo)
-            except importar_peca.Erro as e: raise Erro(str(e))
-            original = f'{tmp}/original.glb'; grava_original([o for o in novos if o.type == 'MESH'], original)
-        elif not os.path.isfile(modelo): raise Erro(f'nao achei o arquivo {modelo}')
-        avisos, pid = empacotar(modelo, original, ficha, saida)
+            try: new_ones = import_piece.open_up(model)
+            except import_piece.Error as e: raise Error(str(e))
+            original = f'{tmp}/original.glb'; store_original([o for o in new_ones if o.type == 'MESH'], original)
+        elif not os.path.isfile(model): raise Error(f'could not find the file {model}')
+        warnings, pid = pack_up(model, original, sheet, out)
     finally: shutil.rmtree(tmp, ignore_errors=True)
-    for x in avisos: print('AVISO', x)
-    print('FRAND', pid, saida, os.path.getsize(saida), 'bytes')
+    for x in warnings: print('WARNING', x)
+    print('FRAND', pid, out, os.path.getsize(out), 'bytes')
 if __name__ == '__main__' and '--' in sys.argv:
-    try: linha_de_comando(sys.argv[sys.argv.index('--') + 1:])
-    except Erro as e: print('NAO EMPACOTOU:', e); sys.exit(1)
+    try: command_line(sys.argv[sys.argv.index('--') + 1:])
+    except Error as e: print('NOT PACKED:', e); sys.exit(1)

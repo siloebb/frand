@@ -6,8 +6,8 @@
 - Painel: um botão por animação (só piscar, só falar, piscar e falar, só corpo, tudo, parar). Os sliders do que não está tocando ficam livres.
 
 **Como funciona**
-1. Cada peça traz as suas shape keys, sempre com os **mesmos nomes** (`piscar_E`, `boca_A`...).
-2. Os controles ficam num objeto vazio, `Rosto`. A shape key de qualquer peça segue o controle de mesmo nome. Trocou o olho, o piscar continua.
+1. Cada peça traz as suas shape keys, sempre com os **mesmos nomes** (`blink_L`, `mouth_A`...).
+2. Os controles ficam num objeto vazio, `Face`. A shape key de qualquer peça segue o controle de mesmo nome. Trocou o olho, o piscar continua.
 3. Ao colar as peças, o painel passa as shape keys para a malha única.
 4. A borda do encaixe nunca mexe; por isso a emenda não abre.
 
@@ -41,4 +41,4 @@
 - A boca abre só dentro do encaixe; o queixo não desce.
 - Colado com todas as cores, o glTF sai com 21 materiais. No jogo, juntar em poucos.
 
-Fotos: `blender/fotos/8_piscar.png`, `9_boca.png`, `10_rosto_falando.mp4`, `11_estudo_anime_head.png`.
+Fotos: `blender/photos/8_blink.png`, `9_mouth.png`, `10_face_talking.mp4`, `11_estudo_anime_head.png`.

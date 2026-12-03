@@ -9,12 +9,12 @@
 | lados | **curto**, repicado, chanel, longo, fino |
 | tras | **curto**, repicado, chanel, longo, rabo |
 
-- Toda parte também aceita `nenhuma`. As quatro sem nada deixam careca.
+- Toda parte também aceita `none`. As quatro sem nada deixam careca.
 - **Penteados prontos** escolhem as quatro de uma vez: curto, repicado, chanel, longo e rabo.
 - **Cor:** o painel pinta o cabelo todo. Na ficha cada parte tem a sua cor, então dá para ter franja de outra cor (ver a fada).
 - Chanel, longo e rabo balançam.
 
-**Como nasce** (`blender/cabelos.json` é a receita, `blender/scripts/cabelos.py` monta)
+**Como nasce** (`blender/hairs.json` é a receita, `blender/scripts/hairs.py` monta)
 1. O script mede a cabeça em todas as direções, pulando as orelhas.
 2. A base veste a cabeça, até a linha do cabelo que a receita manda.
 3. As outras partes são mechas grossas por cima.
@@ -22,9 +22,9 @@
 
 Tudo é medido em ângulos em volta da cabeça. Por isso a mesma receita serve nos dois corpos.
 
-Por dentro, cada parte é mais uma "roupa" (`cabelo-base`, `cabelo-frente`...): usa a mesma troca, ficha e painel.
+Por dentro, cada parte é mais uma "roupa" (`hair-base`, `hair-front`...): usa a mesma troca, ficha e painel.
 
-**Ossos por malha** (`blender/scripts/enxuga_glb.py`)
+**Ossos por malha** (`blender/scripts/slim_glb.py`)
 O cabelo levou o esqueleto a 219 ossos, e toda malha carregava todos. Agora cada malha leva só os que usa (6 em média, 45 no máximo). Animação sem uso também sai do arquivo.
 
 | 40 bonecos | Tempo por quadro |
@@ -45,4 +45,4 @@ O cabelo levou o esqueleto a 219 ossos, e toda malha carregava todos. Agora cada
 - Só cortar a pele em linha reta deixa o cabelo com cara de touca (o projeto antigo já avisava). As mechas resolvem.
 - Se cada face tem um pedaço próprio no mapa de textura, o Blender repete os vértices. Com o mapa contínuo, o arquivo caiu de 4,5 para 3,2 MB.
 
-Fotos: `bevy_teste/fotos/12_cabelos_fichas.png` e `13_cabelos.png` (na segunda, as 4 últimas colunas são misturas).
+Fotos: `bevy_app/photos/12_hairs_sheets.png` e `13_hairs.png` (na segunda, as 4 últimas colunas são misturas).
