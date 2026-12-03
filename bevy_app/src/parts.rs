@@ -1,14 +1,14 @@
 //! The character's parts: which pieces each has and what can be changed. It all comes from Blender: the parts in the body's .frand, each piece in its own (recipes: blender/parts/*.json).
 //! Nothing here knows "eye" or "hair": new parts, pieces and fields show up on their own.
-use crate::State;
-use bevy::{asset::RenderAssetUsages, camera::Hdr, image::{CompressedImageFormats, ImageType}, post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter}, prelude::*, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
+use crate::{drawing::{self, Pixels}, State};
+use bevy::{asset::RenderAssetUsages, camera::Hdr, post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter}, prelude::*, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
 use serde_json::{json, Map, Value};
-use std::{collections::{BTreeMap, BTreeSet}, sync::LazyLock};
+use std::{collections::{BTreeMap, BTreeSet}, sync::Arc};
 
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum FieldValue { Color([f32; 3]), Number(f32), Nothing, /** Drawing: which of the options list. */ Choice(usize) }
 /// A field: a color or a number. "iris.top" lives in the Iris group.
 #[derive(Clone, PartialEq)]
-pub struct Field { pub id: String, pub group: Vec<String>, pub name: String, pub kind: String, pub default_val: FieldValue, pub on: [f32; 3], pub limits: (f32, f32), /** It goes in steps of this (0 = any number). */ pub step: f32, pub options: Vec<String>, folder: String, pub targets: Vec<String>, palette: bool, pub channel: String, pub follows: String }
+pub struct Field { pub id: String, pub group: Vec<String>, pub name: String, pub kind: String, pub default_val: FieldValue, pub on: [f32; 3], pub limits: (f32, f32), /** It goes in steps of this (0 = any number). */ pub step: f32, pub options: Vec<String>, pub folder: String, pub targets: Vec<String>, palette: bool, pub channel: String, pub follows: String }
 #[derive(Clone, PartialEq)] pub struct Variant { pub id: String, pub name: String, pub covers: Vec<String>, pub fields: Vec<Field> }
 #[derive(Clone, PartialEq)] pub struct Part { pub base: String, pub name: String, pub tab: String, pub sides: bool, pub clothing: bool, pub optional: bool, pub default_val: String, pub variants: Vec<Variant> }
 #[derive(Clone, PartialEq, Default)] pub struct Catalog { pub parts: Vec<Part>, palettes: BTreeMap<String, Palette> }
@@ -121,18 +121,9 @@ impl Catalog {
 #[derive(Clone, PartialEq, Debug)] pub struct Cel { place: [usize; 4], layers: Vec<Layer> }
 #[derive(Clone, PartialEq, Debug)] pub enum Paint { Color([f32; 3]), Palette(usize, Vec<Cel>), /** Cloth with a pattern. */ Fabric(Vec<Layer>) }
 impl Paint { pub fn glows(&self) -> bool { matches!(self, Paint::Palette(_, cs) if cs.iter().any(|c| c.layers.iter().any(|x| x.glow > 0.0))) } }
-/// The PNGs in the bodies' .frand, read once: "iris/rays" -> width, height, pixels.
-static DRAWINGS: LazyLock<BTreeMap<String, (usize, usize, Vec<u8>)>> = LazyLock::new(|| {
-    let mut r = BTreeMap::new();
-    for (n, b) in crate::frand::drawings() {
-        let loaded = Image::from_buffer(&b, ImageType::Extension("png"), CompressedImageFormats::NONE, true, default(), RenderAssetUsages::default()).ok().and_then(|im| im.convert(TextureFormat::Rgba8UnormSrgb));
-        match loaded { Some(im) if im.texture_descriptor.format == TextureFormat::Rgba8UnormSrgb => { let t = im.size(); r.insert(n, (t.x as usize, t.y as usize, im.data.unwrap_or_default())); } _ => eprintln!("DRAWING with error: {n}") }
-    }
-    r
-});
 impl Layer {
     /// Color (0 to 1, as on screen) and how much it covers the point (x, y from -1 to 1). The same math is in Blender (pieces_panel.py, "layer").
-    fn point(&self, des: Option<&(usize, usize, Vec<u8>)>, x: f32, y: f32, w: f32, h: f32) -> ([f32; 3], f32) {
+    fn point(&self, des: Option<&Pixels>, x: f32, y: f32, w: f32, h: f32) -> ([f32; 3], f32) {
         let s = |c: [f32; 3]| { let x = Srgba::from(LinearRgba::rgb(c[0], c[1], c[2])); [x.red, x.green, x.blue] };
         match &self.shape {
             Shape::Full => (self.color, 1.0), // already done (see palette)
@@ -151,7 +142,7 @@ impl Layer {
         }
     }
     /// The drawing at a point (0 to 1).
-    fn at(&self, des: Option<&(usize, usize, Vec<u8>)>, u: f32, v: f32) -> ([f32; 3], f32) {
+    fn at(&self, des: Option<&Pixels>, u: f32, v: f32) -> ([f32; 3], f32) {
                 let Some((dw, dh, px)) = des else { return (self.color, 0.0) };
                 let (fx, fy) = ((u * *dw as f32 - 0.5).clamp(0.0, (dw - 1) as f32), (v * *dh as f32 - 0.5).clamp(0.0, (dh - 1) as f32)); let (i, j) = (fx as usize, fy as usize); let (i2, j2) = ((i + 1).min(dw - 1), (j + 1).min(dh - 1)); let (fx, fy) = (fx - i as f32, fy - j as f32);
                 let p = |i: usize, j: usize, q: usize| px[((dh - 1 - j) * dw + i) * 4 + q] as f32 / 255.0; // in the file the first row is the top one
@@ -165,10 +156,10 @@ pub fn palette(side: usize, cs: &[Cel]) -> (Image, Image) {
     let (mut color, mut light) = (vec![255u8; side * side * 4], vec![0u8; side * side * 4]);
     for p in color.chunks_exact_mut(4) { p[3] = 0 } for p in light.chunks_exact_mut(4) { p[3] = 255 }
     for c in cs {
-        let [x0, y0, w, h] = c.place; let layers: Vec<(Layer, Option<&(usize, usize, Vec<u8>)>)> = c.layers.iter().map(|k| (Layer { color: s(k.color), ..k.clone() }, if let Shape::Drawing(n, _) | Shape::Pattern(n, _) = &k.shape { DRAWINGS.get(n) } else { None })).collect();
+        let [x0, y0, w, h] = c.place; let layers: Vec<(Layer, Option<Arc<Pixels>>)> = c.layers.iter().map(|k| (Layer { color: s(k.color), ..k.clone() }, if let Shape::Drawing(n, _) | Shape::Pattern(n, _) = &k.shape { drawing::get(n) } else { None })).collect();
         for j in 0..h { for i in 0..w {
             let (x, y) = ((i as f32 + 0.5) / w as f32 * 2.0 - 1.0, (j as f32 + 0.5) / h as f32 * 2.0 - 1.0); let (mut k, mut br) = ([1.0f32; 3], 0.0f32);
-            for (c, d) in &layers { let (q, a) = c.point(*d, x, y, w as f32, h as f32); for n in 0..3 { k[n] += (q[n] - k[n]) * a } br += (c.glow - br) * a }
+            for (c, d) in &layers { let (q, a) = c.point(d.as_deref(), x, y, w as f32, h as f32); for n in 0..3 { k[n] += (q[n] - k[n]) * a } br += (c.glow - br) * a }
             let o = ((side - 1 - y0 - j) * side + x0 + i) * 4; for n in 0..3 { color[o + n] = b(k[n]) } color[o + 3] = b(br);
             if br > 0.0 { let l = LinearRgba::from(Srgba::rgb(k[0], k[1], k[2])) * br; let l = s([l.red, l.green, l.blue]); for n in 0..3 { light[o + n] = b(l[n]) } }
         } }
@@ -288,7 +279,7 @@ mod tests {
         let a = a.data.unwrap(); let px = |x: usize, y: usize| { let o = ((63 - y) * 64 + x) * 4; [a[o], a[o + 1], a[o + 2]] };
         assert_eq!(px(32, 32), [255; 3]); assert_eq!(px(42, 32), [255, 0, 0]); assert_eq!(px(54, 32), [0, 0, 255]); assert_eq!(px(0, 0), [0, 255, 0]);
     }
-    #[test] fn every_listed_drawing_exists() { for p in &cat().parts { for v in &p.variants { for d in v.fields.iter().filter(|d| d.kind == "drawing") { for o in d.options.iter().filter(|o| *o != "none") { assert!(DRAWINGS.contains_key(&format!("{}/{o}", d.folder)), "{o}") } } } } }
+    #[test] fn every_listed_drawing_exists() { for p in &cat().parts { for v in &p.variants { for d in v.fields.iter().filter(|d| d.kind == "drawing") { for o in d.options.iter().filter(|o| *o != "none") { assert!(crate::drawing::get(&format!("{}/{o}", d.folder)).is_some(), "{o}") } } } } }
     #[test] fn pattern_goes_over_the_cloth() {
         let c = cat(); let (mut u, a) = loaded(json!({"shirt": {"piece": "tshirt", "color": "#FF0000", "pattern": {"drawing": "stripes", "color": "#0000FF", "repeat": 3}}})); assert!(a.is_empty(), "{a:?}");
         let p = c.paints(&u, [0.1; 3]); let Some(Paint::Fabric(l)) = p.get("fabric_shirt") else { panic!("{:?}", p.get("fabric_shirt")) }; assert_eq!((l.len(), &l[0].shape, &l[1].shape), (2, &Shape::Full, &Shape::Pattern("pattern/stripes".into(), 3)));

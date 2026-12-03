@@ -30,8 +30,9 @@
 - [ ] Vestir pela aba Peça veste sempre os dois lados, mesmo olhando um só.
 - [x] Testar com modelos baixados da internet: dois chapéus, nariz, íris e corpete (teste 25).
 - [ ] Ter um exemplo importado de cada parte. Faltam: mão, pé, calça, calçado, luva e cabelo. **Esperando os modelos.**
-- [ ] Pôr na janela do app as opções "só neste corpo" e "sem braços".
-- [ ] Importar íris pela janela do app (hoje é pelo terminal).
+- [x] Pôr na janela do app as opções "só neste corpo" e "sem braços" (teste 33).
+- [x] Importar íris e outros desenhos pela janela do app (teste 33).
+- [ ] Apagar um desenho importado pela janela, e miniaturas na lista de desenhos.
 - [ ] Conferir a licença do modelo da íris `anime_blue` antes de publicar.
 - [ ] Testar o aviso da aba Roupa ao trocar para o masculino vestindo o corpete.
 - [ ] Corpete: três frestas finas na malha (não aparecem nas fotos) e a faixa de enfeite que ficou de fora.

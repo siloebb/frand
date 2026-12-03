@@ -1,7 +1,8 @@
 """Turns a 3D model of an iris into an image that any eye can use (iris "Ready image" field).
-Blender -b --factory-startup -P blender/scripts/import_iris.py -- model.glb name [--without Material.002] [--spin 0 0 0]
+Blender -b --factory-startup -P blender/scripts/import_iris.py -- model.glb name [--without Material.002] [--spin 0 0 0] [--out file.png]
   --without  materials left out (the sparkles, for example: the eye has its own). More than one: separate with commas
   --spin     in degrees, if the model does not look forward (-y)
+  --out      saves in this file, and not among the factory drawings (the app uses it: blender/import_drawing.sh)
 Saves blender/drawings/iris_ready/<name>.png. Then run blender/update.sh.
 The model is photographed from the front, with no light or shadow. The box around it becomes the whole image: the eye's iris (an oval) uses what fits in the oval."""
 import bpy, math, os, re, sys
@@ -9,10 +10,11 @@ from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import import_piece
 SIDE = 256
 def command_line(a):
-    src_file, name, *rest = a; without, spin = [], (0, 0, 0)
+    src_file, name, *rest = a; without, spin, out = [], (0, 0, 0), None
     while rest:
         if rest[0] == '--without': without = rest[1].split(','); rest = rest[2:]
         elif rest[0] == '--spin': spin = [float(x) for x in rest[1:4]]; rest = rest[4:]
+        elif rest[0] == '--out': out = os.path.abspath(rest[1]); rest = rest[2:]
         else: raise import_piece.Error(f'unknown option {rest[0]}')
     if not re.fullmatch(r'[a-z][a-z0-9]*(_[a-z0-9]+)*', name) or len(name) > 24 or name == 'none': raise import_piece.Error('name: lowercase letters without accents, numbers and _ (up to 24), starting with a letter')
     bpy.ops.wm.read_factory_settings(use_empty=True); objs = [o for o in import_piece.open_up(os.path.abspath(src_file)) if o.type == 'MESH']
@@ -34,8 +36,8 @@ def command_line(a):
     # the image is square: the smaller side is stretched later, with the photo's "pixel"
     sc.render.resolution_x, sc.render.resolution_y = max(1, round(SIDE * 2 * t.x / m)), max(1, round(SIDE * 2 * t.z / m)); sc.render.resolution_percentage = 100; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
     for k in ('date', 'time', 'render_time', 'frame', 'camera', 'scene', 'filename'): setattr(sc.render, 'use_stamp_' + k, False)
-    dest = os.path.normpath(os.path.join(HERE, '..', 'drawings', 'iris_ready')); os.makedirs(dest, exist_ok=True); tmp = os.path.join(dest, f'.{name}.tmp.png'); sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
-    im = bpy.data.images.load(tmp); im.scale(SIDE, SIDE); im.filepath_raw = os.path.join(dest, name + '.png'); im.file_format = 'PNG'; im.save(); os.remove(tmp)
+    dest = out or os.path.normpath(os.path.join(HERE, '..', 'drawings', 'iris_ready', name + '.png')); os.makedirs(os.path.dirname(dest), exist_ok=True); tmp = os.path.join(os.path.dirname(dest), f'.{name}.tmp.png'); sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
+    im = bpy.data.images.load(tmp); im.scale(SIDE, SIDE); im.filepath_raw = dest; im.file_format = 'PNG'; im.save(); os.remove(tmp)
     print('IRIS', name, 'meshes', [o.name for o in stays], 'outside', [o.name for o in objs if o not in stays])
 if __name__ == '__main__' and '--' in sys.argv:
     try: command_line(sys.argv[sys.argv.index('--') + 1:])

@@ -57,7 +57,7 @@ mod tests {
     /// Everything that comes from the data and shows in the panel has a translation, except the names of imported pieces.
     #[test] fn data_is_translated() {
         let m = crate::Measures::load(&crate::BODIES); let loose_res = crate::standalone::Standalones::load(); let mut miss = std::collections::BTreeSet::new(); let mut see = |x: &str| { if !x.is_empty() && !pt().contains_key(x) { miss.insert(x.to_string()); } };
-        for p in &m.cat.parts { see(&p.tab); see(&p.name); for v in &p.variants { if v.name.is_empty() { see(&crate::panel::name(&v.id)) } for f in &v.fields { if loose_res.sheet(&p.base, &v.id).is_some_and(|j| j["origin"] == "factory") { see(&f.name); for g in &f.group { see(g) } for o in &f.options { see(&crate::panel::name(o)) } } } } }
+        for p in &m.cat.parts { see(&p.tab); see(&p.name); for v in &p.variants { if v.name.is_empty() { see(&crate::panel::name(&v.id)) } for f in &v.fields { if loose_res.sheet(&p.base, &v.id).is_some_and(|j| j["origin"] == "factory") { see(&f.name); for g in &f.group { see(g) } for o in f.options.iter().filter(|o| crate::drawing::title(&f.folder, o).is_none()) { see(&crate::panel::name(o)) } } } } }
         for (k, _, _) in &m.limits { see(&crate::panel::name(k)) } for k in m.hairstyles.keys() { see(&crate::panel::name(k)) } for k in m.expressions.presets.keys() { see(&crate::panel::name(k)) }
         for b in crate::backdrop::preset_list() { see(&b.0) }
         assert!(miss.is_empty(), "{miss:?}");

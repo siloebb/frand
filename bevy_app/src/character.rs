@@ -3,15 +3,16 @@
 //!  photo.png                   taken by the app right after saving
 //!  credits.txt                 who made the pieces that ask for credit
 //!  pieces/<slot>/<piece>.frand the same files of the pieces folder, whole. Factory pieces stay out: every app has them
+//!  drawings/<folder>/<code>.frand   the same, for drawings
 //! The file may come from anyone: each piece inside goes through the same checks as a loose one (package.rs).
-use crate::{camera::CamView, frand, glb, lang::tr, measures::Measures, package::{self, Package, Rules}, sheet, standalone::Standalones, vrm, State};
+use crate::{camera::CamView, drawing::{self, Drawing}, frand, glb, lang::tr, measures::Measures, package::{self, Package, Rules}, sheet, standalone::Standalones, vrm, State};
 use bevy::{camera::RenderTarget, core_pipeline::tonemapping::Tonemapping, ecs::system::NonSendMarker, prelude::*, render::{render_resource::{TextureFormat, TextureUsages}, view::screenshot::{Screenshot, ScreenshotCaptured}}, tasks::{block_on, poll_once, IoTaskPool, Task}};
 use std::{collections::BTreeMap, fs, io::{Cursor, Read, Seek}, path::{Path, PathBuf}};
 
 pub const SHEET: &str = "sheet.json";
 pub type Files = BTreeMap<String, Vec<u8>>;
 /// `notes`: what is worth telling the person. `new`: pieces the app does not have yet.
-#[derive(Debug)] pub struct Character { pub name: String, pub photo: Option<Vec<u8>>, pub new: Vec<Package>, pub notes: Vec<String>, sheet: String }
+#[derive(Debug)] pub struct Character { pub name: String, pub photo: Option<Vec<u8>>, pub new: Vec<Package>, pub drawings: Vec<Drawing>, pub notes: Vec<String>, sheet: String }
 
 /// Everything the .frand takes, except the photo.
 pub fn pack(est: &State, med: &Measures, loose_res: &Standalones) -> Result<Files, String> {
@@ -23,6 +24,7 @@ pub fn pack(est: &State, med: &Measures, loose_res: &Standalones) -> Result<File
         if j["origin"] == "factory" { continue }
         r.insert(format!("pieces/{slot}/{id}.{}", frand::EXT), fs::read(frand::piece_file(slot, id)).map_err(|e| format!("{slot}/{id}: {e}"))?);
     }
+    for (f, i) in drawing::used(&med.cat, &est.parts) { let d = drawing::bytes(&f, &i)?; r.insert(format!("drawings/{f}/{i}.{}", frand::EXT), d); }
     if !credits.is_empty() { r.insert("credits.txt".into(), credits.concat().into_bytes()); }
     Ok(r)
 }
@@ -32,8 +34,12 @@ pub fn open(r: impl Read + Seek, name: &str, rules: &Rules) -> Result<Character,
     let mut left = package::MAX_TOTAL; let mut files = package::read_zip(r, true, &mut left)?;
     let sheet = files.remove(SHEET).and_then(|d| String::from_utf8(d).ok()).ok_or("sheet.json is missing or has an error")?;
     let j: serde_json::Value = serde_json::from_str(&sheet).map_err(|_| "sheet.json is missing or has an error")?; sheet::check(&j)?;
-    let mut c = Character { name: sheet::clean_name(name), photo: files.get("photo.png").filter(|d| package::photo_ok(d)).cloned(), new: vec![], notes: vec![], sheet };
+    let mut c = Character { name: sheet::clean_name(name), photo: files.get("photo.png").filter(|d| package::photo_ok(d)).cloned(), new: vec![], drawings: vec![], notes: vec![], sheet };
     for (n, d) in &files {
+        if let Some(place) = n.strip_prefix("drawings/").and_then(|x| x.strip_suffix(&format!(".{}", frand::EXT))) {
+            let x = drawing::open(Cursor::new(d), rules.cat, &mut left).map_err(|e| format!("{place}: {e}"))?; if format!("{}/{}", x.folder, x.id) != place { return Err(format!("{n}: it says it is {}/{}", x.folder, x.id)) }
+            if !x.exists() { c.drawings.push(x) } else if x.different() { c.notes.push(format!("there is already another drawing called {place}: the one from the app was used")) } continue
+        }
         let Some((slot, id)) = n.strip_prefix("pieces/").and_then(|x| x.strip_suffix(&format!(".{}", frand::EXT))).and_then(|x| x.split_once('/')) else { continue };
         if rules.loose_res.has(slot, id) { if different(d, slot, id, &mut left) { c.notes.push(format!("there is already another piece called {slot}/{id}: the one from the app was used")) } continue }
         let p = package::opens(Cursor::new(d), rules, &mut left).map_err(|e| format!("{slot}/{id}: {e}"))?;
@@ -52,6 +58,7 @@ impl Character {
     pub fn wear(self, loose_res: &mut Standalones, med: &mut Measures, est: &mut State) -> Result<String, String> {
         let dir = frand::folder().join("pieces"); let mut saved: Vec<PathBuf> = vec![];
         for p in &self.new { match p.install(&dir) { Ok(()) => saved.push(frand::piece_file(&p.slot, &p.id)), Err(e) => { for x in saved { let _ = fs::remove_file(x); } return Err(e) } } }
+        for (k, d) in self.drawings.iter().enumerate() { if let Err(e) = d.install(&mut med.cat) { for x in saved { let _ = fs::remove_file(x); } for x in &self.drawings[..k] { x.remove(&mut med.cat) } return Err(e) } }
         if !saved.is_empty() { *loose_res = Standalones::load(); loose_res.complete(&mut med.cat) }
         let mut notes = self.notes; notes.extend(sheet::read_in(&self.sheet, est, med)?); est.name = self.name.clone();
         Ok(if notes.is_empty() { format!("loaded: {}", self.name) } else { format!("loaded: {} ({})", self.name, notes.join("; ")) })
@@ -140,6 +147,13 @@ mod tests {
         assert!(e(SHEET, b"{").contains("sheet.json")); assert!(e(SHEET, br#"{"version": 9}"#).contains("version")); assert!(e(SHEET, br#"{"version": 2, "body": "dragon"}"#).contains("dragon"));
         for n in ["../x.json", "pieces/../x.frand", "pieces/hat/../../x.frand", "pieces/hat/a/b.frand", "pieces/x.frand", "/pieces/hat/x.frand", "other/hat/x.frand", "pieces/hat/x.exe"] { let x = e(n, b"x"); assert!(x.contains("unexpected"), "{n}: {x}") }
         assert!(e("pieces/hat/new.frand", b"junk").contains("hat/new")); let mut f = with_hat(); f.remove(SHEET); assert!(opens(&f, &m, &s).is_err());
+    }
+    #[test] fn drawing_comes_along() {
+        use crate::drawing::tests::{png, zip as z}; let (_, m, s) = app(); let one = |id: &str, px: u8| z(&[("drawing.json", format!(r#"{{"file_format":1,"folder":"iris","id":"{id}","name":"New"}}"#).into_bytes()), ("drawing.png", png(16, 16, |_, _| [px; 4]))]).into_inner();
+        let mut f = with_hat(); f.insert("drawings/iris/new_one.frand".into(), one("new_one", 200)); let c = opens(&f, &m, &s).unwrap(); assert_eq!((c.drawings.len(), c.notes.len()), (1, 0)); assert_eq!(c.drawings[0].id, "new_one");
+        f.insert("drawings/iris/rays.frand".into(), one("rays", 200)); let c = opens(&f, &m, &s).unwrap(); assert_eq!(c.drawings.len(), 1); assert!(c.notes[0].contains("another drawing"), "the app's own stays");
+        f.insert("drawings/iris/other.frand".into(), one("new_one", 200)); assert!(opens(&f, &m, &s).unwrap_err().contains("it says it is"));
+        for n in ["drawings/../x.frand", "drawings/iris/a/b.frand", "drawings/x.frand"] { let mut f = with_hat(); f.insert(n.into(), b"x".to_vec()); assert!(opens(&f, &m, &s).unwrap_err().contains("unexpected"), "{n}") }
     }
     /// A small file that unpacks into something huge stops, even hidden one zip inside the other.
     #[test] fn bomb_inside_a_piece() {

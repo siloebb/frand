@@ -50,6 +50,7 @@ impl Standalones {
             Some(p) => if !p.variants.iter().any(|v| v.id == *id) { p.variants.push(Variant::load(j)) }
             None => eprintln!("PIECE {s}/{id}: the slot does not exist"),
         } }
+        crate::drawing::complete(cat);
     }
     /// Does the piece go on this body? "none" always does.
     pub fn fits(&self, model: &str, slot: &str, piece: &str) -> bool { !self.has(base(slot), piece) || self.file(model, slot, piece).is_some() }

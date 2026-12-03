@@ -4,7 +4,7 @@
 //!  cargo run --offline -- --test DIR    no window: takes the check photos into DIR and exits
 mod standalone; mod camera;
 mod cel; mod body; mod character;
-mod expression; mod frand; mod glb; mod vrm;
+mod drawing; mod expression; mod frand; mod glb; mod vrm;
 mod sheet; mod backdrop; mod importer;
 mod lang; mod package; mod visual;
 mod measures; mod spring; mod panel; mod parts; mod trim; mod piece_view;

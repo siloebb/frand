@@ -17,8 +17,8 @@ fn num(j: &Value, a: f64, z: f64, who: &str) -> Result<f64, String> { j.as_f64()
 fn color(j: &Value) -> bool { j.as_str().is_some_and(|t| t.len() == 7 && t.starts_with('#') && t[1..].chars().all(|c| c.is_ascii_hexdigit())) }
 fn listing<'a>(j: &'a Value, max: usize, who: &str) -> Result<&'a Vec<Value>, String> { j.as_array().filter(|x| x.len() <= max).ok_or(format!("{who} has an error")) }
 
-/// pieces/<slot>/<piece>.frand, inside a character.
-fn piece_inside(n: &str) -> bool { let p: Vec<&str> = n.split('/').collect(); p.len() == 3 && p[0] == "pieces" && letters(p[1], 40, "-") && p[2].strip_suffix(".frand").is_some_and(|x| letters(x, 30, "_")) }
+/// pieces/<slot>/<piece>.frand or drawings/<folder>/<code>.frand, inside a character.
+fn piece_inside(n: &str) -> bool { let p: Vec<&str> = n.split('/').collect(); p.len() == 3 && ["pieces", "drawings"].contains(&p[0]) && letters(p[1], 40, if p[0] == "pieces" { "-" } else { "_" }) && p[2].strip_suffix(".frand").is_some_and(|x| letters(x, 30, "_")) }
 /// `character`: it may have whole pieces inside. `left`: how much may still be unpacked, counting the zips inside the zip.
 pub fn read_zip(r: impl Read + Seek, character: bool, left: &mut u64) -> Result<BTreeMap<String, Vec<u8>>, String> {
     let mut z = zip::ZipArchive::new(r).map_err(|_| "it is not a .frand file".to_string())?; let mut v = BTreeMap::new();

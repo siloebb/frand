@@ -1,6 +1,7 @@
 //! The .frand files: everything the app shows comes from them. Each is a zip, read without unpacking anything to disk.
 //!  assets/frand/bodies/<kind>.frand           body.json and, if it has them, body.glb, character.json, sockets.json and drawings
 //!  assets/frand/pieces/<slot>/<piece>.frand   piece.json, <body>.glb and <body>.json
+//!  assets/frand/drawings/<folder>/<code>.frand   drawings that came later (drawing.rs)
 //! Bevy loads the models by "frand://pieces/hat/straw.frand/male_body.glb" (the reader is at the end).
 use bevy::asset::io::{AssetReader, AssetReaderError, AssetSourceBuilder, PathStream, Reader, VecReader};
 use serde_json::Value;
@@ -57,6 +58,10 @@ pub fn character(chain: &[String]) -> Value {
     let mut r = serde_json::Map::new();
     for id in chain.iter().rev() { if let Some(Value::Object(j)) = read_json(&body_file(id), "character.json") { r.extend(j) } }
     Value::Object(r)
+}
+/// The drawings that came later: folder, code and file.
+pub fn loose_drawings() -> Vec<(String, String, PathBuf)> {
+    let mut r: Vec<_> = fs::read_dir(folder().join("drawings")).into_iter().flatten().flatten().flat_map(|s| { let f = s.file_name().to_string_lossy().to_string(); listing(&s.path()).into_iter().map(move |(id, p)| (f.clone(), id, p)) }).collect(); r.sort(); r
 }
 /// The drawings of every body: "iris/rays" -> png.
 pub fn drawings() -> Vec<(String, Vec<u8>)> {
