@@ -1,5 +1,7 @@
 # Teste 16: desenho na íris e formas de pupila (02/12/2026)
 
+> Mudou no [teste 27](27-so-frand.md): os desenhos vão dentro do `human_body.frand`. Apagar o PNG e rodar o `update.sh` já tira a opção; não há mais cópia para apagar à mão.
+
 **Resposta: funciona** nos dois corpos e nos quatro olhos, no Blender e no Bevy.
 
 - **Pôr um desenho seu:** salve um PNG (8 bits) em `blender/drawings/iris/` ou `blender/drawings/pupil/` e gere de novo. O nome do arquivo vira opção no painel. Colorido, cinza, com ou sem transparência, de qualquer tamanho.

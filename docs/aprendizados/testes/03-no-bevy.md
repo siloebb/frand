@@ -1,5 +1,7 @@
 # Teste 3: no Bevy 0.20.1 (02/12/2026)
 
+> O exportador mudou no [teste 27](27-so-frand.md): hoje é o `export_body.py`, e tudo vira `.frand`.
+
 **Resposta: funciona.** Corpo, 42 peças, 65 ossos, shape keys e a animação do corpo vão num arquivo só (`character.glb`, 1,5 MB).
 
 | Pergunta | Resultado |
