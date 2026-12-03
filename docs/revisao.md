@@ -1,10 +1,10 @@
 # Revisão técnica do projeto (`frand2`)
 
-Revisão do estado do repositório até o commit `8d26c16` (*Pecas importadas balancam: correntes pela malha, pernas empurram o pano, capa e cauda de exemplo*).
+Revisão original sobre o commit `8d26c16`, atualizada após os ajustes do commit `1d33057`.
 
 - **Build Rust (`cargo check --offline --all-targets`):** OK (0 erros, 0 avisos de compilação).
-- **Testes unitários (`cargo test --offline`):** 44/44 passando em 0,01s.
-- **Linter (`cargo clippy --offline --all-targets`):** falha com **4 erros** (`approx_constant`) e **17 avisos** (`too_many_arguments`, `type_complexity`, `possible_missing_else`, `if_same_then_else`).
+- **Testes unitários (`cargo test --offline`):** 44/44 passando em 0,02s.
+- **Linter (`cargo clippy --offline --all-targets`):** OK (**0 erros**, 16 avisos: `too_many_arguments`, `type_complexity`, `chunks_exact_to_as_chunks`, `possible_missing_else`).
 
 ---
 
@@ -31,7 +31,7 @@ Revisão do estado do repositório até o commit `8d26c16` (*Pecas importadas ba
   - `bevy_teste/src/camera.rs:77`
 - [x] **Aviso `clippy::if_same_then_else`** em `bevy_teste/src/mola.rs:53` (`else if x.lado == Vec3::ZERO { n } else if n.dot(x.lado) > 0.0 { n }` unificado com `||`).
 - [ ] **Aviso `clippy::possible_missing_else`** em `bevy_teste/src/main.rs:493` (dois `if` colados na mesma linha).
-- [ ] **15 avisos de `too_many_arguments` / `type_complexity`** em systems do Bevy (`main.rs`, `camera.rs`), que podem ser resolvidos com `type` aliases ou `SystemParam` (ou `#[allow(...)]` pontual se preferir manter simples).
+- [ ] **12 avisos de `too_many_arguments` (7) / `type_complexity` (5) e 3 de `chunks_exact_to_as_chunks`** (`main.rs`, `camera.rs`, `partes.rs`, `recorte.rs`), que podem ser resolvidos com `type` aliases, `SystemParam` ou `as_chunks` (ou `#[allow(...)]` pontual se preferir manter simples).
 
 ### 2. Física de molas (`bevy_teste/src/mola.rs`)
 - [ ] **Injeção de velocidade pelo `SOBE` (`mola.rs:65-81`):** `sobe[j]` é somado diretamente em `q` antes do cálculo `c[j].vel = (q - p.pos) / h`. Isso converte o deslocamento propagado do filho em velocidade extra no pai no substep seguinte, o que explica o tremor quando `SOBE` sobe e pode contribuir para "pulinhos" de 1 quadro.
