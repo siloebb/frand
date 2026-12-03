@@ -1,0 +1,23 @@
+{
+ "id": "cauboi",
+ "slot": "chapeu",
+ "nome": "Caubói",
+ "cobre": [],
+ "serve_em": [
+  "human_body"
+ ],
+ "campos": [
+  {
+   "nome": "Tinta",
+   "tipo": "cor",
+   "padrao": "#FFFFFF",
+   "id": "cor",
+   "grupo": [],
+   "canal": "cor",
+   "alvos": [
+    "tx-cauboi-scene-root"
+   ],
+   "paleta": false
+  }
+ ]
+}

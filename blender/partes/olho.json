@@ -10,7 +10,8 @@
       {"desenho": "iris.desenho", "cor": "iris.cor_desenho", "em": [0, 0, 0.88, 0.89], "brilho": "iris.incandescencia"},
       {"elipse": [0, -0.52, 0.6, 0.3], "cor": "iris.luz", "brilho": "iris.incandescencia"},
       {"fora": [0, 0, 0.88, 0.89], "cor": "iris.aro"},
-      {"desenho": "pupila.forma", "cor": "pupila.cor", "em": [0, 0.06, 0.4375, 0.5], "escala": "pupila.tamanho"}
+      {"desenho": "pupila.forma", "cor": "pupila.cor", "em": [0, 0.06, 0.4375, 0.5], "escala": "pupila.tamanho"},
+      {"desenho": "iris.imagem", "cor": "iris.tinta", "em": [0, 0, 1, 1], "brilho": "iris.incandescencia"}
     ]
   },
   "campos": {
@@ -23,6 +24,8 @@
         "aro": {"nome": "Aro", "tipo": "cor", "padrao": "#0A2A33"},
         "desenho": {"nome": "Desenho", "tipo": "desenho", "pasta": "iris", "padrao": "nenhum"},
         "cor_desenho": {"nome": "Cor do desenho", "tipo": "cor", "padrao": "#FFFFFF"},
+        "imagem": {"nome": "Imagem pronta", "tipo": "desenho", "pasta": "iris_pronta", "padrao": "nenhum"},
+        "tinta": {"nome": "Tinta da imagem", "tipo": "cor", "padrao": "#FFFFFF"},
         "incandescencia": {"nome": "Incandescência", "tipo": "numero", "padrao": 0, "min": 0, "max": 1}
       }
     },

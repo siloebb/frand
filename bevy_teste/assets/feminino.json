@@ -777,6 +777,39 @@
        "paleta": true
       },
       {
+       "nome": "Imagem pronta",
+       "tipo": "desenho",
+       "pasta": "iris_pronta",
+       "padrao": "nenhum",
+       "id": "iris.imagem",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "anime_azul"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Tinta da imagem",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "iris.tinta",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
        "nome": "Incandescência",
        "tipo": "numero",
        "padrao": 0,
@@ -996,6 +1029,39 @@
        "tipo": "cor",
        "padrao": "#FFFFFF",
        "id": "iris.cor_desenho",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Imagem pronta",
+       "tipo": "desenho",
+       "pasta": "iris_pronta",
+       "padrao": "nenhum",
+       "id": "iris.imagem",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "anime_azul"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Tinta da imagem",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "iris.tinta",
        "grupo": [
         "Íris"
        ],
@@ -1235,6 +1301,39 @@
        "paleta": true
       },
       {
+       "nome": "Imagem pronta",
+       "tipo": "desenho",
+       "pasta": "iris_pronta",
+       "padrao": "nenhum",
+       "id": "iris.imagem",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "anime_azul"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Tinta da imagem",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "iris.tinta",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
        "nome": "Incandescência",
        "tipo": "numero",
        "padrao": 0,
@@ -1454,6 +1553,39 @@
        "tipo": "cor",
        "padrao": "#FFFFFF",
        "id": "iris.cor_desenho",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Imagem pronta",
+       "tipo": "desenho",
+       "pasta": "iris_pronta",
+       "padrao": "nenhum",
+       "id": "iris.imagem",
+       "grupo": [
+        "Íris"
+       ],
+       "canal": "pintura",
+       "opcoes": [
+        "nenhum",
+        "anime_azul"
+       ],
+       "alvos": [
+        "iris"
+       ],
+       "paleta": true
+      },
+      {
+       "nome": "Tinta da imagem",
+       "tipo": "cor",
+       "padrao": "#FFFFFF",
+       "id": "iris.tinta",
        "grupo": [
         "Íris"
        ],
@@ -3059,6 +3191,17 @@
        0.5
       ],
       "escala": "pupila.tamanho"
+     },
+     {
+      "desenho": "iris.imagem",
+      "cor": "iris.tinta",
+      "em": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "brilho": "iris.incandescencia"
      }
     ]
    }

@@ -6,14 +6,14 @@ A ficha.json diz o que a peca e:
   "id": "capa"                          codigo da peca; sem isso, sai do nome
   "serve_em": ["human_body"]            tipos de corpo em que ela vai
   "balanca": false | {"parte_de_baixo": 0.85}      sem isso, decide sozinho
-  "prende", "cobre", "mostra_pele", "tamanho", "gira", "move"     como as opcoes de importar_peca.py
+  "prende", "cobre", "mostra_pele", "assenta", "tamanho", "gira", "move"     como as opcoes de importar_peca.py
   "campos": [{"material": "Barra", "nome": "Barra dourada", "padrao": "#E0B020"}]      muda o nome ou a cor de fabrica do campo desse material
 
 Dentro do .frand: peca.json, original.glb, foto.png e, para cada corpo, <corpo>.glb e (se precisar) <corpo>.json."""
 import bpy, json, os, re, shutil, subprocess, sys, tempfile, zipfile
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI) if AQUI not in sys.path else None
 FORMATO = 1
-CHAVES = {'nome', 'id', 'slot', 'feita_para', 'serve_em', 'balanca', 'prende', 'cobre', 'mostra_pele', 'tamanho', 'gira', 'move', 'campos'}
+CHAVES = {'nome', 'id', 'slot', 'feita_para', 'serve_em', 'balanca', 'prende', 'cobre', 'mostra_pele', 'assenta', 'tamanho', 'gira', 'move', 'campos'}
 class Erro(Exception): pass
 def tipos():
     d = os.path.join(AQUI, '..', 'tipos_de_corpo'); r = {}
@@ -28,6 +28,7 @@ def opcoes(f):
     if f.get('prende'): r += ['--prende', f['prende']]
     if 'cobre' in f: r += ['--cobre', ','.join(f['cobre']) or 'nada']
     if f.get('mostra_pele'): r += ['--mostra-pele']
+    if f.get('assenta'): r += ['--assenta']
     b = f.get('balanca')
     if b is False: r += ['--balanca', 'nao']
     elif isinstance(b, dict): r += ['--balanca', str(b['parte_de_baixo'])]

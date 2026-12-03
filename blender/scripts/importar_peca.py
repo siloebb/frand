@@ -8,6 +8,7 @@ No painel do Blender: aba "Pecas" > "Importar peca". Pelo terminal, com o modelo
     --cobre pe                partes do corpo que somem com a peca vestida; "nada" para nenhuma. Sem isso, o normal da parte
     --mostra-pele             nao esconde a pele de baixo (saia larga, roupa transparente)
     --balanca nao             o que balanca. Sem isso, decide sozinho: cabelo que cai e saia. Um numero de 0 a 1: essa parte da altura, de baixo para cima
+    --assenta                 nariz, orelha, mao, pe: puxa a beirada da peca para a pele em volta do encaixe, e o resto vai junto (modelo que abracava outro rosto)
     --troca                   pode por por cima de uma peca importada com o mesmo nome
 
 Parte de roupa, cabelo ou acessorio: qualquer malha serve.
@@ -22,7 +23,9 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); PASTA = os.environ.get('PECAS
 if AQUI not in sys.path: sys.path.insert(0, AQUI)
 import importadas, balanco
 ENCAIXES, SEM_IMPORTAR, LIMITE = ('nariz', 'orelha', 'mao', 'pe'), ('olho', 'boca'), 20000
+LADO_DA_IMAGEM = 512      # o boneco e pequeno na tela: com 1024, um chapeu passava de 1,7 MB por corpo
 NORMAL_DA_PARTE = {'sobrancelha': 'Head', 'chapeu': 'Head', 'oculos': 'Head', 'costas': 'Spine2'}      # cabelo: Head; o resto veste o corpo
+SEM_NOME = re.compile(r'(none|mat|material|default.*|lambert|initialshadinggroup|scene-root)(-?\d+)?')      # nomes que os programas dao sozinhos
 class Erro(Exception): pass
 def osso(n): return n.split(':')[-1].replace('_forma', '')
 def partes_do_projeto():
@@ -74,10 +77,10 @@ def imagem_de(m):
         fila += [l.from_node for s in n.inputs for l in s.links]
     return None, False
 def textura(im, nome, alfa):
-    """Copia quadrada, de lado 2, 4, 8... ate 1024, guardada dentro do arquivo da peca."""
+    """Copia quadrada, de lado 2, 4, 8... ate LADO_DA_IMAGEM, guardada dentro do arquivo da peca."""
     import numpy as np
     if not im.has_data and not im.size[0]: raise Erro(f'a imagem {im.name} nao abriu')
-    c = im.copy(); L = min(1024, 2 ** math.ceil(math.log2(max(c.size[0], c.size[1], 4)))); c.scale(L, L)
+    c = im.copy(); L = min(LADO_DA_IMAGEM, 2 ** math.ceil(math.log2(max(c.size[0], c.size[1], 4)))); c.scale(L, L)
     a = np.empty(L * L * 4, 'f4'); c.pixels.foreach_get(a); a = a.reshape(-1, 4)
     if not alfa: a[:, 3] = 1
     if nome in bpy.data.images: bpy.data.images[nome].name = 'velha-' + nome      # a peca antiga, que esta sendo trocada
@@ -87,7 +90,7 @@ def cor_de(m):
     b = next((n for n in (m.node_tree.nodes if m.node_tree else []) if n.type == 'BSDF_PRINCIPLED'), None)
     return tuple(b.inputs['Base Color'].default_value)[:3] if b else tuple(m.diffuse_color)[:3]
 
-def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True, troca=False, antes=Matrix(), balanca=None):
+def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True, troca=False, antes=Matrix(), balanca=None, assenta=False):
     """objs: malhas da cena, ja no lugar. balanca: None (decide sozinho), False ou um numero de 0 a 1. Devolve a lista de avisos."""
     avisos, P = [], partes_do_projeto(); malhas = [o for o in objs if o.type == 'MESH']
     if parte not in P: raise Erro(f"a parte '{parte}' nao existe. As que existem: {', '.join(P)}")
@@ -161,6 +164,7 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
         if not n_: raise Erro('a peca e fechada: ela precisa ter um buraco, virado para o corpo')
         k = importadas.o_anel(n_, co, cen, raio)
         if k is None: raise Erro('nenhum buraco da peca esta perto do encaixe, com tamanho parecido. Ponha a peca no lugar, com o buraco virado para o corpo')
+        if assenta: avisos.append(f'a beirada foi assentada na pele: o ponto que mais andou, {assentar(bm, n_[k], anel):.3f}')
         if len(n_) > 1: avisos.append(f'a peca tem {len(n_)} buracos: usei o que combina com o corpo, os outros ficam abertos')
     # 3. o que cada ponto tem da pele: pesos e distancia
     pts, faces, pesos = pele(); bvh = BVHTree.FromPolygons(pts, faces); W, folga, na_cabeca = [], [], []
@@ -214,6 +218,7 @@ def guardar(objs, parte, nome, titulo='', prende=None, cobre=None, esconde=True,
         if im and sem_uv: raise Erro(f'o material {rot} tem imagem, mas a malha nao tem UV')
         d = dict(id=k, nome=rot[:1].upper() + rot[1:], cor=hexa(cor_de(m)))
         if encaixe and (m is None or limpo(rot).startswith('pele') or limpo(rot).startswith('skin')): d['pele'] = True
+        elif encaixe and not im and SEM_NOME.fullmatch(limpo(rot)): d['pele'] = True; avisos.append(f'o material "{rot}" nao diz o que e: ele segue a cor da pele')
         elif im: d['textura'] = f'tx-{limpo(nome)}-{k}'; imgs.append(textura(im, d['textura'], alfa))
         lista.append(d)
     for f in bm.faces: f.material_index = ordem.index(f.material_index)
@@ -274,6 +279,23 @@ def le_chaves(o, base, M, vs, cl, dg):
         for a, b, v in zip(base.vertices, me.vertices, vs): v[cl[nome]] = M.to_3x3() @ (b.co - a.co)
         bpy.data.meshes.remove(me); achou.add(nome)
     return achou
+def assentar(bm, borda, anel):
+    """Puxa a beirada da peca para a superficie da pele em volta do encaixe. O resto vai junto, entao a peca continua com a mesma altura em cima da pele. Devolve quanto andou o ponto que mais andou."""
+    import numpy as np
+    A = [Vector(p) for p in anel['pontos']]; c = Vector(anel['centro']); n = sum(((a - c).cross(b - c) for a, b in zip(A, A[1:] + A[:1])), Vector()).normalized(); u = n.orthogonal().normalized(); v = n.cross(u)
+    def lugar(p): d = (p - c) / anel['raio']; return d.dot(u), d.dot(v), d.dot(n)
+    def curva(ps):      # superficie lisa que passa pelos pontos
+        q = np.array(ps); m = lambda x, y: np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], -1); k = np.linalg.lstsq(m(q[:, 0], q[:, 1]), q[:, 2], rcond=None)[0]
+        return lambda x, y: float(m(np.float64(x), np.float64(y)) @ k)
+    pele_, dela = curva([lugar(p) for p in A]), curva([lugar(bm.verts[i].co) for i in borda]); L = [lugar(x.co) for x in bm.verts]
+    sobra = [(L[i][0], L[i][1], pele_(*L[i][:2]) - L[i][2] - (pele_(*L[i][:2]) - dela(*L[i][:2]))) for i in borda]; maior = 0      # o que a curva lisa nao pega
+    na_borda = set(borda)
+    for x, (a, b, h) in zip(bm.verts, L):
+        m = pele_(a, b) - dela(a, b); pesos = sorted(((a - s[0]) ** 2 + (b - s[1]) ** 2, s[2]) for s in sobra)[:4]; d = pesos[0][0] ** .5
+        if x.index in na_borda: m = pele_(a, b) - h
+        else: w = [1 / (y[0] + 1e-9) for y in pesos]; m += sum(k * y[1] for k, y in zip(w, pesos)) / sum(w) * max(0, 1 - d / .5) ** 2
+        x.co += n * (m * anel['raio']); maior = max(maior, abs(m) * anel['raio'])
+    return maior
 def pontos_da_cabeca():
     c = bpy.data.objects['Corpo'].data; k = next(i for i, m in enumerate(c.materials) if m.name == 'parte_cabeca'); return [c.vertices[i].co for i in {i for p in c.polygons if p.material_index == k for i in p.vertices}]
 def linha_de_comando(a):
@@ -281,7 +303,7 @@ def linha_de_comando(a):
     arq, parte, nome, *resto = a; op, k = {}, 0
     while k < len(resto):
         n = resto[k]
-        if n in ('--mostra-pele', '--troca'): op[n] = True; k += 1
+        if n in ('--mostra-pele', '--troca', '--assenta'): op[n] = True; k += 1
         elif n in ('--titulo', '--prende', '--escala', '--cobre', '--balanca'): op[n] = resto[k + 1]; k += 2
         elif n in ('--gira', '--move'): op[n] = [float(x) for x in resto[k + 1:k + 4]]; k += 4
         else: raise Erro(f'nao conheco {n}')
@@ -293,7 +315,7 @@ def linha_de_comando(a):
     if balanca is not None:
         if balanca != 'nao' and not (re.fullmatch(r'[01]?\.?\d+', balanca) and 0 < float(balanca) <= 1): raise Erro('--balanca: nao, ou um numero de 0 a 1')
         balanca = balanca != 'nao' and float(balanca)
-    return guardar(abrir(arq), parte, nome, op.get('--titulo', ''), op.get('--prende'), cobre, '--mostra-pele' not in op, '--troca' in op, M, balanca)
+    return guardar(abrir(arq), parte, nome, op.get('--titulo', ''), op.get('--prende'), cobre, '--mostra-pele' not in op, '--troca' in op, M, balanca, '--assenta' in op)
 if __name__ == '__main__' and '--' in sys.argv:
     try:
         for x in linha_de_comando(sys.argv[sys.argv.index('--') + 1:]): print('AVISO', x)

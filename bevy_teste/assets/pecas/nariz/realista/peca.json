@@ -1,0 +1,10 @@
+{
+ "id": "realista",
+ "slot": "nariz",
+ "nome": "Realista",
+ "cobre": [],
+ "serve_em": [
+  "human_body"
+ ],
+ "campos": []
+}

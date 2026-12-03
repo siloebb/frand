@@ -24,6 +24,8 @@
 - [x] Cabelo, roupa e acessório importados balançam (teste 20).
 - [ ] Vestido justo: a perna ainda aparece um pouco na barra.
 - [ ] Aproveitar os ossos de mola que o modelo já traz (VRoid).
-- [ ] Importar olho, boca e sobrancelha.
+- [x] Importar sobrancelha (teste 23).
+- [ ] Importar olho (dividido em forma, esclera e íris) e boca.
+- [ ] Aba Peça: arrumar o visual e pôr um botão de ver ao lado de cada peça.
 - [ ] **Próxima sugerida:** testar com um modelo baixado da internet.
 - [ ] Textura nas roupas de fábrica.

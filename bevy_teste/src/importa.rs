@@ -6,12 +6,13 @@ use std::{io::{BufRead, BufReader}, path::{Path, PathBuf}, process::{Command, St
 
 pub const TIPOS: [&str; 5] = ["glb", "gltf", "fbx", "obj", "blend"];
 pub const FRAND: &str = "frand";
+const COSTURADAS: [&str; 4] = ["nariz", "orelha", "mao", "pe"];
 #[derive(Clone, Copy, PartialEq, Debug)] enum Balanco { Sozinho, Nao, Baixo }
 #[derive(Debug, PartialEq)] enum Aviso { Passo(String), Nota(String), Erro(String), Pronto }
 #[derive(Resource)]
-pub struct Importa { pub arquivo: String, pub parte: String, pub titulo: String, tamanho: f32, gira: [f32; 3], move_: [f32; 3], balanco: Balanco, baixo: f32, escolher: bool, janela: Option<Task<Option<PathBuf>>>, obra: Option<Obra>, pub recado: String, notas: Vec<String>, deu_erro: bool, pub pacote: Option<Pacote>, foto: Option<egui::TextureHandle>, abrir: bool }
+pub struct Importa { pub arquivo: String, pub parte: String, pub titulo: String, tamanho: f32, gira: [f32; 3], move_: [f32; 3], balanco: Balanco, baixo: f32, assenta: bool, escolher: bool, janela: Option<Task<Option<PathBuf>>>, obra: Option<Obra>, pub recado: String, notas: Vec<String>, deu_erro: bool, pub pacote: Option<Pacote>, foto: Option<egui::TextureHandle>, abrir: bool }
 struct Obra { slot: String, nome: String, passo: String, ouve: Mutex<Receiver<Aviso>> }
-impl Default for Importa { fn default() -> Self { Self { arquivo: String::new(), parte: "chapeu".into(), titulo: String::new(), tamanho: 1.0, gira: [0.0; 3], move_: [0.0; 3], balanco: Balanco::Sozinho, baixo: 0.85, escolher: false, janela: None, obra: None, recado: String::new(), notas: vec![], deu_erro: false, pacote: None, foto: None, abrir: false } } }
+impl Default for Importa { fn default() -> Self { Self { arquivo: String::new(), parte: "chapeu".into(), titulo: String::new(), tamanho: 1.0, gira: [0.0; 3], move_: [0.0; 3], balanco: Balanco::Sozinho, baixo: 0.85, assenta: false, escolher: false, janela: None, obra: None, recado: String::new(), notas: vec![], deu_erro: false, pacote: None, foto: None, abrir: false } } }
 
 /// Codigo da peca, tirado do nome escrito: vira nome de pasta, entao so letras simples, numeros e _.
 pub fn codigo(t: &str) -> String {
@@ -33,6 +34,7 @@ impl Importa {
         let n = |x: f32| format!("{x:.4}"); let mut r = vec!["--titulo".to_string(), self.titulo.trim().to_string()];
         if self.tamanho != 1.0 { r.extend(["--escala".into(), n(self.tamanho)]) }
         for (k, v) in [("--gira", self.gira), ("--move", self.move_)] { if v != [0.0; 3] { r.push(k.into()); r.extend(v.map(n)) } }
+        if self.assenta && COSTURADAS.contains(&self.parte.as_str()) { r.push("--assenta".into()) }
         match self.balanco { _ if self.parte == "sobrancelha" => {} Balanco::Sozinho => {} Balanco::Nao => r.extend(["--balanca".into(), "nao".into()]), Balanco::Baixo => r.extend(["--balanca".into(), format!("{:.2}", self.baixo)]) }
         r
     }
@@ -132,7 +134,7 @@ pub fn aba(ui: &mut egui::Ui, im: &mut Importa, est: &Estado, med: &Medidas) {
         let nome = |b: &str| med.cat.parte(b).map(|p| if p.aba == "Cabelo" { format!("Cabelo: {}", p.nome.to_lowercase()) } else { p.nome.clone() }).unwrap_or_default();
         egui::ComboBox::from_id_salt("importa_parte").width(ui.available_width()).selected_text(nome(&im.parte)).show_ui(ui, |ui| for p in med.cat.partes.iter().filter(|p| da_para_importar(p)) { ui.selectable_value(&mut im.parte, p.base.clone(), nome(&p.base)); });
         ui.label(RichText::new(format!("O modelo deve estar no lugar certo do corpo {}. No outro corpo ele se ajusta sozinho.", est.corpo)).color(cinza));
-        if ["nariz", "orelha", "mao", "pe"].contains(&im.parte.as_str()) { ui.label(RichText::new(if im.parte == "nariz" { "A malha precisa de um buraco virado para o corpo." } else { "A malha precisa de um buraco virado para o corpo. Faça só o lado esquerdo dele." }).color(cinza)); }
+        if COSTURADAS.contains(&im.parte.as_str()) { ui.label(RichText::new(if im.parte == "nariz" { "A malha precisa de um buraco virado para o corpo." } else { "A malha precisa de um buraco virado para o corpo. Faça só o lado esquerdo dele." }).color(cinza)); ui.checkbox(&mut im.assenta, "Assentar a borda na pele"); ui.label(RichText::new("Ligue se a borda do modelo foi feita para outro rosto ou corpo.").color(cinza)); }
         if im.parte == "sobrancelha" { ui.label(RichText::new("Faça só o lado esquerdo dele, encostado na testa. As expressões que o modelo não tiver são feitas sozinhas.").color(cinza)); } else {
         titulo(ui, "Balanço");
         ui.horizontal(|ui| for (b, t) in [(Balanco::Sozinho, "Decide sozinho"), (Balanco::Nao, "Não balança"), (Balanco::Baixo, "Parte de baixo")] { if ui.add(egui::Button::new(t).selected(im.balanco == b)).clicked() { im.balanco = b } });

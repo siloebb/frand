@@ -325,7 +325,8 @@ const TIPOS: [(&str, &[(&str, f32)]); 6] = [("normal", &[]), ("crianca", &[("alt
     ("magro", &[("barriga", 0.75), ("quadril", 0.85), ("perna_gross", 0.75), ("braco_gross", 0.7), ("ombro", 0.85)])];
 const MISTURAS: [(&str, [&str; 4]); 4] = [("mistA", ["normal", "reta", "fino", "rabo"]), ("mistB", ["repicada", "repicada", "longo", "longo"]), ("mistC", ["rente", "nenhuma", "nenhuma", "nenhuma"]), ("mistD", ["normal", "lado", "chanel", "rabo"])];
 const LOOKS: [&[&str]; 4] = [&["camisa/camiseta", "calca/calca", "calcado/sapato"], &["camisa/manga_longa", "calca/saia", "calcado/bota"], &["camisa/regata", "calca/bermuda", "calcado/bota", "luva/luva"], &["camisa/manga_longa", "calca/calca", "calcado/bota", "luva/luva"]];
-const IRIS: [(&str, &str); 6] = [("raios", r##"{"olho": {"peca": "anime", "iris": {"desenho": "raios", "cor_desenho": "#BFFFE8"}}}"##),
+const IRIS: [(&str, &str); 8] = [("pronta", r##"{"olho": {"peca": "anime", "iris": {"imagem": "anime_azul"}}}"##), ("pronta_rosa", r##"{"olho": {"peca": "amendoado", "iris": {"imagem": "anime_azul", "tinta": "#FF9AD0"}}}"##),
+    ("raios", r##"{"olho": {"peca": "anime", "iris": {"desenho": "raios", "cor_desenho": "#BFFFE8"}}}"##),
     ("gato", r##"{"olho": {"peca": "bravo", "iris": {"desenho": "raios", "cor_desenho": "#7A3A00", "cima": "#B06A10", "baixo": "#FFD040", "luz": "#FFF0A0", "aro": "#4A2000"}, "pupila": {"forma": "gato", "tamanho": 1.6}}}"##),
     ("coracao", r##"{"olho": {"peca": "redondo", "iris": {"cima": "#7A1050", "baixo": "#FF70B0", "luz": "#FFD0E8", "desenho": "brilhos"}, "pupila": {"forma": "coracao", "cor": "#D01050", "tamanho": 1.3}}}"##),
     ("estrela", r##"{"olho": {"peca": "amendoado", "iris": {"cima": "#102070", "baixo": "#4090FF", "luz": "#C0E0FF", "desenho": "aneis"}, "pupila": {"forma": "estrela", "cor": "#FFE040", "tamanho": 1.3}}}"##),
@@ -523,7 +524,7 @@ fn roda_teste(mut c: Commands, mut r: ResMut<Roteiro>, mut est: ResMut<Estado>, 
     }
     let da_ficha = f.nome.strip_prefix("ficha_").map(str::to_string);
     est.rosto = f.rosto.iter().map(|x| (x.0.to_string(), x.1)).collect();
-    if let Some(x) = f.nome.strip_prefix("expr_") { let p: Vec<&str> = x.split('-').collect(); est.rosto = med.expressoes.prontas[p[0]].clone(); cat.veste(&mut est.partes, "sobrancelha", p[1]); if x.ends_with("fala") { est.rosto.insert("boca_A".into(), 1.0); } if x.ends_with("pisca") { for k in ["piscar_E", "piscar_D"] { est.rosto.insert(k.into(), 0.6); } } }
+    if let Some(x) = f.nome.strip_prefix("expr_") { let p: Vec<&str> = x.split('-').collect(); est.rosto = med.expressoes.prontas[p[0]].clone(); cat.veste(&mut est.partes, "sobrancelha", p[1]); if let Ok(i) = std::env::var("IRIS_FOTO") { for s in ["olho_E", "olho_D"] { let d = cat.campos(&est.partes, s).into_iter().find(|d| d.id == "iris.imagem").cloned().unwrap(); let v = Valor::Opcao(d.opcoes.iter().position(|o| *o == i).unwrap()); est.partes.get_mut(s).unwrap().por(&d, v) } } if x.ends_with("fala") { est.rosto.insert("boca_A".into(), 1.0); } if x.ends_with("pisca") { for k in ["piscar_E", "piscar_D"] { est.rosto.insert(k.into(), 0.6); } } }
     if let Some((_, x)) = f.nome.rsplit_once("_f") && let Ok(n) = x.parse::<f32>() { for (s, u) in est.partes.iter_mut() { if s.starts_with("cabelo-") { u.valores.insert("movimento".into(), Valor::Numero(n / 100.0)); } } }
     if let Some(x) = f.nome.strip_prefix("olho_") { // olho_<receita>-...: propriedades e olhar
         let j: serde_json::Value = match x.split('-').next().unwrap() {
