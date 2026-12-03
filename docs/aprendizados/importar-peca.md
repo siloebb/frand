@@ -72,6 +72,9 @@ As opções (escala, giro, lugar, osso...) estão no começo de [import_piece.py
 - O campo **Osso** troca o jeito de grudar: `body` (dobra com a pele) ou um osso, como `LeftHand`.
 - Os dois pares: luva e calçado vêm com os dois lados na mesma malha.
 
+## Crédito
+Modelo de outra pessoa: escreva `"credit": "nome do modelo, autor, licença, endereço"` no `.json` da peça (ou na ficha do `.frand`). Ele viaja com a peça e com o personagem.
+
 ## Balanço
 No painel, campo **Balanco**:
 

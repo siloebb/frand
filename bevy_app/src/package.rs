@@ -6,7 +6,7 @@ use std::{collections::{BTreeMap, BTreeSet}, io::{Read, Seek}, path::Path};
 
 const MAX_FILES: usize = 32;
 const MAX_ONE: u64 = 24 << 20; // 24 MB, already unpacked
-const MAX_TOTAL: u64 = 64 << 20;
+pub const MAX_TOTAL: u64 = 64 << 20;
 #[derive(Debug)] pub struct Package { pub slot: String, pub id: String, pub name: String, pub fields: Vec<String>, pub photo: Option<Vec<u8>>, files: BTreeMap<String, Vec<u8>> }
 /// What the app knows, to check the piece: the bones of each body it fits, by body id.
 pub struct Rules<'a> { pub cat: &'a Catalog, pub loose_res: &'a Standalones, pub bones: &'a dyn Fn(&str) -> Option<BTreeSet<String>> }
@@ -17,16 +17,19 @@ fn num(j: &Value, a: f64, z: f64, who: &str) -> Result<f64, String> { j.as_f64()
 fn color(j: &Value) -> bool { j.as_str().is_some_and(|t| t.len() == 7 && t.starts_with('#') && t[1..].chars().all(|c| c.is_ascii_hexdigit())) }
 fn listing<'a>(j: &'a Value, max: usize, who: &str) -> Result<&'a Vec<Value>, String> { j.as_array().filter(|x| x.len() <= max).ok_or(format!("{who} has an error")) }
 
-fn read_zip(r: impl Read + Seek) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    let mut z = zip::ZipArchive::new(r).map_err(|_| "it is not a .frand file".to_string())?; let (mut v, mut total) = (BTreeMap::new(), 0u64);
+/// pieces/<slot>/<piece>.frand, inside a character.
+fn piece_inside(n: &str) -> bool { let p: Vec<&str> = n.split('/').collect(); p.len() == 3 && p[0] == "pieces" && letters(p[1], 40, "-") && p[2].strip_suffix(".frand").is_some_and(|x| letters(x, 30, "_")) }
+/// `character`: it may have whole pieces inside. `left`: how much may still be unpacked, counting the zips inside the zip.
+pub fn read_zip(r: impl Read + Seek, character: bool, left: &mut u64) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    let mut z = zip::ZipArchive::new(r).map_err(|_| "it is not a .frand file".to_string())?; let mut v = BTreeMap::new();
     if z.len() > MAX_FILES { return Err("it has too many files".into()) }
     for i in 0..z.len() {
         let f = z.by_index(i).map_err(|_| "the file is broken".to_string())?; let n = f.name().map_err(|_| "the file is broken".to_string())?.to_string();
         // no folders, no strange names: each file must be one of the expected ones
-        let Some((a, b)) = n.split_once('.') else { return Err(format!("unexpected file: {n}")) };
-        if !f.is_file() || !letters(a, 40, "_") || !["json", "glb", "png"].contains(&b) { return Err(format!("unexpected file: {n}")) }
-        let mut d = vec![]; f.take(MAX_ONE + 1).read_to_end(&mut d).map_err(|_| "the file is broken".to_string())?; total += d.len() as u64;
-        if d.len() as u64 > MAX_ONE || total > MAX_TOTAL { return Err("it is too big".into()) }
+        let simple = n.split_once('.').is_some_and(|(a, b)| letters(a, 40, "_") && (["json", "glb", "png"].contains(&b) || character && b == "txt"));
+        if !f.is_file() || !(simple || character && piece_inside(&n)) { return Err(format!("unexpected file: {n}")) }
+        let mut d = vec![]; f.take(MAX_ONE.min(*left) + 1).read_to_end(&mut d).map_err(|_| "the file is broken".to_string())?;
+        if d.len() as u64 > MAX_ONE.min(*left) { return Err("it is too big".into()) } *left -= d.len() as u64;
         if v.insert(n.clone(), d).is_some() { return Err(format!("repeated file: {n}")) }
     }
     Ok(v)
@@ -85,17 +88,18 @@ fn check_body(j: &Value, bones: &BTreeSet<String>, springs: &BTreeSet<String>) -
     Ok(())
 }
 /// Only opens small photos.
-fn photo_ok(d: &[u8]) -> bool { let u = |i: usize| d.get(i..i + 4).map(|b| u32::from_be_bytes(b.try_into().unwrap())); d.starts_with(b"\x89PNG\r\n\x1a\n") && [u(16), u(20)].iter().all(|x| x.is_some_and(|x| (1..=1024).contains(&x))) }
+pub fn photo_ok(d: &[u8]) -> bool { let u = |i: usize| d.get(i..i + 4).map(|b| u32::from_be_bytes(b.try_into().unwrap())); d.starts_with(b"\x89PNG\r\n\x1a\n") && [u(16), u(20)].iter().all(|x| x.is_some_and(|x| (1..=1024).contains(&x))) }
 
-pub fn opens(r: impl Read + Seek, rules: &Rules) -> Result<Package, String> {
-    let mut files = read_zip(r)?; let j: Value = files.get("piece.json").and_then(|d| serde_json::from_slice(d).ok()).ok_or("piece.json is missing or has an error")?;
+pub fn opens(r: impl Read + Seek, rules: &Rules, left: &mut u64) -> Result<Package, String> {
+    let mut files = read_zip(r, false, left)?; let j: Value = files.get("piece.json").and_then(|d| serde_json::from_slice(d).ok()).ok_or("piece.json is missing or has an error")?;
     match j["file_format"].as_u64() { Some(1) => {} Some(n) if n > 1 => return Err("it was made for a newer version of the app".into()), _ => return Err("the format number is missing".into()) }
     let (slot, id, name) = (txt(&j, "slot")?, txt(&j, "id")?, txt(&j, "name")?.trim());
     if id.is_empty() || id.len() > 30 || code(id) != id || id == "none" { return Err("wrong piece code".into()) } if name.is_empty() || name.chars().count() > 40 { return Err("wrong piece name".into()) }
     let part = rules.cat.part(slot).filter(|p| crate::importer::can_import(p)).ok_or(format!("the app has no place for '{slot}'"))?;
-    // the name is valid for the whole app: piece textures are found by it
-    if rules.cat.parts.iter().any(|p| p.has(id)) { return Err(format!("there is already a piece with the code '{id}'")) }
+    // the paints are found by part and code: two parts may use the same code
+    if part.has(id) { return Err(format!("there is already a piece with the code '{id}'")) }
     if !listing(&j["covers"], 16, "covers")?.iter().all(|x| x.as_str().is_some_and(|x| letters(x, 40, "_-"))) { return Err("'covers' has an error".into()) }
+    if j.get("credit").is_some_and(|c| c.as_str().is_none_or(|c| c.chars().count() > 400)) { return Err("'credit' has an error".into()) }
     let serve: Vec<String> = listing(&j["fits"], 16, "fits")?.iter().map(|x| x.as_str().filter(|x| letters(x, 40, "_")).map(str::to_string).ok_or("'fits' has an error")).collect::<Result<_, _>>()?;
     let cs = listing(&j["fields"], 32, "fields")?; let mut seen = BTreeSet::new(); for c in cs { check_field(c)?; if !seen.insert(c["id"].as_str()) { return Err("repeated field".into()) } }
     let bodies = rules.loose_res.bodies_that_accept(slot, &serve); if bodies.is_empty() { return Err("it fits no body in the app".into()) }
@@ -137,7 +141,7 @@ mod tests {
     fn opens_(j: &Value, m: Vec<u8>, c: &Value, more: &[(&str, Vec<u8>)]) -> Result<Package, String> {
         let mut a = vec![("piece.json", j.to_string().into_bytes()), ("male_body.glb", m.clone()), ("female_body.glb", m), ("male_body.json", c.to_string().into_bytes())]; a.extend_from_slice(more); open_zip(makes(&a))
     }
-    fn open_zip(c: Cursor<Vec<u8>>) -> Result<Package, String> { let cat = crate::Measures::load(&crate::BODIES).cat; let loose_res = Standalones::load(); opens(c, &Rules { cat: &cat, loose_res: &loose_res, bones: &|_| Some(["Head".to_string()].into()) }) }
+    fn open_zip(c: Cursor<Vec<u8>>) -> Result<Package, String> { let cat = crate::Measures::load(&crate::BODIES).cat; let loose_res = Standalones::load(); opens(c, &Rules { cat: &cat, loose_res: &loose_res, bones: &|_| Some(["Head".to_string()].into()) }, &mut MAX_TOTAL.clone()) }
     fn error(j: Value) -> String { opens_(&j, glb(mesh()), &spring(), &[]).unwrap_err() }
     fn with(p: &str, v: Value) -> Value { let mut j = piece(); let (a, k) = p.rsplit_once('/').unwrap(); j.pointer_mut(a).unwrap()[k] = v; j }
     #[test] fn good_one_opens_and_installs() {
@@ -152,7 +156,7 @@ mod tests {
     #[test] fn too_big_for() { let e = opens_(&piece(), glb(mesh()), &spring(), &[("photo.png", vec![0; MAX_ONE as usize + 10])]).unwrap_err(); assert!(e.contains("big"), "{e}"); let m: Vec<(String, Vec<u8>)> = (0..40).map(|i| (format!("a{i}.png"), vec![])).collect(); let m: Vec<(&str, Vec<u8>)> = m.iter().map(|x| (x.0.as_str(), x.1.clone())).collect(); assert!(opens_(&piece(), glb(mesh()), &spring(), &m).unwrap_err().contains("too many")); }
     #[test] fn junk_does_not_open() { for d in [vec![], b"hi".to_vec(), b"PK\x03\x04junk".to_vec()] { assert!(open_zip(Cursor::new(d)).unwrap_err().contains(".frand")) } assert!(open_zip(makes(&[("piece.json", b"{".to_vec())])).unwrap_err().contains("piece.json")); assert!(open_zip(makes(&[])).is_err()); }
     #[test] fn wrong_piece_json() {
-        for (p, v, wanted) in [("/file_format", json!(2), "newer"), ("/file_format", json!("x"), "format"), ("/slot", json!("wing"), "place"), ("/slot", json!("eye"), "place"), ("/id", json!("../x"), "code"), ("/id", json!("straw"), "already"), ("/name", json!(""), "name"), ("/fits", json!([]), "no body"), ("/fits", json!("x"), "fits"), ("/covers", json!([1]), "covers"), ("/fields", json!({}), "fields"),
+        for (p, v, wanted) in [("/file_format", json!(2), "newer"), ("/file_format", json!("x"), "format"), ("/slot", json!("wing"), "place"), ("/slot", json!("eye"), "place"), ("/id", json!("../x"), "code"), ("/id", json!("cape"), "already"), ("/name", json!(""), "name"), ("/fits", json!([]), "no body"), ("/fits", json!("x"), "fits"), ("/covers", json!([1]), "covers"), ("/fields", json!({}), "fields"),
             ("/fields/0/kind", json!("drawing"), "yet"), ("/fields/0/default", json!("red"), "value"), ("/fields/0/default", json!("#ÉÉÉ"), "value"), ("/fields/0/id", json!("piece"), "code"), ("/fields/0/palette", json!(true), "yet"), ("/fields/0/targets", json!(["A B"]), "target"), ("/fields/0/follows", json!(3), "follows")] { let e = error(with(p, v)); assert!(e.contains(wanted), "{p}: {e}") }
     }
     #[test] fn wrong_model() {

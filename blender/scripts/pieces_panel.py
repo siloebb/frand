@@ -330,7 +330,7 @@ def current_body(): return bpy.context.scene.get('body', 'male')
 def folder(): return os.environ.get('CHARACTERS') or os.path.normpath(os.path.join(os.path.dirname(bpy.data.filepath), '..', 'characters'))
 def clean_name(n): return ''.join(c for c in n.strip() if c.isalnum() or c in ' -_')[:40].strip()
 def sheets():
-    try: return sorted(f[:-5] for f in os.listdir(folder()) if f.endswith('.json') and not f.startswith('.'))
+    try: return sorted(f[:-6] for f in os.listdir(folder()) if f.endswith('.frand') and not f.startswith('.'))
     except OSError: return []
 def srgb(x): return 12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055
 def linear(x): return x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4
@@ -376,11 +376,13 @@ def read_sheet(txt):
 def save_sheet(name):
     n = clean_name(name)
     if not n: raise ValueError('type a name')
-    os.makedirs(folder(), exist_ok=True); tmp = os.path.join(folder(), f'.{n}.tmp')
-    with open(tmp, 'w', encoding='utf-8') as f: f.write(write_sheet())
-    os.replace(tmp, os.path.join(folder(), n + '.json')); return n
+    import frand_file
+    frand_file.write(os.path.join(folder(), n + '.frand'), frand_file.character(write_sheet(), {(base(s), piece(s)) for s in all_slots()})); return n      # no photo: the app takes it when saving
 def load_sheet(name):
-    with open(os.path.join(folder(), name + '.json'), encoding='utf-8') as f: return read_sheet(f.read())
+    import frand_file
+    d = frand_file.read(os.path.join(folder(), name + '.frand')).get('sheet.json')
+    if d is None: raise ValueError('it is not a character')
+    return read_sheet(d.decode('utf-8'))
 def skin_changed(sc, c):
     sc['skin'] = tuple(sc.frand_skin); colorize(False)
 class FRAND_OT_save(bpy.types.Operator):

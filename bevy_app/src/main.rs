@@ -3,7 +3,7 @@
 //!  cargo run --offline -- --piece X     opens showing a single piece (hand/default, hat/straw, body...). With |female at the end, on that body
 //!  cargo run --offline -- --test DIR    no window: takes the check photos into DIR and exits
 mod standalone; mod camera;
-mod cel; mod body;
+mod cel; mod body; mod character;
 mod expression; mod frand;
 mod sheet; mod backdrop; mod importer;
 mod lang; mod package; mod visual;
@@ -96,8 +96,8 @@ fn main() {
             .add_systems(Startup, open_test).add_systems(Update, run_test.before(apply_pieces).before(show_body).before(animate_body).before(turn_puppet));
     } else {
         app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin { primary_window: Some(Window { title: "frand2: Bevy test".into(), resolution: (1280, 800).into(), ..default() }), ..default() }))
-            .add_plugins(EguiPlugin::default()).init_resource::<panel::Screen>().init_resource::<importer::Importer>().init_resource::<piece_view::PieceView>().init_gizmo_group::<piece_view::Threads>().init_gizmo_group::<piece_view::Marks>()
-            .add_systems(Startup, (open_window, panel::opens, visual::opens, piece_view::prepare)).add_systems(Last, visual::store).add_systems(EguiPrimaryContextPass, panel::panel).add_systems(Update, (camera::moves.before(camera), panel::take_photos, importer::follow, importer::pick, importer::rehearsal, piece_view::rehearsal.before(piece_view::mode), piece_view::mode.before(standalone::wear).before(camera::moves), piece_view::separate.after(standalone::wear).after(trim::apply_trim)))
+            .add_plugins(EguiPlugin::default()).init_resource::<panel::Screen>().init_resource::<importer::Importer>().init_resource::<character::Saver>().init_resource::<piece_view::PieceView>().init_gizmo_group::<piece_view::Threads>().init_gizmo_group::<piece_view::Marks>()
+            .add_systems(Startup, (open_window, panel::opens, visual::opens, piece_view::prepare)).add_systems(Last, visual::store).add_systems(EguiPrimaryContextPass, panel::panel).add_systems(Update, (camera::moves.before(camera), panel::take_photos, importer::follow, importer::pick, importer::rehearsal, (character::ask, character::shoot, character::rehearsal), piece_view::rehearsal.before(piece_view::mode), piece_view::mode.before(standalone::wear).before(camera::moves), piece_view::separate.after(standalone::wear).after(trim::apply_trim)))
             .add_systems(PostUpdate, piece_view::draw.after(TransformSystems::Propagate));
     }
     app.add_plugins((MaterialPlugin::<Toon>::default(), MaterialPlugin::<Outline>::default(), MaterialPlugin::<backdrop::Painting>::default()));
@@ -544,8 +544,8 @@ fn run_test(mut c: Commands, mut r: ResMut<Script>, mut est: ResMut<State>, mut 
     if let Some(i) = f.name.strip_prefix("backdrop_").and_then(|x| x.parse::<usize>().ok()) { let p = backdrop::preset_list(); est.parts = cat.factory(); est.backdrop = if i < p.len() { p[i].1.clone() } else { backdrop::Backdrop { picture: Some(backdrop::images()[i - p.len()].clone()), ..default() } } }
     est.body = f.src_file.into();
     if let Some(n) = from_sheet {
-        let message = sheet::load(&n, est, &mut med);
-        let equal = sheet::write_out(est, &med) == std::fs::read_to_string(sheet::folder().join(format!("{n}.json"))).unwrap_or_default();
+        let txt = frand::read(&sheet::file(&n), character::SHEET).and_then(|d| String::from_utf8(d).ok()).unwrap_or_default(); let message = sheet::read_in(&txt, est, &mut med);
+        let equal = sheet::write_out(est, &med) == txt;
         if r.wait == 0 { println!("SHEET {n} {message:?} bevy writes the same as the file: {equal}"); }
     }
     if loose_res.missing(&est.parts, &loose_set) { r.wait = 0; return }

@@ -35,6 +35,7 @@ impl Standalones {
     pub fn has(&self, slot: &str, piece: &str) -> bool { self.pieces.contains_key(&(slot.to_string(), piece.to_string())) }
     /// The piece.json.
     pub fn sheet(&self, slot: &str, piece: &str) -> Option<&Value> { self.pieces.get(&(slot.to_string(), piece.to_string())) }
+    #[cfg(test)] pub fn remove(&mut self, slot: &str, piece: &str) { self.pieces.remove(&(slot.to_string(), piece.to_string())); }
     /// The body, by the name the panel uses.
     pub fn body(&self, model: &str) -> Option<&Body> { self.bodies.get(model).map(|x| &x.1) }
     /// The bodies that can be shown, in order: (name, id).

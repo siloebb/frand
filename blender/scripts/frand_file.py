@@ -8,10 +8,12 @@ Where they live, inside bevy_app/assets/frand:
                                    character.json   parts, fields, colors, expressions, controls (goes along to whoever inherits)
                                    sockets.json     where each sewn piece is sewn
                                    drawings/*/*.png iris and pupil
+  characters/<name>.frand        (folder of the project) sheet.json, photo.png, credits.txt and pieces/<slot>/<piece>.frand: whole, only the ones that are not from the factory. See character.rs
   pieces/<slot>/<piece>.frand    piece.json, <body>.glb for each body, <body>.json (sway and hidden skin) and, if it came from a model, original.glb and photo.png"""
 import json, os, sys, zipfile
 FORMAT = 1
-FIRST = ('body.json', 'piece.json')
+FIRST = ('body.json', 'piece.json', 'sheet.json')
+FOLDER = os.environ.get('FRAND') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'bevy_app', 'assets', 'frand')
 def read(path):
     if not os.path.exists(path): return {}
     with zipfile.ZipFile(path) as z: return {n: z.read(n) for n in z.namelist()}
@@ -28,6 +30,16 @@ def text(j, short=False): return (json.dumps(j, ensure_ascii=False, **(dict(sepa
 def sheet(path):
     """The piece.json of a .frand, or {}."""
     d = read(path).get('piece.json'); return json.loads(d) if d else {}
+def character(txt, used):
+    """The files of a character. txt: its sheet; used: {(slot, piece)}. The app does the same (character.rs, "pack")."""
+    files, credits = {'sheet.json': txt.encode('utf-8')}, []
+    for slot, piece in sorted(used):
+        p = os.path.join(FOLDER, 'pieces', slot, piece + '.frand'); j = sheet(p)
+        if j.get('credit'): credits.append(f"{slot}/{piece}: {j['credit']}\n")
+        if not j or j.get('origin') == 'factory': continue
+        with open(p, 'rb') as f: files[f'pieces/{slot}/{piece}.frand'] = f.read()
+    if credits: files['credits.txt'] = ''.join(credits).encode('utf-8')
+    return files
 def command_line(a):
     if a[0] == '--join':
         files = {}

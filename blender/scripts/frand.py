@@ -7,13 +7,14 @@ sheet.json says what the piece is:
   "fits": ["human_body"]                body kinds it goes on
   "sways": false | {"lower_part": 0.85}      without it, decides automatically
   "attach", "covers", "show_skin", "settle", "size", "spin", "move"     like the options of import_piece.py
+  "credit": "Cape, by Someone, CC-BY 4.0, https://..."      who made it: goes along with the piece and with the characters that wear it
   "fields": [{"material": "Hem", "name": "Golden hem", "default": "#E0B020"}]      changes the name or factory color of that material's field
 
 Inside the .frand: piece.json, original.glb, photo.png and, for each body, <body>.glb and (if needed) <body>.json."""
 import bpy, json, os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE) if HERE not in sys.path else None
 import frand_file
-KEYS = {'name', 'id', 'slot', 'made_for', 'fits', 'sways', 'attach', 'covers', 'show_skin', 'settle', 'size', 'spin', 'move', 'fields'}
+KEYS = {'name', 'id', 'slot', 'made_for', 'fits', 'sways', 'attach', 'covers', 'show_skin', 'settle', 'size', 'spin', 'move', 'fields', 'credit'}
 class Error(Exception): pass
 def kinds():
     d = os.path.join(HERE, '..', 'body_kinds'); r = {}
@@ -66,6 +67,7 @@ def pack_up(model, original, sheet, out):
         with open(f"{tmp}/pieces/{sheet['slot']}/{pid}.json", encoding='utf-8') as a: mats = json.load(a)['materials']
         j = {**{k: x for k, x in j.items() if k != 'order'}, 'made_for': sheet['made_for'], 'fits': sheet.get('fits', ['human_body'])}
         if 'sways' in sheet: j['sways'] = sheet['sways']
+        if 'credit' in sheet: j['credit'] = sheet['credit']
         # which material each field came from
         by_id = {('color' if i == 0 else m['id']): m['name'] for i, m in enumerate(mats) if not m.get('skin')}
         for c in j['fields']:

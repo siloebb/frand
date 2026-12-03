@@ -49,6 +49,7 @@ Start here: [README](README.md) (folders and how to run), [decisions](docs/apren
 | Interface texts | `bevy_app/src/lang.rs` and `bevy_app/assets/lang/` |
 | Reading `.frand` files | `bevy_app/src/frand.rs` |
 | Writing `.frand` files | `blender/scripts/frand_file.py` |
+| Saving, opening and exporting a character | `bevy_app/src/character.rs` |
 | Wearing the pieces | `bevy_app/src/standalone.rs` |
 | Importing in the app and opening `.frand` | `bevy_app/src/importer.rs` and `package.rs` |
 | Piece tab | `bevy_app/src/piece_view.rs` |
@@ -103,7 +104,7 @@ Import a model ([full guide, in Portuguese](docs/aprendizados/importar-peca.md))
 1. Changed Rust: run the tests.
 2. Changed the look or a piece: take photos and **look at them**, on the bodies it fits.
 3. Update `docs/aprendizados/`. A new test gets a page `testes/NN-nome.md`, a link in the [index](docs/aprendizados/README.md) and the leftovers in [pending items](docs/aprendizados/pendencias.md).
-4. Someone else's model: write author, license and changes in [CREDITS.md](CREDITS.md).
+4. Someone else's model: write author, license and changes in [CREDITS.md](CREDITS.md), and put the same in the `credit` field of the piece.
 5. Commit, without asking.
 
 ## Commits

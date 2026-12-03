@@ -252,7 +252,7 @@ pub fn tab(ui: &mut egui::Ui, v: &mut PieceView, est: &mut State, med: &Measures
         line(ui, "how it attaches", if sewn { "sewn to the skin".into() } else { match pull.first() { Some(x) if x.2 > 0.99 => format!("attached to bone {}", x.0), Some(_) => format!("bends with {} bones", pull.len()), None => "to nothing".into() } });
         if let Some(l) = loose_res.sheet(&v.part, &v.piece).and_then(|j| j["fits"].as_array()) { line(ui, "fits", l.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", ")) }
         if let Some(x) = var.filter(|x| !x.covers.is_empty()) { line(ui, "hide", x.covers.iter().map(|b| name_for(b)).collect::<Vec<_>>().join(", ")) }
-        let (o, n, l) = origin(loose_res, &v.part, &v.piece); line(ui, "origin", o); line(ui, "file", n); for (n, t) in l { line(ui, "has inside", format!("{n} ({})", size(t))) }
+        let (o, n, l) = origin(loose_res, &v.part, &v.piece); line(ui, "origin", o); if let Some(c) = loose_res.sheet(&v.part, &v.piece).and_then(|j| j["credit"].as_str()) { line(ui, "credit", c) } line(ui, "file", n); for (n, t) in l { line(ui, "has inside", format!("{n} ({})", size(t))) }
     }
     line(ui, "points", if d.in_file == d.points.len() { d.points.len().to_string() } else { format!("{} ({} in the file)", d.points.len(), d.in_file) }); line(ui, "triangles", d.triangles.to_string()); line(ui, "open borders", format!("{} edges", d.opened.len()));
     if loose_list > 0 { line(ui, "sways", format!("{:.0}% of the points, {} own bones", loose_list as f32 * 100.0 / d.points.len() as f32, d.bones.iter().filter(|x| x.0.starts_with("spring_")).count())) }

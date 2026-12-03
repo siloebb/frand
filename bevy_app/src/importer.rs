@@ -1,6 +1,6 @@
 //! Import tab: brings in a 3D model and puts it on the puppet without closing the program. Blender does the work (blender/import.sh).
 use crate::lang::tr;
-use crate::{frand, standalone::Standalones, measures::Measures, package::{self, Package, Rules}, parts::{Catalog, Part}, State};
+use crate::{character::{self, Character}, frand, standalone::Standalones, measures::Measures, package::{self, Package, Rules}, parts::{Catalog, Part}, State};
 use bevy::{ecs::system::NonSendMarker, prelude::*, tasks::{block_on, poll_once, IoTaskPool, Task}, window::FileDragAndDrop};
 use bevy_egui::egui::{self, RichText};
 use std::{io::{BufRead, BufReader}, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc::{channel, Receiver}, Mutex}};
@@ -11,9 +11,9 @@ const SEWN: [&str; 4] = ["nose", "ear", "hand", "foot"];
 #[derive(Clone, Copy, PartialEq, Debug)] enum Sway { Alone, Not, Bottom }
 #[derive(Debug, PartialEq)] enum Warning { Step(String), Note(String), Error(String), Ready }
 #[derive(Resource)]
-pub struct Importer { pub file: String, pub part: String, pub title: String, size: f32, spin: [f32; 3], move_: [f32; 3], sway: Sway, bottom: f32, settle: bool, choose: bool, win: Option<Task<Option<PathBuf>>>, job: Option<Job>, pub message: String, notes: Vec<String>, failed: bool, pub package: Option<Package>, photo: Option<egui::TextureHandle>, open_up: bool }
+pub struct Importer { pub file: String, pub part: String, pub title: String, size: f32, spin: [f32; 3], move_: [f32; 3], sway: Sway, bottom: f32, settle: bool, choose: bool, win: Option<Task<Option<PathBuf>>>, job: Option<Job>, pub message: String, notes: Vec<String>, failed: bool, pub package: Option<Package>, pub character: Option<Character>, photo: Option<egui::TextureHandle>, open_up: bool }
 struct Job { slot: String, name: String, step: String, listen: Mutex<Receiver<Warning>> }
-impl Default for Importer { fn default() -> Self { Self { file: String::new(), part: "hat".into(), title: String::new(), size: 1.0, spin: [0.0; 3], move_: [0.0; 3], sway: Sway::Alone, bottom: 0.85, settle: false, choose: false, win: None, job: None, message: String::new(), notes: vec![], failed: false, package: None, photo: None, open_up: false } } }
+impl Default for Importer { fn default() -> Self { Self { file: String::new(), part: "hat".into(), title: String::new(), size: 1.0, spin: [0.0; 3], move_: [0.0; 3], sway: Sway::Alone, bottom: 0.85, settle: false, choose: false, win: None, job: None, message: String::new(), notes: vec![], failed: false, package: None, character: None, photo: None, open_up: false } } }
 
 /// Piece code, taken from the typed name: it becomes a folder name, so only plain letters, numbers and _.
 pub fn code(t: &str) -> String {
@@ -51,7 +51,7 @@ impl Importer {
     }
     pub fn start(&mut self, body: &str, cat: &Catalog) {
         if self.job.is_some() { return }
-        if self.package.is_some() { self.open_up = true; return }
+        if self.package.is_some() || self.character.is_some() { self.open_up = true; return }
         self.notes.clear(); self.failed = false; self.message.clear();
         if let Some(x) = self.missing(cat) { self.message = x; self.failed = true; return }
         let (dispatch, listen) = channel(); let name = code(&self.title);
@@ -66,11 +66,12 @@ impl Importer {
         });
     }
     /// A .frand already says everything: it is opened and checked right away. The other formats ask the person to fill things in.
-    fn receive(&mut self, p: PathBuf, cat: &Catalog, loose_res: &Standalones) {
-        self.message.clear(); self.notes.clear(); self.package = None; self.photo = None; self.failed = false;
+    fn receive(&mut self, p: PathBuf, med: &Measures, loose_res: &Standalones) {
+        let cat = &med.cat; self.message.clear(); self.notes.clear(); self.package = None; self.character = None; self.photo = None; self.failed = false;
         if p.extension().is_some_and(|x| x.eq_ignore_ascii_case(FRAND)) {
             self.file.clear(); self.title.clear();
-            match std::fs::File::open(&p).map_err(|e| e.to_string()).and_then(|f| package::opens(f, &Rules { cat, loose_res, bones: &package::bones_of })) { Ok(x) => { self.package = Some(x); self.file = p.to_string_lossy().into() } Err(e) => { self.message = format!("Could not open: {e}"); self.failed = true } }
+            if character::is_one(&p) { match character::open_file(&p, med, loose_res) { Ok(x) => { self.notes = x.notes.clone(); self.character = Some(x); self.file = p.to_string_lossy().into() } Err(e) => { self.message = format!("Could not open: {e}"); self.failed = true } } return }
+            match std::fs::File::open(&p).map_err(|e| e.to_string()).and_then(|f| package::opens(f, &Rules { cat, loose_res, bones: &package::bones_of }, &mut package::MAX_TOTAL.clone())) { Ok(x) => { self.package = Some(x); self.file = p.to_string_lossy().into() } Err(e) => { self.message = format!("Could not open: {e}"); self.failed = true } }
             return
         }
         if self.title.trim().is_empty() && let Some(n) = p.file_stem() { let mut n: Vec<char> = n.to_string_lossy().replace(['_', '-'], " ").chars().collect(); if let Some(c) = n.first_mut() { *c = c.to_ascii_uppercase() } self.title = n.into_iter().collect() }
@@ -80,10 +81,14 @@ impl Importer {
 }
 /// Listens to Blender. When the piece is ready it joins the catalog and is worn right away.
 pub fn follow(mut im: ResMut<Importer>, mut loose_res: ResMut<Standalones>, mut med: ResMut<Measures>, mut est: ResMut<State>, mut loose_one: MessageReader<FileDragAndDrop>) {
-    for x in loose_one.read() { if let FileDragAndDrop::DroppedFile { path_buf, .. } = x && im.job.is_none() { im.receive(path_buf.clone(), &med.cat, &loose_res) } }
+    for x in loose_one.read() { if let FileDragAndDrop::DroppedFile { path_buf, .. } = x && im.job.is_none() { im.receive(path_buf.clone(), &med, &loose_res) } }
     if im.win.is_none() && im.job.is_none() && !im.open_up { return }
     let im = &mut *im;
-    if let Some(t) = &mut im.win && let Some(r) = block_on(poll_once(t)) { im.win = None; if let Some(p) = r { im.receive(p, &med.cat, &loose_res) } }
+    if let Some(t) = &mut im.win && let Some(r) = block_on(poll_once(t)) { im.win = None; if let Some(p) = r { im.receive(p, &med, &loose_res) } }
+    if im.open_up && let Some(p) = im.character.take() {
+        im.photo = None; im.file.clear(); im.open_up = false; im.notes.clear();
+        match p.wear(&mut loose_res, &mut med, &mut est) { Ok(t) => { im.message = t; im.failed = false } Err(e) => { im.message = e; im.failed = true } } est.message = im.message.clone();
+    }
     if std::mem::take(&mut im.open_up) && let Some(p) = im.package.take() {
         im.photo = None; im.file.clear();
         match p.install(&frand::folder().join("pieces")) { Ok(()) => arrived(im, &mut loose_res, &mut med, &mut est, &p.slot, &p.id, &p.name), Err(e) => { im.message = e; im.failed = true } }
@@ -110,22 +115,29 @@ pub fn pick(_here: NonSendMarker, mut im: ResMut<Importer>) {
     let j = rfd::AsyncFileDialog::new().set_title(tr("3D model of the piece")).add_filter(tr("Piece or 3D model"), &[&[FRAND], &KINDS[..]].concat()).pick_file();
     im.win = Some(IoTaskPool::get().spawn(async move { j.await.map(|f| f.path().to_path_buf()) }));
 }
+/// A PNG, for the panel.
+pub fn texture(ctx: &egui::Context, d: &[u8]) -> Option<egui::TextureHandle> {
+    let i = Image::from_buffer(d, bevy::image::ImageType::Extension("png"), bevy::image::CompressedImageFormats::NONE, true, default(), bevy::asset::RenderAssetUsages::default()).ok()?.convert(bevy::render::render_resource::TextureFormat::Rgba8UnormSrgb)?;
+    let t = i.size(); Some(ctx.load_texture("frand_photo", egui::ColorImage::from_rgba_unmultiplied([t.x as usize, t.y as usize], i.data.as_ref()?), default()))
+}
 pub fn tab(ui: &mut egui::Ui, im: &mut Importer, est: &State, med: &Measures) {
     let gray = egui::Color32::from_gray(160); let title = |ui: &mut egui::Ui, t: &str| { ui.add_space(10.0); ui.label(RichText::new(tr(t)).strong().size(15.0)); ui.add_space(2.0); };
     crate::panel::card(ui, |ui| ui.add_enabled_ui(!im.busy(), |ui| {
         crate::panel::title(ui, "File");
         ui.horizontal(|ui| { if ui.add_sized([130.0, 28.0], egui::Button::new(tr("Choose file"))).clicked() { im.choose = true } ui.label(RichText::new(tr("or drag it to the window")).color(gray)); });
         if !im.file.is_empty() { let n = Path::new(&im.file).file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default(); ui.label(n).on_hover_text(&im.file); }
-        if let Some(p) = &im.package { // .frand: everything is already filled in
-            let photo = &mut im.photo;
-            if photo.is_none() && let Some(i) = p.photo.as_ref().and_then(|d| Image::from_buffer(d, bevy::image::ImageType::Extension("png"), bevy::image::CompressedImageFormats::NONE, true, default(), bevy::asset::RenderAssetUsages::default()).ok()).and_then(|i| i.convert(bevy::render::render_resource::TextureFormat::Rgba8UnormSrgb)) && let (t, Some(d)) = (i.size(), &i.data) { *photo = Some(ui.ctx().load_texture("frand_photo", egui::ColorImage::from_rgba_unmultiplied([t.x as usize, t.y as usize], d), default())) }
+        // .frand: everything is already filled in
+        let ready = if let Some(p) = &im.package { Some((&p.photo, p.name.clone(), med.cat.part(&p.slot).map(|x| tr(&x.name)).unwrap_or_default(), p.fields.join(", "), "Import")) }
+            else { im.character.as_ref().map(|c| (&c.photo, c.name.clone(), tr("Character"), if c.new.is_empty() { tr("no new pieces") } else { tr(format!("new pieces: {}", c.new.iter().map(|x| x.name.as_str()).collect::<Vec<_>>().join(", "))) }, "Open character")) };
+        if let Some((data, name, what, more, button)) = ready {
+            let photo = &mut im.photo; if photo.is_none() && let Some(d) = data { *photo = texture(ui.ctx(), d) }
             ui.add_space(8.0);
             egui::Frame::group(ui.style()).show(ui, |ui| { ui.horizontal(|ui| {
                 if let Some(t) = photo { ui.add(egui::Image::new(&*t).fit_to_exact_size(egui::vec2(96.0, 96.0))); }
-                ui.vertical(|ui| { ui.label(RichText::new(&p.name).strong().size(16.0)); ui.label(med.cat.part(&p.slot).map(|x| tr(&x.name)).unwrap_or_default()); ui.label(RichText::new(p.fields.join(", ")).color(gray)); });
+                ui.vertical(|ui| { ui.label(RichText::new(name).strong().size(16.0)); ui.label(what); ui.label(RichText::new(more).color(gray)); });
             }); });
             ui.add_space(12.0);
-            if ui.add_sized([ui.available_width(), 32.0], egui::Button::new(RichText::new(tr("Import")).strong())).clicked() { im.open_up = true }
+            if ui.add_sized([ui.available_width(), 32.0], egui::Button::new(RichText::new(tr(button)).strong())).clicked() { im.open_up = true }
             return
         }
         ui.label(RichText::new(tr("A .frand comes ready. The other formats need Blender installed.")).color(gray));
@@ -164,7 +176,7 @@ pub fn rehearsal(mut n: Local<usize>, mut end: Local<usize>, mut im: ResMut<Impo
     use bevy::render::view::screenshot::{save_to_disk, Screenshot};
     let Ok(t) = std::env::var("PHOTO_IMPORT") else { return }; let t: Vec<&str> = t.split('|').collect(); *n += 1;
     let mut photo = |x: &str| { c.spawn(Screenshot::primary_window()).observe(save_to_disk(format!("{}/{x}.png", t[0]))); };
-    if *n == 60 { screen.tab = "Import".into(); im.receive(PathBuf::from(t[1]), &med.cat, &loose_res); im.part = t[2].into(); if im.package.is_none() { im.title = t[3].into() } if let Some(x) = t.get(4).and_then(|x| x.parse().ok()) { im.sway = Sway::Bottom; im.bottom = x } }
+    if *n == 60 { screen.tab = "Import".into(); im.receive(PathBuf::from(t[1]), &med, &loose_res); im.part = t[2].into(); if im.package.is_none() && im.character.is_none() { im.title = t[3].into() } if let Some(x) = t.get(4).and_then(|x| x.parse().ok()) { im.sway = Sway::Bottom; im.bottom = x } }
     if *n == 100 { photo("1_filled") }
     if *n == 130 { im.start(&est.body, &med.cat) }
     if *n == 200 { photo("2_importing") }

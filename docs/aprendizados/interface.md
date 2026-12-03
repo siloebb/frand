@@ -15,6 +15,7 @@
 - Ao lado de cada peça há um **olho**: clicar no nome veste, clicar no olho mostra a peça sozinha, sem vestir. A aba Corpo tem o mesmo para o corpo.
 - A aba Peça tem, fixos no topo, **Voltar** (para a aba de onde veio) e **Vestir no boneco**.
 - A barra dos controles mede o nome mais comprido. Antes, um nome comprido alargava o painel aos poucos.
+- Aba Ficha: os personagens salvos aparecem com foto ([teste 28](testes/28-personagem-frand.md)).
 - Peça que não serve no corpo escolhido não aparece na lista.
 - Para conferir o layout: `PHOTO_UI=/tmp cargo run --offline` fotografa cada aba e fecha.
 

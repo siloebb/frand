@@ -1,13 +1,13 @@
 //! Window interface: tabbed panel on the left, motion bar at the bottom and the puppet in the remaining space.
 use crate::lang::{self, tr};
-use crate::{standalone::Standalones, camera::{self, Gaze, CamView}, sheet, backdrop, measures::Measures, parts::{Field, Catalog, Part, FieldValue}, State, BODIES};
+use crate::{character::{self, Saver}, standalone::Standalones, camera::{self, Gaze, CamView}, sheet, backdrop, measures::Measures, parts::{Field, Catalog, Part, FieldValue}, State, BODIES};
 use bevy::{camera::{CameraOutputMode, Viewport, visibility::RenderLayers}, core_pipeline::tonemapping::Tonemapping, prelude::*, render::render_resource::BlendState, window::PrimaryWindow};
 use std::collections::BTreeMap;
 use bevy_egui::{egui::{self, RichText}, EguiContexts, EguiGlobalSettings, PrimaryEguiContext};
 
 #[derive(Clone, Copy, PartialEq, Default)] enum Side { #[default] Both, L, R }
 #[derive(Resource, Default)]
-pub struct Screen { pub tab: String, pub back: String, sides: bool, side: BTreeMap<String, Side>, pub livre: bool, pub height: f32, sheets: Vec<String>, backdrops: Vec<String>, ready: bool }
+pub struct Screen { pub tab: String, pub back: String, sides: bool, side: BTreeMap<String, Side>, pub livre: bool, pub height: f32, sheets: Vec<String>, thumbs: BTreeMap<String, Thumb>, backdrops: Vec<String>, ready: bool }
 /// The fixed tabs and the ones the parts ask for.
 pub fn tabs(cat: &Catalog) -> Vec<String> {
     let mut r: Vec<String> = ["Sheet", "Body", "Face"].map(String::from).into();
@@ -103,27 +103,41 @@ fn sliders(ui: &mut egui::Ui, id: &str, lines: &mut [(String, f32, f32, f32, boo
     });
     changed
 }
-fn tab_sheet(ui: &mut egui::Ui, est: &mut State, med: &mut Measures, sheets: &mut Vec<String>) {
+/// A character's photo and when it was taken.
+pub type Thumb = (std::time::SystemTime, Option<egui::TextureHandle>);
+/// Photo with the name below. Without a photo, only the name.
+fn thumb(ui: &mut egui::Ui, w: f32, name: &str, photo: Option<&egui::TextureHandle>, on: bool) -> bool {
+    let (r, a) = ui.allocate_exact_size(egui::vec2(w, w + 22.0), egui::Sense::click()); let look = ui.style().interact_selectable(&a, on); let p = ui.painter().with_clip_rect(r);
+    p.rect_filled(r, 4.0, look.weak_bg_fill);
+    if let Some(t) = photo { egui::Image::new(t).corner_radius(3).paint_at(ui, egui::Rect::from_min_size(r.min, egui::vec2(w, w)).shrink(3.0)); }
+    p.text(egui::pos2(r.center().x, r.max.y - 11.0), egui::Align2::CENTER_CENTER, name, egui::FontId::proportional(13.0), look.text_color());
+    a.on_hover_text(name).clicked()
+}
+fn tab_sheet(ui: &mut egui::Ui, est: &mut State, med: &mut Measures, loose_res: &mut Standalones, saver: &mut Saver, sheets: &mut Vec<String>, thumbs: &mut BTreeMap<String, Thumb>) {
     card(ui, |ui| { title(ui, "Save character");
     ui.horizontal(|ui| {
         let w = ui.available_width() - 120.0;
         ui.add_sized([w, 28.0], egui::TextEdit::singleline(&mut est.name).hint_text(tr("character name")).vertical_align(egui::Align::Center));
         let n = sheet::clean_name(&est.name); let already = sheets.contains(&n);
         if ui.add_enabled_ui(!n.is_empty(), |ui| ui.add_sized([112.0, 28.0], egui::Button::new(tr(if already { "Save over" } else { "Save" })))).inner.clicked() {
-            est.message = match sheet::save(&n, est, med) { Ok(t) => t, Err(e) => format!("not saved: {e}") };
+            est.message = match saver.save(sheet::file(&n), est, med, loose_res) { Ok(()) => format!("saved: {n}"), Err(e) => format!("not saved: {e}") };
             *sheets = sheet::listing();
         }
     });
+    if ui.add_sized([ui.available_width(), 28.0], egui::Button::new(tr("Export .frand..."))).on_hover_text(tr("One file with everything, to keep or send to someone")).clicked() { saver.ask = true }
     if !est.message.is_empty() { ui.add_space(4.0); ui.label(RichText::new(tr(&est.message)).italics().color(GRAY)); } });
     card(ui, |ui| { ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Open")).strong().size(15.0));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.small_button(tr("Refresh list")).clicked() { *sheets = sheet::listing() });
     });
-    let current = est.name.clone();
-    if let Some(n) = options(ui, Some(&current), &sheets.iter().map(|x| (x.clone(), x.clone())).collect::<Vec<_>>()) {
-        est.message = match sheet::load(&n, est, med) { Ok(t) => t, Err(e) => format!("could not load {n}: {e}") };
-        est.name = n;
-    } });
+    let current = sheet::clean_name(&est.name); let n = 3; let sp = ui.spacing().item_spacing.x; let w = ((ui.available_width() - sp * (n - 1) as f32) / n as f32).floor(); let mut open = None;
+    for row in sheets.chunks(n) { ui.horizontal(|ui| for x in row {
+        let f = sheet::file(x); let when = std::fs::metadata(&f).and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH);
+        if thumbs.get(x).is_none_or(|t| t.0 != when) { thumbs.insert(x.clone(), (when, crate::frand::read(&f, "photo.png").filter(|d| crate::package::photo_ok(d)).and_then(|d| crate::importer::texture(ui.ctx(), &d)))); }
+        if thumb(ui, w, x, thumbs[x].1.as_ref(), *x == current) { open = Some(x.clone()) }
+    }); }
+    if let Some(n) = open { est.message = match character::open_file(&sheet::file(&n), med, loose_res).and_then(|c| c.wear(loose_res, med, est)) { Ok(t) => t, Err(e) => format!("could not load {n}: {e}") }; est.name = n }
+    });
 }
 /// One field on one row. Returns the new value.
 fn line(ui: &mut egui::Ui, id: &str, label: &str, d: &Field, v: FieldValue) -> Option<FieldValue> {
@@ -286,7 +300,7 @@ fn tab_visual(ui: &mut egui::Ui, est: &mut State, backdrops: &mut Vec<String>) {
     for t in ["Rotate: two fingers, or drag", "Move: shift + two fingers", "Zoom: ctrl, cmd or pinch"] { ui.label(RichText::new(tr(t)).color(GRAY)); } });
 }
 
-pub fn panel(mut ctx: EguiContexts, mut est: ResMut<State>, mut med: ResMut<Measures>, mut screen: ResMut<Screen>, (mut im, mut piece_view, loose_res): (ResMut<crate::importer::Importer>, ResMut<crate::piece_view::PieceView>, Res<crate::standalone::Standalones>), mut cams: Query<&mut Camera, With<Gaze>>, win: Query<&Window, With<PrimaryWindow>>) -> Result {
+pub fn panel(mut ctx: EguiContexts, mut est: ResMut<State>, mut med: ResMut<Measures>, mut screen: ResMut<Screen>, (mut im, mut piece_view, mut loose_res, mut saver): (ResMut<crate::importer::Importer>, ResMut<crate::piece_view::PieceView>, ResMut<Standalones>, ResMut<Saver>), mut cams: Query<&mut Camera, With<Gaze>>, win: Query<&Window, With<PrimaryWindow>>) -> Result {
     let (ctx, est, med, screen) = (ctx.ctx_mut()?.clone(), &mut *est, &mut *med, &mut *screen);
     let tabs = tabs(&med.cat); if screen.tab.is_empty() { screen.tab = tabs[0].clone() }
     if !screen.ready {
@@ -315,7 +329,7 @@ pub fn panel(mut ctx: EguiContexts, mut est: ResMut<State>, mut med: ResMut<Meas
         let mut look = None;
         egui::ScrollArea::vertical().id_salt(screen.tab.clone()).auto_shrink([false, false]).show(ui, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 2, right: 12, top: 0, bottom: 12 }).show(ui, |ui| {
-                match screen.tab.as_str() { "Sheet" => tab_sheet(ui, est, med, &mut screen.sheets), "Body" => tab_body(ui, est, med, &mut look), "Face" => tab_face(ui, est, med, &mut screen.sides), "Visual" => tab_visual(ui, est, &mut screen.backdrops), "Import" => crate::importer::tab(ui, &mut im, est, med), crate::piece_view::TAB => crate::piece_view::tab(ui, &mut piece_view, est, med, &loose_res), _ => {} }
+                match screen.tab.as_str() { "Sheet" => tab_sheet(ui, est, med, loose_res.bypass_change_detection(), &mut saver, &mut screen.sheets, &mut screen.thumbs), "Body" => tab_body(ui, est, med, &mut look), "Face" => tab_face(ui, est, med, &mut screen.sides), "Visual" => tab_visual(ui, est, &mut screen.backdrops), "Import" => crate::importer::tab(ui, &mut im, est, med), crate::piece_view::TAB => crate::piece_view::tab(ui, &mut piece_view, est, med, &loose_res), _ => {} }
                 parts(ui, est, &loose_res, med, &screen.tab, &mut screen.side, &mut look);
             });
         });

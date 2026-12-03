@@ -1,15 +1,16 @@
-//! The character in a file: body, skin color, pieces and measures. Blender reads and writes the same format (pieces_panel.py).
-use crate::{measures::Measures, parts, State};
+//! The character's choices (sheet.json, inside its .frand: see character.rs): body, skin color, pieces and measures. Blender reads and writes the same format (pieces_panel.py).
+use crate::{frand, measures::Measures, parts, State};
 use bevy::prelude::*;
 use serde_json::{json, Map, Value};
 use std::{fs, path::PathBuf};
 
-pub fn folder() -> PathBuf { PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../characters")) }
+pub fn folder() -> PathBuf { std::env::var("CHARACTERS").map(PathBuf::from).unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../characters").into()) }
+pub fn file(name: &str) -> PathBuf { folder().join(format!("{name}.{}", frand::EXT)) }
 /// Only letters, numbers, space, - and _ : the name becomes a file name.
 pub fn clean_name(n: &str) -> String { n.trim().chars().filter(|c| c.is_alphanumeric() || " -_".contains(*c)).take(40).collect::<String>().trim().to_string() }
 pub fn listing() -> Vec<String> {
     let mut v: Vec<String> = fs::read_dir(folder()).into_iter().flatten().flatten()
-        .filter_map(|e| e.file_name().to_str()?.strip_suffix(".json").map(str::to_string)).collect();
+        .filter_map(|e| { let n = e.file_name(); let n = n.to_str()?.strip_suffix(".frand")?; (!n.starts_with('.')).then(|| n.to_string()) }).collect();
     v.sort(); v
 }
 fn rounded(x: f32) -> f64 { (x as f64 * 1000.0).round() / 1000.0 }
@@ -19,14 +20,17 @@ pub fn write_out(est: &State, med: &Measures) -> String {
     let j = json!({ "version": 2, "body": est.body, "skin": parts::hexa(est.skin), "parts": parts::write_out(&med.cat, &est.parts), "face": face, "measures": measures });
     serde_json::to_string_pretty(&j).unwrap() + "\n"
 }
-/// Reads the sheet. What is missing stays at default; what does not exist is ignored and comes back in the warning list.
-pub fn read_in(txt: &str, est: &mut State, med: &mut Measures) -> Result<Vec<String>, String> {
-    let j: Value = serde_json::from_str(txt).map_err(|e| format!("file with an error: {e}"))?;
+/// Can it be read here? Returns the body.
+pub fn check(j: &Value) -> Result<&'static str, String> {
     let o = j.as_object().ok_or("the file is not a sheet")?;
     if o.get("version").and_then(Value::as_u64) != Some(2) { return Err("unknown version".into()) }
     let c = o.get("body").and_then(Value::as_str).unwrap_or(crate::BODIES[0].0);
-    let Some(c) = crate::BODIES.iter().find(|x| x.0 == c) else { return Err(format!("body '{c}' does not exist here yet")) };
-    est.body = c.0.into();
+    crate::BODIES.iter().find(|x| x.0 == c).map(|x| x.0).ok_or(format!("body '{c}' does not exist here yet"))
+}
+/// Reads the sheet. What is missing stays at default; what does not exist is ignored and comes back in the warning list.
+pub fn read_in(txt: &str, est: &mut State, med: &mut Measures) -> Result<Vec<String>, String> {
+    let j: Value = serde_json::from_str(txt).map_err(|e| format!("file with an error: {e}"))?;
+    est.body = check(&j)?.into(); let o = j.as_object().unwrap();
     let mut warnings = vec![];
     est.parts = parts::read_in(&med.cat, o.get("parts"), &mut warnings);
     let mut look = crate::expression::Look::new();
@@ -54,19 +58,6 @@ pub fn read_in(txt: &str, est: &mut State, med: &mut Measures) -> Result<Vec<Str
     }
     Ok(warnings)
 }
-/// Saves to a file next to it and only then swaps: if something fails halfway, the old sheet stays whole.
-pub fn save(name: &str, est: &State, med: &Measures) -> Result<String, String> {
-    let n = clean_name(name); if n.is_empty() { return Err("type a name".into()) }
-    let (p, tmp) = (folder().join(format!("{n}.json")), folder().join(format!(".{n}.tmp")));
-    fs::create_dir_all(folder()).and_then(|_| fs::write(&tmp, write_out(est, med))).and_then(|_| fs::rename(&tmp, p)).map_err(|e| e.to_string())?;
-    Ok(format!("saved: {n}"))
-}
-pub fn load(name: &str, est: &mut State, med: &mut Measures) -> Result<String, String> {
-    let txt = fs::read_to_string(folder().join(format!("{name}.json"))).map_err(|e| e.to_string())?;
-    let a = read_in(&txt, est, med)?;
-    Ok(if a.is_empty() { format!("loaded: {name}") } else { format!("loaded: {name} ({})", a.join("; ")) })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

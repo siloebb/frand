@@ -52,5 +52,5 @@ bevy_app/assets/frand/
 
 ## Falta
 - Ver a janela: as fotos dela saíram pretas. Foi testado sem janela.
-- Personagens salvos (`characters/*.json`) ainda não são `.frand`.
-- Fundos, idiomas e shaders também não: são do app, não do personagem.
+- Personagens salvos: feito no [teste 28](28-personagem-frand.md).
+- Fundos, idiomas e shaders não são `.frand`: são do app, não do personagem.

@@ -421,5 +421,18 @@
  "{} (left)": "{} (esq.)",
  "{} (right)": "{} (dir.)",
  "came ready": "veio pronta",
- "has inside": "dentro dele"
+ "has inside": "dentro dele",
+ "Export .frand...": "Exportar .frand...",
+ "One file with everything, to keep or send to someone": "Um arquivo com tudo, para guardar ou mandar para alguém",
+ "Export character": "Exportar personagem",
+ "exported: {}": "exportado: {}",
+ "not exported: {}": "não exportado: {}",
+ "Character": "Personagem",
+ "no new pieces": "nenhuma peça nova",
+ "new pieces: {}": "peças novas: {}",
+ "Open character": "Abrir personagem",
+ "credit": "crédito",
+ "there is already another piece called {}: the one from the app was used": "já existe outra peça chamada {}: foi usada a do app",
+ "sheet.json is missing or has an error": "o sheet.json falta ou está com erro",
+ "'credit' has an error": "o 'credit' está com erro"
 }

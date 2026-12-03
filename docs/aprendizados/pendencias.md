@@ -42,4 +42,7 @@
 - [ ] Traduzir estas docs para o inglês.
 - [x] O corpo e as peças em `.frand`; o app só lê isso (teste 27).
 - [ ] Ver na janela o app lendo só `.frand` (as fotos saíram pretas).
-- [ ] Personagens salvos em `.frand`.
+- [x] Personagens salvos em `.frand` (teste 28).
+- [ ] Ver na janela a aba Ficha com fotos e testar Exportar com o mouse.
+- [ ] Exportar o personagem em `.glb`; depois, em `.vrm`.
+- [ ] Crédito dos desenhos da íris dentro do `.frand`.

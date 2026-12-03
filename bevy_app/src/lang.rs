@@ -65,7 +65,7 @@ mod tests {
     /// Every fixed text of the interface files has a translation.
     #[test] fn interface_is_translated() {
         let mut miss = std::collections::BTreeSet::new();
-        for src in [include_str!("panel.rs"), include_str!("importer.rs"), include_str!("piece_view.rs")] {
+        for src in [include_str!("panel.rs"), include_str!("importer.rs"), include_str!("piece_view.rs"), include_str!("character.rs")] {
             for x in src.split("#[cfg(test)]").next().unwrap().split("tr(\"").skip(1) { let x = x.split('"').next().unwrap(); if !pt().contains_key(x) && !x.contains('{') { miss.insert(x.to_string()); } }
         }
         assert!(miss.is_empty(), "{miss:?}");

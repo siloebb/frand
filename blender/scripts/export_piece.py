@@ -53,8 +53,11 @@ for who in WHICH:
     bpy.ops.export_scene.gltf(filepath=src_file, use_selection=True, export_yup=True, export_extras=False, export_skins=True, export_animations=False, export_apply=False, export_morph=has_key, export_morph_normal=has_key)
     slim_glb.slim(src_file, ''); slim_glb.only_the_piece(src_file)
     with open(src_file, 'rb') as f: mine[body + '.glb'] = f.read()
-    tmp.cleanup(); origin = 'imported' if os.path.exists(os.path.join(IMPORTED, slot, piece + '.json')) else 'factory'
-    mine['piece.json'] = frand_file.text(dict(file_format=frand_file.FORMAT, id=piece, slot=slot, name=v['name'], origin=origin, order=list(p['variants']).index(piece), covers=v['covers'], fits=v.get('fits', ['human_body']), fields=v['fields']))
+    tmp.cleanup(); src = os.path.join(IMPORTED, slot, piece + '.json'); origin, credit = 'factory', {}
+    if os.path.exists(src):
+        origin = 'imported'
+        with open(src, encoding='utf-8') as f: credit = {k: x for k, x in json.load(f).items() if k == 'credit'}
+    mine['piece.json'] = frand_file.text(dict(file_format=frand_file.FORMAT, id=piece, slot=slot, name=v['name'], origin=origin, order=list(p['variants']).index(piece), covers=v['covers'], fits=v.get('fits', ['human_body']), **credit, fields=v['fields']))
     # what only applies to this body: the springs and the hidden skin
     only = {}; springs = {n.partition('#')[2] or '0': m for n, m in json.loads(esq['springs']).items() if n.split('#')[0] == f'{slot}__{piece}'}
     if springs: only['springs'] = list(springs.values())
