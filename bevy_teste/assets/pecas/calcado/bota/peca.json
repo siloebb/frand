@@ -1,0 +1,25 @@
+{
+ "id": "bota",
+ "slot": "calcado",
+ "nome": "",
+ "cobre": [
+  "pe"
+ ],
+ "serve_em": [
+  "human_body"
+ ],
+ "campos": [
+  {
+   "nome": "Cor",
+   "tipo": "cor",
+   "padrao": "#4A2E22",
+   "id": "cor",
+   "grupo": [],
+   "canal": "cor",
+   "alvos": [
+    "tecido"
+   ],
+   "paleta": false
+  }
+ ]
+}

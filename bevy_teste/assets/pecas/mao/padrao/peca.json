@@ -1,0 +1,24 @@
+{
+ "id": "padrao",
+ "slot": "mao",
+ "nome": "Padrão",
+ "cobre": [],
+ "serve_em": [
+  "human_body"
+ ],
+ "campos": [
+  {
+   "nome": "Unhas pintadas",
+   "tipo": "cor_opcional",
+   "padrao": null,
+   "liga": "#D8405F",
+   "id": "unha",
+   "grupo": [],
+   "canal": "cor",
+   "alvos": [
+    "unha"
+   ],
+   "paleta": false
+  }
+ ]
+}

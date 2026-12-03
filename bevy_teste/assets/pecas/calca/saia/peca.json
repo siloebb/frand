@@ -1,0 +1,35 @@
+{
+ "id": "saia",
+ "slot": "calca",
+ "nome": "",
+ "cobre": [],
+ "serve_em": [
+  "human_body"
+ ],
+ "campos": [
+  {
+   "nome": "Cor",
+   "tipo": "cor",
+   "padrao": "#3A3F55",
+   "id": "cor",
+   "grupo": [],
+   "canal": "cor",
+   "alvos": [
+    "tecido"
+   ],
+   "paleta": false
+  },
+  {
+   "nome": "Balanço da saia",
+   "tipo": "numero",
+   "padrao": 1,
+   "min": 0,
+   "max": 2.5,
+   "canal": "movimento",
+   "id": "movimento",
+   "grupo": [],
+   "alvos": [],
+   "paleta": false
+  }
+ ]
+}

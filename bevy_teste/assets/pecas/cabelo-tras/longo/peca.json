@@ -1,0 +1,37 @@
+{
+ "id": "longo",
+ "slot": "cabelo-tras",
+ "nome": "",
+ "cobre": [],
+ "serve_em": [
+  "human_body"
+ ],
+ "campos": [
+  {
+   "nome": "Cor própria",
+   "tipo": "cor_opcional",
+   "padrao": null,
+   "liga": "#5A3825",
+   "segue": "cabelo-base.cor",
+   "id": "cor",
+   "grupo": [],
+   "canal": "cor",
+   "alvos": [
+    "tecido"
+   ],
+   "paleta": false
+  },
+  {
+   "nome": "Força do movimento",
+   "tipo": "numero",
+   "padrao": 1,
+   "min": 0,
+   "max": 2.5,
+   "canal": "movimento",
+   "id": "movimento",
+   "grupo": [],
+   "alvos": [],
+   "paleta": false
+  }
+ ]
+}
