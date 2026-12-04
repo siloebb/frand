@@ -5,7 +5,7 @@ Blender -b <body scene>.blend -P export_body.py -- <frand folder>
   bodies/<others>.frand        the rest of blender/body_kinds
 The pieces go each in its own file (export_piece.py)."""
 import bpy, json, os, sys, tempfile
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import pieces_panel as pp, measures, springs, slim_glb, frand_file
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import pieces_panel as pp, measures, springs, slim_glb, frand_file, soft
 OUT = os.path.join(sys.argv[sys.argv.index('--') + 1], 'bodies')
 sc = bpy.context.scene; pp.animate('body'); pp.split_up(False); pp.measure(); sc.frame_set(1); pp.express({}); pp.factory(); pp.undress()
 esq, body = bpy.data.objects['Skeleton'], bpy.data.objects['Body']; KINDS = os.path.join(HERE, '..', 'body_kinds'); kinds = {}
@@ -41,7 +41,8 @@ def drawings():
             if f.endswith('.png') and not f.startswith('.'):
                 with open(os.path.join(root, d, f), 'rb') as a: r[f'drawings/{d}/{f}'] = a.read()
     return r
-t = measures.table(esq); own = dict(root=t.pop('root'), colliders=springs.table(esq)['colliders'])
+t = measures.table(esq); own = dict(root=t.pop('root'), colliders=springs.table(esq)['colliders']); soft_ = soft.table(esq, json.loads(sc.get('soft', '{}')))
+if soft_: own['soft'] = soft_
 shared = dict(t, parts=[{'base': b, **{k: x for k, x in p.items() if k != 'variants'}} for b, p in pp.info().items()], palettes=json.loads(sc['palettes']), hairstyles=pp.hairstyles(), expressions=pp.expressions())
 new = {i: {'body.json': frand_file.text(dict(file_format=frand_file.FORMAT, **j))} for i, j in kinds.items()}
 new[up] |= {'character.json': frand_file.text(shared), **drawings()}

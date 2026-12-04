@@ -212,7 +212,7 @@ fn ready(
     if let Some((_, txt)) = BODIES.iter().find(|x| x.0 == b.0) {
         let by_name: bevy::platform::collections::HashMap<String, Entity> = children.iter_descendants(ev.entity).filter_map(|e| Some((names.get(e).ok()?.to_string(), e))).collect();
         let stored = by_name.values().map(|e| (*e, idle(*e, ev.entity))).collect();
-        c.entity(ev.entity).insert((spring::on(txt, &by_name), Bones { name: by_name, idle: stored }));
+        c.entity(ev.entity).insert((spring::on(txt, &by_name, |e| idle(e, ev.entity)), Bones { name: by_name, idle: stored }));
     }
     println!("READY {} bones={no} chunks={nm}", b.0);
 }
@@ -481,6 +481,13 @@ impl Script {
             f.push(Photo { name: format!("iris_{r}-{b}-{n}"), src_file, choice: vec![], clock: 0.0, face: vec![], cam: (yaw, zoom, if n == "far" { 0.5 } else { z }), by_part: false, cel, body: &[] });
         } } }
         // 18. shadow in the piece's color and backdrops
+        // soft parts: size, clothes on top, and the sway (spring: the animation really runs)
+        for (shirt, l) in [("none", "bare"), ("tshirt", "tshirt"), ("tank_top", "tank"), ("long_sleeve", "long"), ("striped", "striped"), ("corset", "corset")] { for (z, v) in [("small", &[("breast", 0.75f32)][..]), ("normal", &[]), ("big", &[("breast", 1.4)])] { for (n, yaw) in [("front", 0.5f32), ("side", 1.4)] {
+            f.push(Photo { name: format!("soft_{l}_{z}_{n}"), src_file: "female", choice: vec![("shirt", shirt), ("pants", "pants")], clock: 0.0, face: vec![], cam: (yaw, 0.75, 0.56), by_part: false, cel: 1, body: v }); } } }
+        for (z, v) in [("off", &[("breast_motion", 0.0f32)][..]), ("normal", &[]), ("double", &[("breast_motion", 2.0)]), ("bigdouble", &[("breast", 1.4), ("breast_motion", 2.0)])] { for (n, what, t) in [("walk", "", 0.8f32), ("walk2", "", 1.05), ("turn", "_spin", 1.2), ("turn2", "_spin", 1.6)] {
+            f.push(Photo { name: format!("softmove_{z}_{n}_spring{what}"), src_file: "female", choice: vec![("shirt", "tshirt"), ("pants", "pants")], clock: t, face: vec![], cam: (0.9, 0.75, 0.56), by_part: false, cel: 1, body: v }); } }
+        for s in ["tank_top", "long_sleeve", "striped", "corset"] { for t in [0.9f32, 1.1, 1.2, 1.6] {
+            f.push(Photo { name: format!("softmove_worst_{s}_{}_spring_spin", (t * 100.0) as u32), src_file: "female", choice: vec![("shirt", s), ("pants", "pants")], clock: t, face: vec![], cam: (0.5, 0.75, 0.56), by_part: false, cel: 1, body: &[("breast", 1.4), ("breast_motion", 2.0)] }); } }
         for (b, src_file) in [("m", "male"), ("f", "female")] { for p in PATTERNS { for (n, yaw, cel) in [("front", 0.3f32, 1u8), ("back", 2.8, 1), ("side", 1.57, 1), ("no_cel", 0.3, 0)] { f.push(Photo { name: format!("pattern_{}-{b}_{n}", p.0), src_file, choice: vec![], clock: 0.0, face: vec![], cam: (yaw, 1.25, 0.45), by_part: false, cel, body: &[] }); } } }
         for (b, src_file) in [("m", "male"), ("f", "female")] { for (n, yaw, zoom, alt, body) in [("front", 0.0f32, 1.8f32, 0.5f32, &[][..]), ("side", 1.3, 1.8, 0.5, &[]), ("high", 0.35, 2.4, 0.6, KINDS[2].1), ("child", 0.35, 1.8, 0.45, KINDS[1].1), ("dark", 0.35, 1.8, 0.5, &[]), ("near", 0.35, 0.7, 0.85, &[])] {
             f.push(Photo { name: format!("ruler_{n}_{b}"), src_file, choice: vec![("shirt", "tshirt"), ("pants", "pants"), ("footwear", "shoe"), ("hair-base", "normal"), ("hair-front", "normal")], clock: 0.0, face: vec![], cam: (yaw, zoom, alt), by_part: false, cel: 1, body }); } }
@@ -510,7 +517,7 @@ fn open_test(mut c: Commands, srv: Res<AssetServer>, mut graphs: ResMut<Assets<A
 }
 fn run_test(mut c: Commands, mut r: ResMut<Script>, mut est: ResMut<State>, mut med: ResMut<Measures>, bones: Query<(Entity, &Name, &GlobalTransform)>, parents: Query<&ChildOf>, puppets: Query<&Puppet>, ready: Query<&Bones>, shots: Query<&Screenshot>, mut sair: MessageWriter<AppExit>, mut t0: Local<u32>, (loose_res, loose_set): (Res<Standalones>, Query<&Standalone>)) {
     *t0 += 1;
-    if *t0 > 30000 { println!("TEST RAN OUT OF TIME at photo {}", r.i); sair.write(AppExit::error()); return }
+    if *t0 > 60000 { println!("TEST RAN OUT OF TIME at photo {}", r.i); sair.write(AppExit::error()); return }
     if ready.iter().count() < BODIES.len() { return }
     if r.i >= r.photos.len() {
         if shots.iter().count() == 0 { println!("TEST END {} photos", r.photos.len()); sair.write(AppExit::Success); }

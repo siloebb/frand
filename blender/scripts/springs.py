@@ -5,8 +5,14 @@ In Blender the joint always stays at rest (Armature constraint). In the engine i
 import bpy, json
 from measures import SCALE
 
-def prepare(arm, springs, colliders):
-    """springs: {piece: dict(freq, damping, cone, chains=[[dict(bone, pos, follows, radius)]])}. radius: thickness of the lock there, so the arm touches it from outside. Call after measures.prepare."""
+def prepare(arm, springs, colliders, soft={}):
+    """springs: {piece: dict(freq, damping, cone, chains=[[dict(bone, pos, follows, radius)]])}. radius: thickness of the lock there, so the arm touches it from outside. Call after measures.prepare.
+    soft: what the body's soft bones follow. Clothes follow that, and not the soft bone itself: only one thing sways."""
+    for j in (j for m in springs.values() for c in m['chains'] for j in c):
+        f = {}
+        for n, w in j['follows'].items():
+            for k, x in ({n: 1} if n not in soft else {'mixamorig:' + k: x for k, x in soft[n].items()}).items(): f[k] = f.get(k, 0) + w * x
+        j['follows'] = f
     inv = arm.matrix_world.inverted(); shape = lambda n: n + '_shape' if n + '_shape' in SCALE else n
     joints = [(j, c[k + 1] if k + 1 < len(c) else None, c[k - 1]) for m in springs.values() for c in m['chains'] for k, j in enumerate(c)]
     for ob in bpy.data.objects: ob.select_set(False)

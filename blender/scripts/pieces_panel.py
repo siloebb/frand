@@ -316,12 +316,14 @@ def by(**v):
     for k in controls(): r[k] = float(v.get(k, 0))
     r.update_tag(); bpy.context.view_layer.update()
 BODY_GROUPS = (('General', ('height', 'head', 'neck')), ('Torso', ('shoulder', 'torso', 'belly', 'hips')),
-                ('Arms', ('arm_length', 'arm_thick', 'hand')), ('Legs', ('leg_length', 'leg_thick', 'foot')))
-BODY_NAMES = {'arm_length': 'length', 'arm_thick': 'thickness', 'leg_length': 'length', 'leg_thick': 'thickness', 'torso': 'torso length'}
+                ('Breasts', ('breast', 'breast_motion')), ('Arms', ('arm_length', 'arm_thick', 'hand')), ('Legs', ('leg_length', 'leg_thick', 'foot')))
+BODY_NAMES = {'arm_length': 'length', 'arm_thick': 'thickness', 'leg_length': 'length', 'leg_thick': 'thickness', 'torso': 'torso length', 'breast': 'size', 'breast_motion': 'movement'}
+def body_controls(ks=None):      # only those this body has
+    m = bpy.data.objects['Measures']; return [k for k in (ks or [k for _, g in BODY_GROUPS for k in g]) if k in m]
 def measure(**v):
     """set_measures(head=1.2, leg_length=.8): what is not mentioned goes back to 1."""
     m = bpy.data.objects['Measures']
-    for k in [k for _, ks in BODY_GROUPS for k in ks]: m[k] = float(v.get(k, 1))
+    for k in body_controls(): m[k] = float(v.get(k, 1))
     m.update_tag(); bpy.context.view_layer.update()
 def show():
     sep = bool(bpy.context.scene.get('separated'))
@@ -358,7 +360,7 @@ def from_hex(h):
 def limits(k):
     d = bpy.data.objects['Measures'].id_properties_ui(k).as_dict(); return d['min'], d['max']
 def write_sheet():
-    m, of_body = bpy.data.objects['Measures'], [k for _, ks in BODY_GROUPS for k in ks]
+    m, of_body = bpy.data.objects['Measures'], body_controls()
     color = bpy.context.scene.get('skin', DEFAULT_SKIN)
     j = dict(version=2, body=current_body(), skin=hexa(color), parts=write_parts(), face=current_face(), measures={k: round(m[k], 3) for k in of_body if abs(m[k] - 1) > .0005})
     return json.dumps(j, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
@@ -371,7 +373,7 @@ def read_sheet(txt):
     if c_ != current_body(): raise ValueError(f"this sheet uses the body '{c_}''; this scene is of the body ''{current_body()}'")
     warnings, med = [], j.get('measures', {})
     read_parts(j.get('parts', {}), warnings)
-    measures_, of_body = {}, [k for _, ks in BODY_GROUPS for k in ks]
+    measures_, of_body = {}, body_controls()
     for k, x in med.items():
         if k not in of_body or isinstance(x, bool) or not isinstance(x, (int, float)): warnings.append(f"medida '{k}is not valid"); continue
         a, z = limits(k)
@@ -559,7 +561,7 @@ class FRAND_PT_pieces(bpy.types.Panel):
         m = bpy.data.objects.get('Measures')
         if m:
             bx = l.box(); bx.label(text='Body')
-            for name, ks in BODY_GROUPS:
+            for name, ks in ((n, body_controls(ks)) for n, ks in BODY_GROUPS if body_controls(ks)):
                 col = bx.column(align=True); col.label(text=name)
                 for k in ks: col.prop(m, f'["{k}"]', text=BODY_NAMES.get(k, k), slider=True)
             bx.operator('frand.measure', icon='LOOP_BACK')

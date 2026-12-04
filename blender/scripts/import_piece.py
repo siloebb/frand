@@ -56,7 +56,7 @@ def bring(src_file, e):
     else: raise Error(f'I cannot open {e}: use .glb, .gltf, .fbx, .obj or .blend')
 def skin():
     """The whole body idle, with the default pieces: points, faces and weights."""
-    pts, faces, weights = [], [], []
+    pts, faces, weights = [], [], []; soft_ = json.loads(bpy.context.scene.get('soft_follows', '{}'))
     for o in bpy.data.objects:
         if o.name != 'Body' and not ('slot' in o and 'clothing' not in o and o.get('active')): continue
         n, g = len(pts), {x.index: x.name for x in o.vertex_groups if x.name.startswith('mixamorig:')}
@@ -64,7 +64,9 @@ def skin():
         for v in o.data.vertices:
             w = {}
             for x in v.groups:
-                if x.group in g and x.weight > 0: k = bone(g[x.group]); w[k] = w.get(k, 0) + x.weight
+                if x.group in g and x.weight > 0:      # a soft bone counts as the torso bones it follows: the stored piece does not depend on the body (imported.py gives it back)
+                    k = bone(g[x.group])
+                    for b, y in soft_.get(k, {k: 1}).items(): w[b] = w.get(b, 0) + x.weight * y
             weights.append(w)
     return pts, faces, weights
 def image_of(m):
@@ -112,7 +114,7 @@ def store(objs, part, name, title='', attach=None, covers=None, hide=True, swap=
     socket, brow = part in SOCKETS, part == 'eyebrow'; sc = bpy.context.scene; esq = bpy.data.objects.get('Skeleton')
     if not esq or 'body' not in sc: raise Error("open a body's scene (blender/parts_male.blend)")
     if part in FACE: import face_pieces; return face_pieces.store(sys.modules[__name__], meshes, part, name, title, swap, before, only_on_this)
-    bones = {bone(b.name): [round(x, 4) for x in esq.matrix_world @ b.head_local] for b in esq.data.bones if b.name.startswith('mixamorig:') and not b.name.endswith('_shape')}
+    bones = {bone(b.name): [round(x, 4) for x in esq.matrix_world @ b.head_local] for b in esq.data.bones if b.name.startswith('mixamorig:') and not b.name.endswith('_shape') and ':soft_' not in b.name}
     attach = attach or ('body' if socket else 'Head' if part.startswith('hair-') else PART_NORMAL.get(part, 'body'))
     if brow and attach != 'Head': raise Error('the eyebrow only attaches to the head (Head)')
     if attach != 'body' and attach not in bones: raise Error(f"bone '{attach}' does not exist")

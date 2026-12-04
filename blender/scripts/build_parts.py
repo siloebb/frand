@@ -21,6 +21,8 @@ arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 orig = next(o for o in bpy.data.objects if o.type == 'MESH')
 arm.name = 'Skeleton'
 arm.data.pose_position = 'POSE'
+sys.path.insert(0, HERE); import soft
+SOFT = K.get('soft', {}); FOLLOWS = soft.weigh(orig, SOFT)      # soft parts: their bones already have the skin's weights from here on
 GROUPS = [g.name for g in orig.vertex_groups]
 G = {n.split(':')[-1]: i for i, n in enumerate(GROUPS)}
 def head(bone): return arm.matrix_world @ arm.data.bones['mixamorig:' + bone].head_local
@@ -828,6 +830,15 @@ SPRINGS, COVERED = {}, {}; C_CLOTHES = collection('Clothes'); CTX['names'] = CLS
 BVH_T = BVHTree.FromPolygons([v.co.copy() for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces if not CLS[f[layer_cl]].startswith(('arm_', 'forearm_', 'hand_'))])
 def near_without_arms(p): h_, n_, *_ = BVH_T.find_nearest(p); return h_, n_
 CTX['near_without_arms'] = near_without_arms
+TORSO_G = {i for n, i in G.items() if n.startswith('Spine')}; SOFT_G = {i for n, i in G.items() if soft.is_soft(n)}
+def soft_at(p):      # how much of the torso's weight goes to the soft bones in the skin near here; nothing far from the skin
+    near_ = kd.find_n(p, 4) if SOFT_G else []; t = sum(1 / (d + 1e-6) for _, _, d in near_); r = {}
+    for _, i, d in near_:
+        w = WEIGHT[i]; has = sum(x for g, x in w.items() if g in TORSO_G or g in SOFT_G)
+        for g, x in w.items():
+            if g in SOFT_G: r[g] = r.get(g, 0) + x / has / (d + 1e-6) / t * max(0, 1 - max(d - .02, 0) / .03)
+    return r
+CTX['soft_at'] = soft_at
 def one_side_only(sx, pts, faces, weights, uvs, keys):
     """Half of the piece: the faces on the left side (sx 1) or right (-1). A key that does not move that side is left out."""
     fs = [(f, u) for f, u in zip(faces, uvs) if sum(pts[i].x for i in f[0]) * sx > 0]; ids = sorted({i for (f, _), _ in fs for i in f}); ix = {i: k for k, i in enumerate(ids)}
@@ -982,7 +993,7 @@ for s, nl in {'L': 'Left', 'R': 'Right'}.items():
 for s, nl in {'L': 'Left', 'R': 'Right'}.items():
     for from_, until_, class_ in (('UpLeg', 'Leg', 'thigh_'), ('Leg', 'Foot', 'shin_')):
         COL.append(dict({'from': f'mixamorig:{nl}{from_}'}, until=f'mixamorig:{nl}{until_}', scale=f'mixamorig:{nl}{from_}_shape', radius=round(radius_of(class_ + s, head(nl + from_), head(nl + until_)) + .012, 4), arm=True, leg=True))
-print('COLLIDERS', COL); springs.prepare(arm, SPRINGS, COL)
+SPRINGS.update(soft.springs(SOFT, FOLLOWS)); print('COLLIDERS', COL); springs.prepare(arm, SPRINGS, COL, FOLLOWS); soft.finish(arm, SOFT); bpy.context.scene['soft'] = json.dumps(SOFT); bpy.context.scene['soft_follows'] = json.dumps({n.split(':')[-1]: f for n, f in FOLLOWS.items()})
 pieces_panel.register(); pieces_panel.factory()
 for scr in bpy.data.screens:
     for ar in scr.areas:

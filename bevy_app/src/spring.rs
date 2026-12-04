@@ -16,8 +16,8 @@ const GONE: f32 = 0.4; // if the body jumps more than this in one frame, the clo
 
 /// `side`: which side of each arm the lock is on, while touching.
 /// `far`: distance and direction (seen from the first bone in `follows`) from each arm, with the body idle, counted from the joint above. `radius`: lock thickness.
-struct Link { bone: Entity, follows: Vec<(Entity, f32, Mat4)>, radius: f32, far: Vec<(f32, Vec3)>, side: Vec<Vec3> }
-struct Fabric { standalone: Option<Entity>, base: String, variant: String, tweak: Tweak, links: Vec<Vec<Link>>, points: Vec<Vec<Point>>, loose: bool, legs: bool, leaf: Vec<Option<(usize, f32)>> }
+struct Link { bone: Entity, name: String, follows: Vec<(Entity, f32, Mat4)>, radius: f32, far: Vec<(f32, Vec3)>, side: Vec<Vec3> }
+struct Fabric { standalone: Option<Entity>, base: String, variant: String, tweak: Tweak, links: Vec<Vec<Link>>, points: Vec<Vec<Point>>, loose: bool, legs: bool, leaf: Vec<Option<(usize, f32)>>, /** A soft part of the body: the control that says how much it sways. Nothing pushes it. */ control: Option<String> }
 struct Collider { from: Entity, until: Entity, scale: Entity, radius: f32, arm: bool, leg: bool }
 #[derive(Component)] pub struct Cloths { fabrics: Vec<Fabric>, colliders: Vec<Collider> }
 
@@ -85,11 +85,12 @@ pub fn walk(c: &mut [Point], targets: &[Vec3], dt: f32, adj: Tweak, cols: &[Caps
     }
 }
 
-/// The body loaded: what pushes the clothes. The clothes arrive later, each with its piece. `txt` is the body's character.json.
-pub fn on(txt: &str, by_name: &HashMap<String, Entity>) -> Cloths {
+/// The body loaded: what pushes the clothes, and its soft parts. The clothes arrive later, each with its piece. `txt` is the body's character.json.
+pub fn on(txt: &str, by_name: &HashMap<String, Entity>, idle: impl Fn(Entity) -> Mat4) -> Cloths {
     let j: serde_json::Value = serde_json::from_str(txt).expect("body json");
     let find = |v: &serde_json::Value| by_name[v.as_str().unwrap()]; let num = |v: &serde_json::Value| v.as_f64().unwrap() as f32;
-    Cloths { fabrics: vec![], colliders: j["colliders"].as_array().unwrap().iter().map(|c| Collider { from: find(&c["from"]), until: find(&c["until"]), scale: find(&c["scale"]), radius: num(&c["radius"]), arm: c["arm"].as_bool().unwrap_or(false), leg: c["leg"].as_bool().unwrap_or(false) }).collect() }
+    let fabrics = j["soft"]["springs"].as_array().into_iter().flatten().map(|m| fabric(m, "", "", None, by_name, &idle, &[])).collect();
+    Cloths { fabrics, colliders: j["colliders"].as_array().unwrap().iter().map(|c| Collider { from: find(&c["from"]), until: find(&c["until"]), scale: find(&c["scale"]), radius: num(&c["radius"]), arm: c["arm"].as_bool().unwrap_or(false), leg: c["leg"].as_bool().unwrap_or(false) }).collect() }
 }
 impl Cloths {
     /// A standalone piece arrived: `by_name` has the body's bones and its spring ones.
@@ -104,17 +105,18 @@ fn fabric(m: &serde_json::Value, b: &str, v: &str, standalone: Option<Entity>, b
         let mut links: Vec<Vec<Link>> = m["chains"].as_array().unwrap().iter().map(|c| c.as_array().unwrap().iter().map(|e| {
             let bone = find(&e["bone"]); let home = idle(bone);
             let follows = e["follows"].as_object().unwrap().iter().filter(|x| num(x.1) > 0.0).map(|(n, w)| { let s = by_name[n]; (s, num(w), idle(s).inverse() * home) }).collect();
-            Link { bone, follows, radius: num(&e["radius"]), far: vec![], side: vec![] }
+            Link { bone, name: e["bone"].as_str().unwrap().into(), follows, radius: num(&e["radius"]), far: vec![], side: vec![] }
         }).collect()).collect();
         let leaf: Vec<Option<(usize, f32)>> = (0..links.len()).map(|k| { let x = m["leaf"].get(k)?.as_array()?; Some((x[0].as_u64()? as usize, num(&x[1]))) }).collect();
         let home: Vec<Vec<Vec3>> = links.iter().map(|c| c.iter().map(|e| where_(e.bone)).collect()).collect();
-        for (k, c) in links.iter_mut().enumerate() { for j in 1..c.len() {
+        let control = m["motion"].as_str().map(str::to_string);
+        for (k, c) in links.iter_mut().enumerate().filter(|_| control.is_none()) { for j in 1..c.len() {
             let goes = leaf[k].map_or(Vec3::ZERO, |(v, m)| (home[v][j] - home[k][j]).normalize_or_zero() * m);
             let (p, q) = (home[k][j - 1], home[k][j]); let spin = c[j].follows.first().map_or(Quat::IDENTITY, |x| idle(x.0).to_scale_rotation_translation().1);
             c[j].far = colliders.iter().filter(|x| x.arm && (legs || !x.leg)).map(|x| { let (a, b) = (where_(x.from), where_(x.until)); let (s, t) = near2(p, q, a, b); let d = na_leaf(p.lerp(q, s) - a.lerp(b, t), goes); (d.length(), spin.inverse() * d.normalize_or_zero()) }).collect();
         } }
         let points = links.iter().map(|c| vec![Point::default(); c.len()]).collect();
-        Fabric { standalone, base: b.into(), variant: v.into(), tweak: Tweak { freq: num(&m["freq"]), damping: num(&m["damping"]), cone: num(&m["cone"]) }, links, points, loose: false, legs, leaf }
+        Fabric { standalone, base: b.into(), variant: v.into(), tweak: Tweak { freq: num(&m["freq"]), damping: num(&m["damping"]), cone: num(&m["cone"]) }, links, points, loose: false, legs, leaf, control }
 }
 /// Runs after the body is already in the frame's pose.
 pub fn sways(time: Res<Time>, est: Res<State>, med: Res<crate::Measures>, mut q: Query<(&Puppet, &mut Cloths)>, mut g: Query<&mut GlobalTransform>) {
@@ -127,14 +129,14 @@ pub fn sways(time: Res<Time>, est: Res<State>, med: Res<crate::Measures>, mut q:
         let (arms, body): (Vec<_>, Vec<_>) = measured.partition(|x: &(bool, bool, f32, Capsula)| x.0);
         let cols: Vec<Capsula> = body.iter().map(|(_, _, e, c)| Capsula { radius: c.radius * e, ..*c }).collect();
         for t in fabrics {
-            if b.0 != est.body || t.standalone.is_none() && est.parts.get(&t.base).is_none_or(|x| x.piece != t.variant) { t.loose = false; continue }
-            let strength = med.cat.motion(&est.parts, &t.base);
+            if b.0 != est.body || t.standalone.is_none() && t.control.is_none() && est.parts.get(&t.base).is_none_or(|x| x.piece != t.variant) { t.loose = false; continue }
+            let strength = match &t.control { Some(k) => med.value.get(k).copied().unwrap_or(1.0), None => med.cat.motion(&est.parts, &t.base) }; let soft = t.control.is_some();
             // in the photo test time is frozen: no sway, unless the photo asks (step)
             let dt = match (est.fixed_time, est.step) { (_, Some(p)) => Some(p), (Some(_), None) => None, _ => Some(time.delta_secs()) };
             // which side each joint's cloth is on, as in the previous frame
             let gaps: Vec<Vec<Vec3>> = t.points.iter().enumerate().map(|(k, c)| match t.leaf[k] { Some((v, m)) => c.iter().zip(&t.points[v]).map(|(a, b)| (b.pos - a.pos).normalize_or_zero() * m).collect(), None => vec![Vec3::ZERO; c.len()] }).collect();
             for ((links, points), gaps) in t.links.iter_mut().zip(&mut t.points).zip(&gaps) {
-                let homes: Vec<Mat4> = links.iter().map(|e| e.follows.iter().fold(Mat4::ZERO, |m, (s, w, rel)| m + g.get(*s).map(|x| x.to_matrix()).unwrap_or(Mat4::IDENTITY) * *rel * *w)).collect();
+                let homes: Vec<Mat4> = links.iter().map(|e| e.follows.iter().fold(Mat4::ZERO, |m, (s, w, rel)| m + g.get(*s).map(|x| x.to_matrix()).unwrap_or(Mat4::IDENTITY) * *rel * *w) * Mat4::from_scale(if soft { med.grows(&e.name) } else { Vec3::ONE })).collect();
                 let targets: Vec<Vec3> = homes.iter().map(|m| m.w_axis.truncate()).collect();
                 let skipped = (targets[0] - points[0].target).length() > GONE;
                 match dt.filter(|_| t.loose && est.spring && !skipped) {
@@ -145,7 +147,7 @@ pub fn sways(time: Res<Time>, est: Res<State>, med: Res<crate::Measures>, mut q:
                             let at = home.x_axis.truncate().length();
                             arms.iter().filter(|y| t.legs || !y.1).zip(&x.far).enumerate().map(|(k, ((_, leg, e, c), l))| Arm { outside: leg.then(|| *spin * l.1), goes: *goes, side: x.side.get(k).copied().unwrap_or_default(), c: Capsula { radius: (c.radius * e + x.radius * at).min(l.0 * alt) * strength.min(1.0), ..*c } }).collect()
                         }).collect();
-                        walk(points, &targets, dt, t.tweak, &cols, &mut bs, strength);
+                        walk(points, &targets, dt, t.tweak, if soft { &[] } else { &cols }, &mut bs, strength);
                         for (x, b) in links.iter_mut().zip(&bs) { x.side = b.iter().map(|y| y.side).collect() }
                     }
                     None => { links.iter_mut().for_each(|x| x.side.clear()); for (p, a) in points.iter_mut().zip(&targets) { *p = Point { pos: *a, vel: Vec3::ZERO, target: *a, emp: Vec3::ZERO } } }

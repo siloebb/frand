@@ -14,7 +14,7 @@ def slim(src_file, hips):
     def read_bones(i): a = A[i]; assert a['componentType'] in (5121, 5123), a; return struct.unpack(f"<{a['count'] * 4}{'B' if a['componentType'] == 5121 else 'H'}", read(i))      # more than 255 bones in the skeleton: larger numbers
     # animation
     for a in j.get('animations', []):
-        a['channels'] = [c for c in a['channels'] if not j['nodes'][c['target']['node']]['name'].startswith('spring_') and (c['target']['path'] == 'rotation' or (c['target']['path'] == 'translation' and j['nodes'][c['target']['node']]['name'] == hips))]
+        a['channels'] = [c for c in a['channels'] if not j['nodes'][c['target']['node']]['name'].startswith(('spring_', 'mixamorig:soft_')) and (c['target']['path'] == 'rotation' or (c['target']['path'] == 'translation' and j['nodes'][c['target']['node']]['name'] == hips))]
         uses = sorted({c['sampler'] for c in a['channels']}); a['samplers'] = [a['samplers'][s] for s in uses]
         for c in a['channels']: c['sampler'] = uses.index(c['sampler'])
     # one set of bones per mesh

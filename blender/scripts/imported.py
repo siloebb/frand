@@ -108,6 +108,14 @@ def make(ctx, slot, variant, rec):
     if 'sways' in d['cfg']:
         weights, spring, pts = do_sway(ctx, f'{slot}_{variant}', d, pts, slot.startswith('hair-')); presas = [f for f in presas if not any(d['loose'][i] for i in f[0])]      # skin under loose cloth does not vanish
     weights = [{G.get(k, k): x for k, x in w.items() if k in G or k.startswith('spring_')} for w in weights]
+    if d['cfg']['attach'] == 'body' and not slot.startswith('hair-'):      # worn on the body: the soft parts take it along
+        torso = [i for n, i in G.items() if n.startswith('Spine')]
+        for p, w in zip(pts, weights):
+            s = ctx['soft_at'](p); has = sum(w.get(i, 0) for i in torso)
+            if not s or not has: continue
+            for i in torso:
+                if i in w: w[i] *= 1 - sum(s.values())
+            for i, x in s.items(): w[i] = has * x
     return pts, faces, weights, d['uvs'], spring, covered(ctx, pts, presas) if d['cfg'].get('hide') and presas else set()
 def middle(ps):
     """The middle of the box around the points."""

@@ -95,12 +95,22 @@ pub struct Finished { pub bones: Vec<Bone>, pub shapes: Vec<Shape>, mats: Vec<Va
 
 pub fn make(est: &State, med: &Measures, loose_res: &Standalones) -> Result<Finished, String> {
     let id = loose_res.id(&est.body).ok_or("this body does not exist")?; let body = &frand::read(&frand::body_file(id), "body.glb").and_then(|d| Src::new(&d)).ok_or("broken body model")?; let broken = |n: &str| format!("broken model: {n}"); let measured = |n: &Node, t: Transform| { let (scale, translation) = med.place(&est.body, &n.name, t.scale, t.translation); Transform { scale, translation, ..t } };
-    let idle = body.places(|i| body.nodes[i].t); let now = body.places(|i| measured(&body.nodes[i], body.nodes[i].t));
-    let skeleton = skeleton(body, &idle, &now);
-    let mut f = Finished { bones: skeleton.0, shapes: vec![], mats: vec![], images: vec![], textures: vec![], samplers: vec![], curves: vec![], weights: default(), credits: vec![], colliders: vec![], springs: vec![] }; let to = skeleton.1;
+    let idle = body.places(|i| body.nodes[i].t); let mut now = body.places(|i| measured(&body.nodes[i], body.nodes[i].t));
+    let rules = rules(&est.body); let skeleton = skeleton(body, &idle, &now, &soft(&rules).map(|e| text(&e["bone"])).collect());
+    let mut f = Finished { bones: skeleton.0, shapes: vec![], mats: vec![], images: vec![], textures: vec![], samplers: vec![], curves: vec![], weights: default(), credits: vec![], colliders: vec![], springs: vec![] }; let mut to = skeleton.1;
     let bone: HashMap<&str, usize> = body.nodes.iter().enumerate().map(|(i, n)| (n.name.as_str(), i)).collect();
     let (covered, off) = (med.cat.covered(&est.parts), med.cat.off(&est.parts)); let mut ink = Ink { paints: med.cat.paints(&est.parts, est.skin), skin: est.skin, done: default() };
-    let (mut skins, mut sways): (Vec<Skin>, Vec<Sway>) = default();
+    let (mut skins, mut sways): (Vec<Skin>, Vec<Sway>) = default(); let num = |v: &Value| v.as_f64().unwrap_or(0.0) as f32;
+    // the soft parts of the body: like the loose locks, but the skin itself goes along
+    for m in list(&rules["soft"]["springs"]) { for chain in list(&m["chains"]) {
+        let (mut parent, mut links) = (None, vec![]);
+        for e in list(chain) {
+            let n = text(&e["bone"]); let i = *bone.get(n).ok_or_else(|| broken("body"))?; let mut follows = follows(e, &bone, &idle, idle[i]); follows.sort_by(|a, b| b.1.total_cmp(&a.1)); let strongest = follows.first().map(|x| to[x.0]).ok_or_else(|| broken("body"))?;
+            now[i] = blend(&follows, &now) * Mat4::from_scale(med.grows(n)); let k = f.bones.len(); to[i] = k; parent = Some(parent.unwrap_or(strongest));
+            f.bones.push(Bone { name: n.into(), parent, place: now[i].w_axis.truncate(), turn: idle[i].to_scale_rotation_translation().1 }); sways.push(Sway { bone: k, follows }); parent = Some(k); links.push((k, num(&e["radius"])));
+        }
+        f.springs.push(Spring { freq: num(&m["freq"]), damping: num(&m["damping"]), cone: num(&m["cone"]), motion: med.value.get(text(&m["motion"])).copied().unwrap_or(1.0), legs: false, chains: vec![links] });
+    } }
     // the pieces, in the same order always
     for (slot, u) in &est.parts {
         let b = parts::base(slot); if covered.iter().any(|x| x == b) || loose_res.file(&est.body, slot, &u.piece).is_none() { continue }
@@ -111,10 +121,10 @@ pub fn make(est: &State, med: &Measures, loose_res: &Standalones) -> Result<Fini
         let spots = src.places(|i| src.nodes[i].t); let mut spring: HashMap<String, (Mat4, usize)> = HashMap::new(); let used = used_joints(&src, &format!("{slot}__{}", u.piece)).ok_or_else(|| broken(&who))?;
         for (m, chain) in list(&j["springs"]).iter().flat_map(|m| list(&m["chains"]).iter().map(move |c| (m, c))) {
             if !list(chain).iter().any(|e| used.contains(text(&e["bone"]))) { continue } // the other side's
-            let (mut parent, mut links) = (None, vec![]); let num = |v: &Value| v.as_f64().unwrap_or(0.0) as f32; let before = f.bones.len();
+            let (mut parent, mut links) = (None, vec![]); let before = f.bones.len();
             for e in list(chain) {
                 let n = text(&e["bone"]); let i = src.nodes.iter().position(|x| x.name == n).ok_or_else(|| broken(&who))?;
-                let mut follows: Vec<(usize, f32, Mat4)> = e["follows"].as_object().into_iter().flatten().filter_map(|(s, w)| { let (s, w) = (*bone.get(s.as_str())?, w.as_f64()? as f32); (w > 0.0).then(|| (s, w, idle[s].inverse() * spots[i])) }).collect();
+                let mut follows = follows(e, &bone, &idle, spots[i]);
                 follows.sort_by(|a, b| b.1.total_cmp(&a.1)); let strongest = follows.first().map(|x| to[x.0]).ok_or_else(|| broken(&who))?; let home = blend(&follows, &now);
                 let k = f.bones.iter().position(|x| x.name == n).unwrap_or_else(|| { f.bones.push(Bone { name: n.into(), parent: Some(parent.unwrap_or(strongest)), place: home.w_axis.truncate(), turn: spots[i].to_scale_rotation_translation().1 }); sways.push(Sway { bone: f.bones.len() - 1, follows }); f.bones.len() - 1 });
                 spring.insert(n.into(), (home, k)); parent = Some(k); links.push((k, num(&e["radius"]) * home.x_axis.truncate().length()));
@@ -132,7 +142,6 @@ pub fn make(est: &State, med: &Measures, loose_res: &Standalones) -> Result<Fini
         let joints = joints(body, i, |n| bone.get(n).map(|b| (now[*b], to[*b]))).ok_or_else(|| broken("body"))?;
         f.take(body, i, &n.name, &joints, &mut ink, |m| !m.strip_prefix("part_").is_some_and(|c| covered.iter().any(|x| x == c)), Some(&skins)).ok_or_else(|| broken("body"))?;
     }
-    let rules: Value = crate::BODIES.iter().find(|x| x.0 == est.body).and_then(|x| serde_json::from_str(x.1).ok()).unwrap_or_default();
     for c in list(&rules["colliders"]) {
         let node = |k: &str| bone.get(text(&c[k])).copied(); let (Some(a), Some(b), Some(s)) = (node("from"), node("until"), node("scale")) else { continue }; let at = |i: usize| now[i].w_axis.truncate();
         f.colliders.push(Collider { bone: to[a], from: at(a), until: at(b), radius: c["radius"].as_f64().unwrap_or(0.0) as f32 * now[s].x_axis.truncate().length(), arm: c["arm"] == true, leg: c["leg"] == true });
@@ -141,10 +150,16 @@ pub fn make(est: &State, med: &Measures, loose_res: &Standalones) -> Result<Fini
     let face = med.expressions.clean(&est.face); f.weights = med.expressions.controls.iter().map(|k| (k.clone(), expression::weight(k, &face, &med.expressions))).collect();
     f.animate(body, &now, &to, &sways, &measured).ok_or_else(|| broken("animation"))?; Ok(f)
 }
+/// The body's character.json.
+fn rules(body: &str) -> Value { crate::BODIES.iter().find(|x| x.0 == body).and_then(|x| serde_json::from_str(x.1).ok()).unwrap_or_default() }
+/// The joints of the soft parts.
+fn soft(rules: &Value) -> impl Iterator<Item = &Value> { list(&rules["soft"]["springs"]).iter().flat_map(|m| list(&m["chains"])).flat_map(list) }
+/// The body bones a joint follows, how much, and where it is (`home`, idle) as seen from each.
+fn follows(e: &Value, bone: &HashMap<&str, usize>, idle: &[Mat4], home: Mat4) -> Vec<(usize, f32, Mat4)> { e["follows"].as_object().into_iter().flatten().filter_map(|(s, w)| { let (s, w) = (*bone.get(s.as_str())?, w.as_f64()? as f32); (w > 0.0).then(|| (s, w, idle[s].inverse() * home)) }).collect() }
 fn blend(follows: &[(usize, f32, Mat4)], now: &[Mat4]) -> Mat4 { follows.iter().fold(Mat4::ZERO, |m, (s, w, rel)| m + now[*s] * *rel * *w) }
-/// The body's bones, without the "_shape" ones, and which of them each node became.
-fn skeleton(body: &Src, idle: &[Mat4], now: &[Mat4]) -> (Vec<Bone>, Vec<usize>) {
-    let is = |i: usize| body.j["nodes"][i]["mesh"].is_null() && body.nodes[i].parent.is_some() && !body.nodes[i].name.ends_with(SHAPE);
+/// The body's bones, without the "_shape" ones and the soft parts', and which of them each node became.
+fn skeleton(body: &Src, idle: &[Mat4], now: &[Mat4], soft: &BTreeSet<&str>) -> (Vec<Bone>, Vec<usize>) {
+    let is = |i: usize| body.j["nodes"][i]["mesh"].is_null() && body.nodes[i].parent.is_some() && !body.nodes[i].name.ends_with(SHAPE) && !soft.contains(body.nodes[i].name.as_str());
     // parents first
     let deep = |i: usize| std::iter::successors(body.nodes[i].parent, |p| body.nodes[*p].parent).count(); let mut order: Vec<usize> = (0..body.nodes.len()).filter(|i| is(*i)).collect(); order.sort_by_key(|i| (deep(*i), *i));
     let at: HashMap<usize, usize> = order.iter().enumerate().map(|(k, i)| (*i, k)).collect();
@@ -333,7 +348,9 @@ pub mod tests {
                 if out.j["nodes"][i2]["mesh"].is_null() || !only(&n2.name) { continue }
                 let (src, springs) = match n2.name.split_once("__") { Some((slot, piece)) => { let f = frand::piece_file(parts::base(slot), piece); (Src::new(&frand::read(&f, &format!("{id}.glb")).unwrap()).unwrap(), frand::read_json(&f, &format!("{id}.json")).unwrap_or_default()) } None => (body_src(e, s), Value::Null) };
                 let spots = src.places(|i| src.nodes[i].t); let i = src.nodes.iter().position(|n| n.name == n2.name && !src.j["nodes"][src.nodes.iter().position(|x| x.name == n.name).unwrap()]["mesh"].is_null()).unwrap();
-                let place = |n: &str| -> Mat4 { if let Some(b) = bone.get(n) { return at[*b] }
+                let rules = rules(&e.body); let place = |n: &str| -> Mat4 {
+                    if let Some(x) = soft(&rules).find(|x| x["bone"] == n) { return blend(&follows(x, &bone, &idle, idle[bone[n]]), &at) * Mat4::from_scale(m.grows(n)) }
+                    if let Some(b) = bone.get(n) { return at[*b] }
                     let e = list(&springs["springs"]).iter().flat_map(|x| list(&x["chains"])).flat_map(list).find(|x| x["bone"] == n).unwrap(); let home = spots[src.nodes.iter().position(|x| x.name == n).unwrap()];
                     e["follows"].as_object().unwrap().iter().fold(Mat4::ZERO, |m, (f, w)| m + at[bone[f.as_str()]] * idle[bone[f.as_str()]].inverse() * home * w.as_f64().unwrap() as f32) };
                 let keys = list(&src.j["meshes"][idx(&src.j["nodes"][i]["mesh"]).unwrap()]["extras"]["targetNames"]).len();

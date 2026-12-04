@@ -53,5 +53,7 @@
 - [x] Exportar o personagem em `.vrm` (teste 30).
 - [x] Abrir o `.vrm` num leitor de VRM (three-vrm, teste 30).
 - [ ] `.vrm`: a perna atravessa a capa quando vai para trás.
+- [x] Ossos dos seios, com tamanho e força do movimento (teste 35).
+- [ ] Seios: ver o balanço na janela e no leitor de VRM; o decote do corpete abre um pouco no pior caso.
 - [ ] Exportar em VRM 0.x, para programas antigos.
 - [ ] Crédito dos desenhos da íris dentro do `.frand`.

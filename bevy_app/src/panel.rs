@@ -17,12 +17,12 @@ pub fn tabs(cat: &Catalog) -> Vec<String> {
 /// The last tabs do not dress the puppet: they get their own row.
 const TOOLS: usize = 3;
 pub const GRAY: egui::Color32 = egui::Color32::from_gray(160);
-const GROUPS: [(&str, &[&str]); 4] = [("General", &["height", "head", "neck"]), ("Torso", &["shoulder", "torso", "belly", "hips"]), ("Arms", &["arm_length", "arm_thick", "hand"]), ("Legs", &["leg_length", "leg_thick", "foot"])];
+const GROUPS: [(&str, &[&str]); 5] = [("General", &["height", "head", "neck"]), ("Torso", &["shoulder", "torso", "belly", "hips"]), ("Breasts", &["breast", "breast_motion"]), ("Arms", &["arm_length", "arm_thick", "hand"]), ("Legs", &["leg_length", "leg_thick", "foot"])];
 
 /// Pretty name of a code. Codes just get a capital letter and spaces; the language file does the rest.
 pub fn name(id: &str) -> String {
     let t = match id {
-        "head" => "Head", "neck" => "Neck", "arm_length" | "leg_length" => "Length", "arm_thick" | "leg_thick" => "Thickness", "hand" => "Hand", "foot" => "Foot",
+        "head" => "Head", "neck" => "Neck", "arm_length" | "leg_length" => "Length", "arm_thick" | "leg_thick" => "Thickness", "breast" => "Size", "breast_motion" => "Movement strength", "hand" => "Hand", "foot" => "Foot",
         "rings" => "Rings", "heart" => "Heart", "petals" => "Petals",
         "doubt" => "Doubt", "mouth_closed" => "Closed", "blink" => "Close", "eye_happy" => "Happy", "eye_angry" => "Angry", "eye_sad" => "Sad", "eye_sleepy" => "Sleepy", "eye_scared" => "Scared",
         "brow_raise" => "Raise", "brow_angry" => "Angry", "brow_sad" => "Sad", "mouth_smile" => "Smile", "mouth_laugh" => "Laugh", "mouth_sad" => "Sad", "mouth_angry" => "Angry", "mouth_scared" => "Scared", "mouth_straight" => "Straight", "gaze_left" => "Look left", "gaze_right" => "Look right", "gaze_up" => "Look up", "gaze_down" => "Look down",
@@ -215,6 +215,7 @@ fn tab_body(ui: &mut egui::Ui, est: &mut State, med: &mut Measures, look: &mut O
         if ui.button(tr("👁  See the body alone")).clicked() { *look = Some((crate::piece_view::BODY.into(), String::new(), 0)) }
     });
     for (g, ks) in GROUPS {
+        if !ks.iter().any(|k| med.has(&est.body, k)) { continue }
         card(ui, |ui| { title(ui, g);
         let mut l: Vec<_> = ks.iter().filter_map(|k| med.limits.iter().find(|x| x.0 == *k)).map(|(k, a, z)| (name(k), med.value[k], *a, *z, true)).collect();
         if let Some(i) = sliders(ui, g, &mut l) { let k = ks[i].to_string(); med.value.insert(k, l[i].1); } });

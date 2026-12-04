@@ -163,6 +163,10 @@ mod tests {
         g
     }
     /// VRM_OUT=folder leaves the files there, to look at them.
+    #[test] fn soft_parts_sway() {
+        let (e, mut m, s) = app("female"); let count = |m: &Measures| { let f = glb::make(&e, m, &s).unwrap(); springs(&f).map_or(0, |j| arr(&j["springs"]).iter().filter(|x| f.bones[x["joints"][0]["node"].as_u64().unwrap() as usize].name.contains("soft_")).count()) };
+        assert_eq!(count(&m), 2); m.set_measures(&[("breast_motion", 0.0)]); assert_eq!(count(&m), 0, "strength 0: no spring"); let (e, m, s) = app("male"); assert!(glb::make(&e, &m, &s).unwrap().bones.iter().all(|b| !b.name.contains("soft_")));
+    }
     #[test] fn saved_characters_export() {
         for n in crate::sheet::listing() { let (mut e, mut m, mut s) = app(crate::BODIES[0].0); crate::character::open_file(&crate::sheet::file(&n), &m, &s).unwrap().wear(&mut s, &mut m, &mut e).unwrap(); let d = build(&e, &m, &s).unwrap(); check(&d, &n); println!("{n}: {} KB", d.len() / 1024); if let Ok(p) = std::env::var("VRM_OUT") { std::fs::write(format!("{p}/{n}.vrm"), &d).unwrap() } }
     }
