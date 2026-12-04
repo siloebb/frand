@@ -1,11 +1,12 @@
 # Teste 36: partes do corpo, do jeito anatômico (base my-pick)
 
-Primeiro passo da base nova **my-pick** (`assets/anime-my-pick/`, corpos de 6 cabeças feitos no Tripo a partir das imagens do Qwen). Cada corpo foi separado em 34 regiões, com corte reto na malha.
+Primeiro passo da base nova **my-pick** (`assets/anime-my-pick/`, corpos de 6 cabeças feitos no Tripo a partir das imagens do Qwen). Cada corpo foi separado em 45 regiões, com corte reto na malha.
 
 ## Regiões
 | Grupo | Regiões |
 |---|---|
-| Cabeça | `scalp` (crânio), `face` (rosto), `ear_L`, `ear_R` |
+| Cabeça | `scalp` (crânio), `ear_L`, `ear_R` |
+| Rosto | `forehead` (testa), `temple` (têmpora, L e R), `brow` (sobrancelha, L e R), `eye` (olho, L e R), `nose` (nariz), `cheek` (bochecha, L e R), `mouth` (boca, do nariz até embaixo do lábio), `jaw` (mandíbula e queixo) |
 | Tronco | `neck`, `chest` (peito, até embaixo das costelas), `belly` (barriga, até a cintura), `pelvis` (quadril e glúteos) |
 | Braço (L e R) | `shoulder` (deltoide), `upper_arm`, `forearm`, `hand` (até os nós dos dedos) |
 | Dedos (L e R) | `thumb`, `index`, `middle`, `ring`, `pinky` |
@@ -20,6 +21,9 @@ Primeiro passo da base nova **my-pick** (`assets/anime-my-pick/`, corpos de 6 ca
 - O braço só pega o que está a até 5 cm dos ossos dele: assim a lateral do peito não vira ombro.
 - Os dedos saem do peso dos ossos de cada dedo, depois do nó do dedo.
 - Rosto e orelhas são recortados da cabeça: o rosto por um plano na frente da orelha, a orelha por um plano e uma bola.
+- As partes do rosto são recortadas do rosto, uma depois da outra: olho, sobrancelha, nariz e boca são ovais vistos de frente; mandíbula, bochecha e têmpora são planos.
+- O rosto usa pontos medidos em cada corpo (`landmarks` no `base.json`: olho, nariz, boca, queixo), achados com fotos de perto com grade de 1 cm.
+- Os ovais também cortam a malha (16 lados), então as bordas do rosto ficam limpas.
 - A malha é cortada em cima de cada plano, e as bordas ficam retas. Os pontos novos herdam o peso dos ossos.
 - Cada região vira um grupo de vértices `region_<nome>`, em `bases/my_pick/anatomy_<corpo>.blend` (gerado).
 
@@ -32,7 +36,7 @@ Rodar de novo:
 ## Conferido
 | O quê | Resultado |
 |---|---|
-| Regiões | 34 nos dois corpos |
+| Regiões | 45 nos dois corpos |
 | Pontos sem região, ou em duas | nenhum |
 | Pontos sem peso de osso (depois dos cortes) | nenhum |
 | Corpo feminino dançando | as regiões acompanham, sem rasgo |
@@ -42,5 +46,6 @@ Rodar de novo:
 - A borda da orelha com o crânio ainda é em degraus (a bola não corta a malha, só o plano).
 - Os dedos do modelo vêm grudados: a divisão entre eles segue o peso, não um corte.
 - Atrás, embaixo do glúteo, a linha faz um "V" (como uma cueca), porque é um plano só para a frente e para trás.
-- Olhos, nariz e boca ainda não: ficam para quando a base tiver os encaixes do rosto.
+- Os pontos do rosto foram medidos à mão: se o rosto do corpo mudar, medir de novo.
+- Entre o olho e o nariz sobra um pedacinho de testa.
 - Não está no app ainda: é só a separação no Blender.

@@ -73,19 +73,54 @@ def near_bones(key, p):
     r = A['chains'][key[0]].get('radius')
     return r is None or min(seg_dist(p, a, b) for a, b in BONE_SEGS[key]) < r
 
+LANDMARKS = BASE['bodies'][BODY].get('landmarks', {})      # points measured on this body (left side), for the face
+
+def anchor(spec, side):
+    """Where a shape sits: a landmark of the body ('at') or a bone's head ('bone'), plus 'offset'. Right side mirrored."""
+    if 'at' in spec: base = mirror(LANDMARKS[spec['at']], side)
+    else: base = arm.matrix_world @ bone(spec['bone'].replace('{side}', SIDES.get(side, ''))).head_local
+    return base + mirror(spec.get('offset', (0, 0, 0)), side)
+
+def shape(pt, side):
+    """A part is inside some planes: (point, normal pointing out, edge or None). An 'oval' is seen from the front."""
+    planes = []
+    if 'cut' in pt:
+        c = dict(pt['cut'])
+        if 'at' in c:
+            n = c['normal']; planes.append((anchor(c, side), mirror(n, side).normalized(), None))
+        else:
+            planes.append(plane(c, side) + (None,))
+    if 'oval' in pt:
+        o = pt['oval']; c = anchor(o, side); rx, rz = o['radius']; k = o.get('sides', 16)
+        pts = [c + Vector((rx * math.cos(2 * math.pi * i / k), 0, rz * math.sin(2 * math.pi * i / k))) for i in range(k)]
+        for i in range(k):
+            a, b = pts[i], pts[(i + 1) % k]; e = b - a
+            n = Vector((e.z, 0, -e.x)).normalized()
+            if n.dot(a - c) < 0: n = -n
+            planes.append((a, n, (a, b)))
+    ball = None
+    if 'ball' in pt: ball = (anchor(pt['ball'], side), pt['ball']['radius'])
+    return planes, ball
+
+PARTS = A.get('parts', {})
+SHAPES = {(base, pname, sd): shape(pt, sd) for base, spec in PARTS.items() for pname, pt in spec['parts'].items()
+          for sd in (('L', 'R') if pt.get('sided') else ('',))}
+
+def inside(key, p):
+    planes, ball = SHAPES[key]
+    if key[2] and (p.x < 0) != (key[2] == 'R'): return False          # sided parts only on their own side
+    if any((p - q).dot(n) > 0 for q, n, _ in planes): return False
+    return ball is None or (p - ball[0]).length <= ball[1]
+
 def carve(region, p):
-    """Parts cut out of a region by a plane (and a ball, when given): face and ears out of the head."""
-    base, side = (region[:-2], region[-1]) if region[-2:] in ('_L', '_R') else (region, '')
-    spec = A.get('parts', {}).get(base)
-    if not spec: return region
-    for pname, pt in spec['parts'].items():
-        for s in (('L', 'R') if pt.get('sided') else ('',)):
-            if above(p, plane(pt['cut'], s)): continue
-            if 'ball' in pt:
-                c = arm.matrix_world @ bone(pt['ball']['bone']).head_local + mirror(pt['ball']['offset'], s)
-                if (p - c).length > pt['ball']['radius']: continue
-            return pname + ('_' + s if s else '')
-    return spec.get('rest', base) + ('_' + side if side else '')
+    """Parts cut out of a region, one level after the other: head -> face, ears; face -> eyes, nose, mouth..."""
+    while True:
+        base, side = (region[:-2], region[-1]) if region[-2:] in ('_L', '_R') else (region, '')
+        spec = PARTS.get(base)
+        if not spec: return region
+        hit = next((k for k in SHAPES if k[0] == base and inside(k, p)), None)
+        if hit is None: return spec.get('rest', base) + ('_' + side if side else '')
+        region = hit[1] + ('_' + hit[2] if hit[2] else '')
 
 def segment(key, p):
     segs = A['chains'][key[0]]['segments']
@@ -138,20 +173,22 @@ for key, cuts in CUTS.items():
     for dname, d in A['chains'][key[0]].get('digits', {}).items():
         if dname != 'in': BORDERS.append(({named('hand', key[1]), named(dname, key[1])}, plane(d['cut'], key[1])))
 
-for base, spec in A.get('parts', {}).items():
-    for pname, pt in spec['parts'].items():
-        for sd in (('L', 'R') if pt.get('sided') else ('',)):
-            BORDERS.append(({named(pname, sd), base}, plane(pt['cut'], sd)))
+for (base, pname, sd), (planes, ball) in SHAPES.items():
+    for q, n, edge in planes:
+        BORDERS.append(({named(pname, sd), base}, (q, n), edge))
 def expand(names_):
-    """A carved region (head) stands for all its pieces (scalp, face, ears)."""
+    """A carved region (head) stands for all its pieces (scalp, face, ears, and the face's own pieces)."""
     out = set(names_)
-    for base, spec in A.get('parts', {}).items():
-        if base in out:
-            out.add(spec.get('rest', base))
-            for pname, pt in spec['parts'].items():
-                out |= {named(pname, sd) for sd in (('L', 'R') if pt.get('sided') else ('',))}
-    return out
-BORDERS = [(expand(a), cut) for a, cut in BORDERS]
+    while True:
+        more = set(out)
+        for base, spec in PARTS.items():
+            if base in out:
+                more.add(spec.get('rest', base))
+                for pname, pt in spec['parts'].items():
+                    more |= {named(pname, sd) for sd in (('L', 'R') if pt.get('sided') else ('',))} | {pname}
+        if more == out: return out
+        out = more
+BORDERS = [(expand(b[0]), b[1], b[2] if len(b) > 2 else None) for b in BORDERS]
 
 # first pass, then cut the mesh right on each plane (only near the border) and look again: borders become straight
 regions = face_regions()
@@ -161,10 +198,17 @@ layer = bm.faces.layers.int.new('region')
 for f, r in zip(bm.faces, regions): f[layer] = names.index(r)
 inv, rot = mw.inverted(), mw.to_3x3().transposed()
 NEAR = A.get('cut_near', 0.03)
-for sides, (p, n) in BORDERS:
+NEAR_EDGE = A.get('cut_near_edge', 0.006)
+def along(c, edge):
+    """Where c falls along an oval's edge, seen from the front: 0 at one end, 1 at the other."""
+    a, b = edge; e = Vector((b.x - a.x, b.z - a.z)); d = Vector((c.x - a.x, c.z - a.z))
+    return d.dot(e) / max(e.length_squared, 1e-12)
+for sides, (p, n), edge in BORDERS:
     pl, nl = inv @ p, (rot @ n).normalized()
     ids = {names.index(r) for r in sides if r in names}
-    faces = [f for f in bm.faces if f[layer] in ids and abs((f.calc_center_median() - pl).dot(nl)) < NEAR]
+    near = NEAR_EDGE if edge else NEAR
+    faces = [f for f in bm.faces if f[layer] in ids and abs((f.calc_center_median() - pl).dot(nl)) < near
+             and (edge is None or -0.3 <= along(mw @ f.calc_center_median(), edge) <= 1.3)]
     if not faces: continue
     geom = list(faces) + list({e for f in faces for e in f.edges}) + list({v for f in faces for v in f.verts})
     bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=pl, plane_no=nl)

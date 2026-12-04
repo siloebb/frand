@@ -4,16 +4,60 @@
   "bodies": {
     "male": {
       "source": "assets/anime-my-pick/male.blend",
-      "reference": "assets/anime-my-pick/male.jpeg"
+      "reference": "assets/anime-my-pick/male.jpeg",
+      "landmarks": {
+        "eye": [
+          0.029,
+          -0.062,
+          0.899
+        ],
+        "nose": [
+          0,
+          -0.083,
+          0.869
+        ],
+        "mouth": [
+          0,
+          -0.07,
+          0.845
+        ],
+        "chin": [
+          0,
+          -0.062,
+          0.814
+        ]
+      }
     },
     "female": {
       "source": "assets/anime-my-pick/female.blend",
-      "reference": "assets/anime-my-pick/female.png"
+      "reference": "assets/anime-my-pick/female.png",
+      "landmarks": {
+        "eye": [
+          0.028,
+          -0.062,
+          0.896
+        ],
+        "nose": [
+          0,
+          -0.081,
+          0.864
+        ],
+        "mouth": [
+          0,
+          -0.07,
+          0.842
+        ],
+        "chin": [
+          0,
+          -0.062,
+          0.816
+        ]
+      }
     }
   },
   "bone_prefix": "mixamorig:",
   "anatomy": {
-    "about": "Cuts are planes. 'bone' is where the plane sits (the bone's head, or 'along' its length, plus 'offset' in meters); 'normal' points to the side closer to the root. Write the left side only: the right side is mirrored. A vertex goes to a limb when it has some of the limb's weight, is past the limb's root cut and, if the chain has a 'radius', is that close to its bones; then to the segment between two cuts. Digits come from the skin weights past the knuckle cut. Parts carve a region with a plane and an optional ball.",
+    "about": "Cuts are planes. 'bone' is where the plane sits (the bone's head, or 'along' its length, plus 'offset' in meters); 'normal' points to the side closer to the root. Write the left side only: the right side is mirrored. A vertex goes to a limb when it has some of the limb's weight, is past the limb's root cut and, if the chain has a 'radius', is that close to its bones; then to the segment between two cuts. Digits come from the skin weights past the knuckle cut. Parts carve a region with a plane and an optional ball. Face parts can sit on a body's 'landmarks' ('at'), measured on each body; an 'oval' is seen from the front.",
     "chains": {
       "trunk": {
         "bones": [
@@ -261,8 +305,15 @@
       "foot": "#3b2a7a",
       "toes": "#c9a0f0",
       "scalp": "#f2c12e",
-      "face": "#f5dcb0",
-      "ear": "#e07b39"
+      "ear": "#e07b39",
+      "forehead": "#f5dcb0",
+      "eye": "#2a6fdb",
+      "brow": "#5a3a1a",
+      "nose": "#e0503a",
+      "mouth": "#c2185b",
+      "jaw": "#9e8cc9",
+      "cheek": "#f4a3a8",
+      "temple": "#c9b27a"
     },
     "parts": {
       "head": {
@@ -305,6 +356,106 @@
                 0,
                 0.875,
                 0.48
+              ]
+            }
+          }
+        }
+      },
+      "face": {
+        "rest": "forehead",
+        "parts": {
+          "eye": {
+            "sided": true,
+            "oval": {
+              "at": "eye",
+              "radius": [
+                0.0145,
+                0.009
+              ]
+            }
+          },
+          "brow": {
+            "sided": true,
+            "oval": {
+              "at": "eye",
+              "offset": [
+                0.001,
+                0,
+                0.0145
+              ],
+              "radius": [
+                0.017,
+                0.0045
+              ]
+            }
+          },
+          "nose": {
+            "oval": {
+              "at": "nose",
+              "offset": [
+                0,
+                0,
+                0.01
+              ],
+              "radius": [
+                0.011,
+                0.019
+              ]
+            }
+          },
+          "mouth": {
+            "oval": {
+              "at": "mouth",
+              "radius": [
+                0.017,
+                0.0095
+              ]
+            }
+          },
+          "jaw": {
+            "cut": {
+              "at": "mouth",
+              "offset": [
+                0,
+                0,
+                -0.012
+              ],
+              "normal": [
+                0,
+                -0.28,
+                1
+              ]
+            }
+          },
+          "cheek": {
+            "sided": true,
+            "cut": {
+              "at": "eye",
+              "offset": [
+                0,
+                0,
+                -0.009
+              ],
+              "normal": [
+                0,
+                0,
+                1
+              ]
+            }
+          },
+          "temple": {
+            "sided": true,
+            "cut": {
+              "at": "eye",
+              "offset": [
+                0.016,
+                0,
+                0
+              ],
+              "normal": [
+                -1,
+                0,
+                0
               ]
             }
           }
