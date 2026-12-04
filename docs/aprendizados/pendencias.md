@@ -57,3 +57,6 @@
 - [ ] Seios: ver o balanço na janela e no leitor de VRM; o decote do corpete abre um pouco no pior caso.
 - [ ] Exportar em VRM 0.x, para programas antigos.
 - [ ] Crédito dos desenhos da íris dentro do `.frand`.
+- [x] Base my-pick: corpo separado em 34 regiões anatômicas (teste 36).
+- [ ] my-pick: borda da orelha em degraus; dedos separados só pelo peso; "V" embaixo do glúteo.
+- [ ] my-pick: encaixes do rosto (olhos, nariz, boca).

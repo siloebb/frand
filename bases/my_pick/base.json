@@ -1,0 +1,315 @@
+{
+  "name": "my_pick",
+  "title": "My pick",
+  "bodies": {
+    "male": {
+      "source": "assets/anime-my-pick/male.blend",
+      "reference": "assets/anime-my-pick/male.jpeg"
+    },
+    "female": {
+      "source": "assets/anime-my-pick/female.blend",
+      "reference": "assets/anime-my-pick/female.png"
+    }
+  },
+  "bone_prefix": "mixamorig:",
+  "anatomy": {
+    "about": "Cuts are planes. 'bone' is where the plane sits (the bone's head, or 'along' its length, plus 'offset' in meters); 'normal' points to the side closer to the root. Write the left side only: the right side is mirrored. A vertex goes to a limb when it has some of the limb's weight, is past the limb's root cut and, if the chain has a 'radius', is that close to its bones; then to the segment between two cuts. Digits come from the skin weights past the knuckle cut. Parts carve a region with a plane and an optional ball.",
+    "chains": {
+      "trunk": {
+        "bones": [
+          "Hips",
+          "Spine",
+          "Spine1",
+          "Spine2",
+          "Neck",
+          "Head",
+          "{side}Shoulder"
+        ],
+        "segments": [
+          "head",
+          "neck",
+          "chest",
+          "belly",
+          "pelvis"
+        ],
+        "cuts": [
+          {
+            "bone": "Head",
+            "offset": [
+              0,
+              0,
+              -0.012
+            ],
+            "normal": [
+              0,
+              -0.45,
+              1
+            ]
+          },
+          {
+            "bone": "Neck",
+            "offset": [
+              0,
+              0,
+              -0.012
+            ],
+            "normal": [
+              0,
+              -0.35,
+              1
+            ]
+          },
+          {
+            "bone": "Spine1",
+            "along": 0.35,
+            "normal": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "bone": "Spine",
+            "offset": [
+              0,
+              0,
+              -0.012
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      "arm": {
+        "sided": true,
+        "bones": [
+          "{side}Arm",
+          "{side}ForeArm",
+          "{side}Hand",
+          "{side}Hand*"
+        ],
+        "segments": [
+          "shoulder",
+          "upper_arm",
+          "forearm",
+          "hand"
+        ],
+        "root": {
+          "bone": "{side}Arm",
+          "offset": [
+            -0.004,
+            0,
+            0
+          ],
+          "normal": [
+            -0.95,
+            0,
+            0.3
+          ]
+        },
+        "cuts": [
+          {
+            "bone": "{side}Arm",
+            "along": 0.4,
+            "normal": "bone"
+          },
+          {
+            "bone": "{side}ForeArm",
+            "normal": "joint"
+          },
+          {
+            "bone": "{side}Hand",
+            "normal": "joint"
+          }
+        ],
+        "digits": {
+          "in": "hand",
+          "thumb": {
+            "bones": [
+              "{side}HandThumb1",
+              "{side}HandThumb2",
+              "{side}HandThumb3"
+            ],
+            "cut": {
+              "bone": "{side}HandThumb2",
+              "normal": "bone"
+            }
+          },
+          "index": {
+            "bones": [
+              "{side}HandIndex1",
+              "{side}HandIndex2",
+              "{side}HandIndex3"
+            ],
+            "cut": {
+              "bone": "{side}HandIndex1",
+              "normal": "bone"
+            }
+          },
+          "middle": {
+            "bones": [
+              "{side}HandMiddle1",
+              "{side}HandMiddle2",
+              "{side}HandMiddle3"
+            ],
+            "cut": {
+              "bone": "{side}HandMiddle1",
+              "normal": "bone"
+            }
+          },
+          "ring": {
+            "bones": [
+              "{side}HandRing1",
+              "{side}HandRing2",
+              "{side}HandRing3"
+            ],
+            "cut": {
+              "bone": "{side}HandRing1",
+              "normal": "bone"
+            }
+          },
+          "pinky": {
+            "bones": [
+              "{side}HandPinky1",
+              "{side}HandPinky2",
+              "{side}HandPinky3"
+            ],
+            "cut": {
+              "bone": "{side}HandPinky1",
+              "normal": "bone"
+            }
+          }
+        },
+        "radius": 0.05
+      },
+      "leg": {
+        "sided": true,
+        "bones": [
+          "{side}UpLeg",
+          "{side}Leg",
+          "{side}Foot",
+          "{side}ToeBase"
+        ],
+        "segments": [
+          "thigh",
+          "shin",
+          "foot",
+          "toes"
+        ],
+        "root": {
+          "bone": "{side}UpLeg",
+          "offset": [
+            0,
+            0,
+            -0.022
+          ],
+          "normal": [
+            -0.52,
+            0.47,
+            1
+          ]
+        },
+        "cuts": [
+          {
+            "bone": "{side}Leg",
+            "normal": "joint"
+          },
+          {
+            "bone": "{side}Foot",
+            "offset": [
+              0,
+              0,
+              0.012
+            ],
+            "normal": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "bone": "{side}ToeBase",
+            "offset": [
+              0,
+              0.004,
+              0
+            ],
+            "normal": "bone"
+          }
+        ]
+      }
+    },
+    "colors": {
+      "neck": "#7a3b12",
+      "chest": "#2f6fe0",
+      "belly": "#4fb3e8",
+      "pelvis": "#7b3fc4",
+      "shoulder": "#e0457b",
+      "upper_arm": "#1aa69a",
+      "forearm": "#8fd14f",
+      "hand": "#1e7a2e",
+      "thumb": "#f28c28",
+      "index": "#e8e84a",
+      "middle": "#d94a3a",
+      "ring": "#9a5cd6",
+      "pinky": "#46c7c7",
+      "thigh": "#d9467a",
+      "shin": "#f07a3a",
+      "foot": "#3b2a7a",
+      "toes": "#c9a0f0",
+      "scalp": "#f2c12e",
+      "face": "#f5dcb0",
+      "ear": "#e07b39"
+    },
+    "parts": {
+      "head": {
+        "rest": "scalp",
+        "parts": {
+          "ear": {
+            "sided": true,
+            "cut": {
+              "bone": "Head",
+              "offset": [
+                0.068,
+                0,
+                0.031
+              ],
+              "normal": [
+                -1,
+                0,
+                0.25
+              ]
+            },
+            "ball": {
+              "bone": "Head",
+              "offset": [
+                0.076,
+                0.012,
+                0.031
+              ],
+              "radius": 0.03
+            }
+          },
+          "face": {
+            "cut": {
+              "bone": "Head",
+              "offset": [
+                0,
+                -0.015,
+                0.026
+              ],
+              "normal": [
+                0,
+                0.875,
+                0.48
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

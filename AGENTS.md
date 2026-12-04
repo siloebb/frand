@@ -43,6 +43,7 @@ Start here: [README](README.md) (folders and how to run), [decisions](docs/apren
 |---|---|
 | Pieces, recipes and fields of a part | `blender/parts/*.json` |
 | Base mesh, divisions and sockets of a body | `blender/bodies/*.json` |
+| Anatomical regions of a base body (my-pick) | `bases/<base>/base.json` (`anatomy`) and `blender/scripts/anatomy.py` |
 | Bones that sway on the body itself (`soft`) | `blender/bodies/*.json` and `blender/scripts/soft.py` |
 | Face expressions | `blender/expressions.json` |
 | Building and exporting | `blender/scripts/` |
