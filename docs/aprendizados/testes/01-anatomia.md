@@ -1,4 +1,4 @@
-# Teste 36: partes do corpo, do jeito anatômico (base my-pick)
+# Teste 01: partes do corpo, do jeito anatômico (base my-pick)
 
 Primeiro passo da base nova **my-pick** (`assets/anime-my-pick/`, corpos de 6 cabeças feitos no Tripo a partir das imagens do Qwen). Cada corpo foi separado em 45 regiões, com corte reto na malha.
 
