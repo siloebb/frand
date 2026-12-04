@@ -8,25 +8,49 @@
       "source": "assets/anime-my-pick/male.blend",
       "reference": "assets/anime-my-pick/male.jpeg",
       "landmarks": {
-        "eye": [
-          0.029,
-          -0.062,
-          0.899
-        ],
+        "about": "Measured on the anime drawing of the dressed derivation (derivations/male1_front.png), which lies right on top of the base drawing",
+        "eye": {
+          "point": [
+            0.03,
+            -0.06,
+            0.878
+          ],
+          "size": [
+            0.0165,
+            0.011
+          ]
+        },
+        "brow": {
+          "point": [
+            0.03,
+            -0.065,
+            0.899
+          ],
+          "size": [
+            0.018,
+            0.004
+          ]
+        },
         "nose": [
           0,
-          -0.083,
-          0.869
+          -0.08,
+          0.856
         ],
-        "mouth": [
-          0,
-          -0.07,
-          0.845
-        ],
+        "mouth": {
+          "point": [
+            0,
+            -0.07,
+            0.84
+          ],
+          "size": [
+            0.021,
+            0.0075
+          ]
+        },
         "chin": [
           0,
           -0.062,
-          0.814
+          0.811
         ]
       }
     },
@@ -35,25 +59,49 @@
       "source": "assets/anime-my-pick/female.blend",
       "reference": "assets/anime-my-pick/female.png",
       "landmarks": {
-        "eye": [
-          0.028,
-          -0.062,
-          0.896
-        ],
+        "about": "Measured on the anime drawing of the dressed derivation (derivations/female2_front.png), which lies right on top of the base drawing",
+        "eye": {
+          "point": [
+            0.0305,
+            -0.06,
+            0.882
+          ],
+          "size": [
+            0.0165,
+            0.0145
+          ]
+        },
+        "brow": {
+          "point": [
+            0.033,
+            -0.065,
+            0.913
+          ],
+          "size": [
+            0.018,
+            0.0045
+          ]
+        },
         "nose": [
           0,
-          -0.081,
-          0.864
+          -0.08,
+          0.86
         ],
-        "mouth": [
-          0,
-          -0.07,
-          0.842
-        ],
+        "mouth": {
+          "point": [
+            0,
+            -0.07,
+            0.842
+          ],
+          "size": [
+            0.018,
+            0.0075
+          ]
+        },
         "chin": [
           0,
           -0.062,
-          0.816
+          0.813
         ]
       }
     }
@@ -394,22 +442,17 @@
             "oval": {
               "at": "eye",
               "radius": [
-                0.0145,
-                0.009
+                0.0165,
+                0.012
               ]
             }
           },
           "brow": {
             "sided": true,
             "oval": {
-              "at": "eye",
-              "offset": [
-                0.001,
-                0,
-                0.0145
-              ],
+              "at": "brow",
               "radius": [
-                0.017,
+                0.018,
                 0.0045
               ]
             }
@@ -420,11 +463,11 @@
               "offset": [
                 0,
                 0,
-                0.01
+                0.003
               ],
               "radius": [
-                0.011,
-                0.019
+                0.007,
+                0.008
               ]
             }
           },
@@ -432,8 +475,8 @@
             "oval": {
               "at": "mouth",
               "radius": [
-                0.017,
-                0.0095
+                0.02,
+                0.0075
               ]
             }
           },
@@ -459,7 +502,7 @@
               "offset": [
                 0,
                 0,
-                -0.009
+                -0.008
               ],
               "normal": [
                 0,
@@ -473,7 +516,7 @@
             "cut": {
               "at": "eye",
               "offset": [
-                0.016,
+                0.018,
                 0,
                 0
               ],

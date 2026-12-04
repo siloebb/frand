@@ -6,7 +6,7 @@
 - **Só `.frand`:** um arquivo por base, com `base.json` e um `.glb` por corpo. O app não lê mais nada.
 - **Regiões anatômicas:** cada corpo é cortado em 45 regiões (cabeça, rosto, tronco, braços, dedos, pernas). Os cortes são planos presos às juntas, e ovais no rosto. A malha é cortada em cima deles, e as bordas ficam retas ([teste 1](testes/01-anatomia.md)).
 - **Região = material `region_<nome>`** da malha do corpo. No Bevy, cada uma vira um pedaço que pode mudar de cor ou sumir.
-- **Pontos do rosto medidos à mão** por corpo (`landmarks`), até termos um jeito automático.
+- **Rosto de anime, medido no desenho:** os pontos do rosto (`landmarks`) saem do desenho da derivação vestida, que cai em cima do desenho do corpo-base. Comparar sempre sobrepondo base e derivações.
 
 ## Que continuam do projeto antigo
 - **Cel shading com contorno, feito só no Bevy.**

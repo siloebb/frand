@@ -22,7 +22,10 @@ Primeiro passo da base nova **my-pick** (`assets/anime-my-pick/`, corpos de 6 ca
 - Os dedos saem do peso dos ossos de cada dedo, depois do nó do dedo.
 - Rosto e orelhas são recortados da cabeça: o rosto por um plano na frente da orelha, a orelha por um plano e uma bola.
 - As partes do rosto são recortadas do rosto, uma depois da outra: olho, sobrancelha, nariz e boca são ovais vistos de frente; mandíbula, bochecha e têmpora são planos.
-- O rosto usa pontos medidos em cada corpo (`landmarks` no `base.json`: olho, nariz, boca, queixo), achados com fotos de perto com grade de 1 cm.
+- O rosto é **de anime**: olhos grandes e baixos, nariz pequeno, boca em linha, sobrancelha alta (mais alta na menina). Os pontos (`landmarks` no `base.json`: olho, sobrancelha, nariz, boca, queixo, com tamanho por corpo) foram medidos no **desenho da derivação vestida** (`derivations/male1_front.png`, `female2_front.png`).
+- Por que o desenho serve: ele cai exatamente em cima do desenho do corpo-base (mesmo contorno, pixel a pixel), e o desenho do corpo-base vira o 3D pela altura (alto da cabeça até os pés = 0 a 99,8 cm). Conferido sobrepondo o desenho no 3D: olhos, sobrancelhas, nariz, boca e o contorno do queixo batem (`bases/my_pick/photos/face_over_drawing.png`).
+- A primeira medida, no relevo do corpo-base sem rosto, tinha deixado olhos e nariz altos e grandes demais, como rosto realista.
+- As derivações 3D (`male1`, `female2`) têm quase o mesmo contorno do corpo-base (`bodies_over_derivations.png`). A camiseta e o top terminam perto das linhas peito/barriga e barriga/quadril; bermuda e saia vão até o meio ou 3/4 da coxa. Isso vai servir para as roupas.
 - Os ovais também cortam a malha (16 lados), então as bordas do rosto ficam limpas.
 - A malha é cortada em cima de cada plano, e as bordas ficam retas. Os pontos novos herdam o peso dos ossos.
 - Cada região vira um grupo de vértices `region_<nome>`, em `bases/my_pick/anatomy_<corpo>.blend` (gerado).
@@ -46,6 +49,7 @@ Rodar de novo:
 - A borda da orelha com o crânio ainda é em degraus (a bola não corta a malha, só o plano).
 - Os dedos do modelo vêm grudados: a divisão entre eles segue o peso, não um corte.
 - Atrás, embaixo do glúteo, a linha faz um "V" (como uma cueca), porque é um plano só para a frente e para trás.
-- Os pontos do rosto foram medidos à mão: se o rosto do corpo mudar, medir de novo.
+- Os pontos do rosto foram medidos à mão no desenho: se o rosto mudar, medir de novo.
+- As derivações 3D não têm cor pintada (só textura de relevo): o rosto saiu do desenho, não delas.
 - Entre o olho e o nariz sobra um pedacinho de testa.
 - No app: ver o [teste 2](02-app-novo.md).

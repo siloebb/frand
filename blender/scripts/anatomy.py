@@ -74,10 +74,15 @@ def near_bones(key, p):
     return r is None or min(seg_dist(p, a, b) for a, b in BONE_SEGS[key]) < r
 
 LANDMARKS = BASE['bodies'][BODY].get('landmarks', {})      # points measured on this body (left side), for the face
+def point(name):
+    """A landmark is [x, y, z] or {"point": [x, y, z], "size": [rx, rz]} when this body's shape differs."""
+    v = LANDMARKS[name]; return v['point'] if isinstance(v, dict) else v
+def size(name):
+    v = LANDMARKS.get(name); return v.get('size') if isinstance(v, dict) else None
 
 def anchor(spec, side):
     """Where a shape sits: a landmark of the body ('at') or a bone's head ('bone'), plus 'offset'. Right side mirrored."""
-    if 'at' in spec: base = mirror(LANDMARKS[spec['at']], side)
+    if 'at' in spec: base = mirror(point(spec['at']), side)
     else: base = arm.matrix_world @ bone(spec['bone'].replace('{side}', SIDES.get(side, ''))).head_local
     return base + mirror(spec.get('offset', (0, 0, 0)), side)
 
@@ -91,7 +96,7 @@ def shape(pt, side):
         else:
             planes.append(plane(c, side) + (None,))
     if 'oval' in pt:
-        o = pt['oval']; c = anchor(o, side); rx, rz = o['radius']; k = o.get('sides', 16)
+        o = pt['oval']; c = anchor(o, side); rx, rz = (o.get('at') and size(o['at'])) or o['radius']; k = o.get('sides', 16)
         pts = [c + Vector((rx * math.cos(2 * math.pi * i / k), 0, rz * math.sin(2 * math.pi * i / k))) for i in range(k)]
         for i in range(k):
             a, b = pts[i], pts[(i + 1) % k]; e = b - a
