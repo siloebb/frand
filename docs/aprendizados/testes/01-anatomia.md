@@ -48,4 +48,4 @@ Rodar de novo:
 - Atrás, embaixo do glúteo, a linha faz um "V" (como uma cueca), porque é um plano só para a frente e para trás.
 - Os pontos do rosto foram medidos à mão: se o rosto do corpo mudar, medir de novo.
 - Entre o olho e o nariz sobra um pedacinho de testa.
-- Não está no app ainda: é só a separação no Blender.
+- No app: ver o [teste 2](02-app-novo.md).

@@ -1,8 +1,10 @@
 {
   "name": "my_pick",
   "title": "My pick",
+  "skin": "#F2D3C2",
   "bodies": {
     "male": {
+      "title": "Male",
       "source": "assets/anime-my-pick/male.blend",
       "reference": "assets/anime-my-pick/male.jpeg",
       "landmarks": {
@@ -29,6 +31,7 @@
       }
     },
     "female": {
+      "title": "Female",
       "source": "assets/anime-my-pick/female.blend",
       "reference": "assets/anime-my-pick/female.png",
       "landmarks": {
@@ -55,6 +58,28 @@
       }
     }
   },
+  "slots": [
+    {
+      "id": "hair",
+      "title": "Hair"
+    },
+    {
+      "id": "top",
+      "title": "Tops"
+    },
+    {
+      "id": "bottom",
+      "title": "Bottoms"
+    },
+    {
+      "id": "shoes",
+      "title": "Shoes"
+    },
+    {
+      "id": "accessory",
+      "title": "Accessories"
+    }
+  ],
   "bone_prefix": "mixamorig:",
   "anatomy": {
     "about": "Cuts are planes. 'bone' is where the plane sits (the bone's head, or 'along' its length, plus 'offset' in meters); 'normal' points to the side closer to the root. Write the left side only: the right side is mirrored. A vertex goes to a limb when it has some of the limb's weight, is past the limb's root cut and, if the chain has a 'radius', is that close to its bones; then to the segment between two cuts. Digits come from the skin weights past the knuckle cut. Parts carve a region with a plane and an optional ball. Face parts can sit on a body's 'landmarks' ('at'), measured on each body; an 'oval' is seen from the front.",

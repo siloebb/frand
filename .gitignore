@@ -10,4 +10,4 @@ __pycache__/
 .DS_Store
 
 # user preferences (Visual tab)
-bevy_app/visual.json
+old/bevy_app/visual.json
